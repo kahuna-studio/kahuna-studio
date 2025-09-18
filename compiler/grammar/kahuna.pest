@@ -1,0 +1,103 @@
+WHITESPACE = _{ " " | "\t" | NEWLINE }
+COMMENT    = _{ "//" ~ (!NEWLINE ~ ANY)* }
+LINEBREAK  = _{ "{{NEWLINE}}" }
+INDENT     = _{ "{{INDENT}}" }
+DEDENT     = _{ "{{DEDENT}}" }
+
+file = { SOI ~ function_declaration* ~ LINEBREAK* ~ EOI }
+
+function_declaration = { function_signature ~ "->" ~ ((expression ~ LINEBREAK) | (LINEBREAK ~ block)) }
+function_signature   = { identifier ~ "=" ~ "(" ~ parameter_list? ~ ")" ~ ":" ~ ty }
+
+parameter_list       = { parameter ~ ("," ~ parameter)* }
+parameter            = { identifier ~ ":" ~ ty }
+
+function_call = { identifier ~ "(" ~ argument_list? ~ ")" }
+argument_list = { argument ~ ("," ~ argument)* }
+argument      = { (identifier ~ ":")? ~ expression }
+
+assignment = { identifier ~ (":" ~ ty)? ~ "=" ~ expression }
+if_expr = {
+  "if" ~ expression ~ "then"
+  ~ ((LINEBREAK ~ block ~ "else" ~ LINEBREAK ~ block)
+    | expression ~ "else" ~ expression ~ LINEBREAK) }
+
+ty = { base_type ~ type_suffix* }
+
+base_type = @{
+    "unit"
+  | "bool"
+  | numeric_type
+  | option_type
+  | tuple_type
+  | map_type
+  | (pc_identifier ~ generic?)
+}
+
+numeric_type = @{ ("int" | "float" | "double") ~ ("<" ~ number ~ "," ~ number ~ ">")? }
+option_type  = @{ "option" ~ generic }
+generic      = @{ "<" ~ ty ~ (", " ~ ty)* ~ ">" }
+
+tuple_type   = @{ "(" ~ ty ~ (", " ~ ty)* ~ ")" }
+map_type     = @{ "{" ~ ty ~ ": " ~ ty ~ "}" }
+
+type_suffix  = @{ "[" ~ ASCII_DIGIT* ~ "]" }
+
+
+number = @{ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT*)? }
+
+string = @{ "'" ~ (!"'" ~ ANY)* ~ "'" }
+
+identifier = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+pc_identifier = @{ ASCII_ALPHA_UPPER ~ (ASCII_ALPHANUMERIC | "_")* }
+
+// Built-in variables that kahuna provides
+builtin_var = { "PI" }
+
+stream_value_ref = { "$" }
+
+// Arithmetic operators
+add = { "+" }
+subtract = { "-" }
+multiply = { "*" }
+divide = { "/" }
+modulo = { "%" }
+power = { "^" | "**" }
+
+// Comparison operators
+eq = { "==" }
+ne = { "!=" }
+le = { "<=" }  // Must come before "<" to avoid tokenizing "<=" as "<" + "=" in the `infix_op` rule later
+ge = { ">=" }  // Must come before ">" to avoid tokenizing ">=" as ">" + "=" in the `infix_op` rule later
+lt = { "<" }
+gt = { ">" }
+
+// Logical operators
+logical_and = { "&&" }
+logical_or = { "||" }
+logical_not = { "!" }
+
+arrow = { "->" }
+colon = { ":" }
+
+// Primary expressions (atoms that cannot be broken down further)
+atom = _{
+    number |
+    string |
+    stream_value_ref |
+    builtin_var |
+    function_call |
+    identifier |
+    "(" ~ expression ~ ")"
+}
+
+// Expression structure for Pratt parser
+expression = { if_expr | (atom ~ (infix_op ~ atom)*) }
+block = { INDENT ~ (assignment ~ LINEBREAK)* ~ expression ~ LINEBREAK ~ DEDENT }
+
+// All infix operations that the Pratt parser will handle
+infix_op = _{
+    add | subtract | multiply | divide | modulo | power |
+    eq | ne | le | ge | lt | gt | logical_and | logical_or
+}
+

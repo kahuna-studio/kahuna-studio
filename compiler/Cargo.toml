@@ -1,0 +1,11 @@
+[package]
+name = "kahuna-compiler"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+pest = "2.8.2"
+pest_derive = "2.8.2"
+serde = { version = "1", features = ["derive"] }
+lazy_static = "1.5.0"
+ron = "0.11.0"
