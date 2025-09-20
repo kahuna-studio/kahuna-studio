@@ -1,4 +1,5 @@
-use kahuna_compiler::ast::ast::{Argument, Assignment, BlockOrExpression, Expression, File, FunctionCall, FunctionDeclaration, Parameter};
+use kahuna_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File};
+use kahuna_compiler::ast::functions::{Argument, FunctionCall, FunctionDeclaration, Parameter};
 use kahuna_compiler::parse_file;
 
 mod common;
@@ -9,6 +10,7 @@ fn parses_simple_binary_function() {
     let source = "add = (a: int, b: int): int -> a + b";
 
     let expected = File {
+        module_declaration: None,
         function_declarations: vec![FunctionDeclaration {
             name: "add".to_string(),
             parameters: vec![
@@ -52,6 +54,7 @@ fib = (n: int, b: bool): int ->
 "#;
 
     let expected = File {
+        module_declaration: None,
         function_declarations: vec![
             FunctionDeclaration {
                 name: "fib".to_string(),
@@ -66,7 +69,7 @@ fib = (n: int, b: bool): int ->
                         condition: Box::new(Expression::Binary {
                             op: "<".to_string(),
                             lhs: Box::new(Expression::Identifier("n".to_string())),
-                            rhs: Box::new(Expression::Number(2)),
+                            rhs: Box::new(Expression::Number("2".to_string())),
                         }),
                         then: Box::new(BlockOrExpression::Block {
                             assignments: vec![],
@@ -84,7 +87,7 @@ fib = (n: int, b: bool): int ->
                                             value: Expression::Binary {
                                                 op: "-".to_string(),
                                                 lhs: Box::new(Expression::Identifier("n".to_string())),
-                                                rhs: Box::new(Expression::Number(1)),
+                                                rhs: Box::new(Expression::Number("1".to_string())),
                                             },
                                         }],
                                     }),
@@ -99,7 +102,7 @@ fib = (n: int, b: bool): int ->
                                             value: Expression::Binary {
                                                 op: "-".to_string(),
                                                 lhs: Box::new(Expression::Identifier("n".to_string())),
-                                                rhs: Box::new(Expression::Number(2)),
+                                                rhs: Box::new(Expression::Number("2".to_string())),
                                             },
                                         }],
                                     }),

@@ -1,4 +1,5 @@
-use crate::ast::ast::{Argument, Assignment, BlockOrExpression, Expression, File, FunctionDeclaration, Parameter};
+use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File};
+use crate::ast::functions::{Argument, FunctionDeclaration, Parameter};
 
 pub trait AstVisitor {
     fn visit_file(&mut self, file: &File) {
@@ -47,6 +48,8 @@ pub trait AstVisitor {
                     self.visit_argument(&argument);
                 }
             }
+            Expression::StreamExpression(_) => {}
+            Expression::ConstructorCall(_) => {}
         }
     }
 

@@ -1,34 +1,12 @@
 use serde::{Deserialize, Serialize};
+use crate::ast::functions::{ConstructorCall, FunctionCall, FunctionDeclaration};
+use crate::ast::modules::ModuleDeclaration;
+use crate::ast::streams::StreamExpression;
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct File {
+    pub module_declaration: Option<ModuleDeclaration>,
     pub function_declarations: Vec<FunctionDeclaration>,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct FunctionDeclaration {
-    pub name: String,
-    pub parameters: Vec<Parameter>,
-    pub return_type: String,
-    pub body: BlockOrExpression,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct FunctionCall {
-    pub name: String,
-    pub arguments: Vec<Argument>,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct Argument {
-    pub name: Option<String>,
-    pub value: Expression,
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct Parameter {
-    pub name: String,
-    pub ty: String,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -50,7 +28,7 @@ pub struct Assignment {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Expression {
     Identifier(String),
-    Number(i64),
+    Number(String),
     Binary {
         op: String,
         lhs: Box<Expression>,
@@ -61,5 +39,7 @@ pub enum Expression {
         then: Box<BlockOrExpression>,
         else_: Box<BlockOrExpression>,
     },
-    FunctionCall(FunctionCall)
+    FunctionCall(FunctionCall),
+    ConstructorCall(ConstructorCall),
+    StreamExpression(StreamExpression)
 }

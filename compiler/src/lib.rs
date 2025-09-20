@@ -5,7 +5,7 @@ mod parser;
 pub mod pratt;
 mod preprocessor;
 
-use crate::ast::ast::File;
+use crate::ast::basics::File;
 use crate::parser::parse;
 use crate::preprocessor::preprocess_indentation;
 

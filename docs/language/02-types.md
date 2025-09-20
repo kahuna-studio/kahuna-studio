@@ -88,6 +88,12 @@ Record names are written in PascalCase.
 
 ---
 
+## Ranges
+
+    range = -1.0..1.0
+
+---
+
 ## Type Aliases
 
 Aliases can introduce shorthand or unions:

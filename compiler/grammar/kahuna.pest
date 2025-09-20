@@ -4,19 +4,26 @@ LINEBREAK  = _{ "{{NEWLINE}}" }
 INDENT     = _{ "{{INDENT}}" }
 DEDENT     = _{ "{{DEDENT}}" }
 
-file = { SOI ~ function_declaration* ~ LINEBREAK* ~ EOI }
+file = { SOI ~ module_declaration? ~ function_declaration* ~ LINEBREAK* ~ EOI }
+
+module_declaration = { "module" ~ pc_identifier ~ ":" ~ LINEBREAK ~ INDENT ~ module_body ~ DEDENT ~ LINEBREAK }
+module_body = _{ ("outputs:" ~ LINEBREAK ~ INDENT ~ module_outputs ~ DEDENT)? ~ assignment* }
+module_outputs = { (output_port ~ LINEBREAK)+ }
+output_port = { stream_identifier ~ ":" ~ stream_type }
 
 function_declaration = { function_signature ~ "->" ~ ((expression ~ LINEBREAK) | (LINEBREAK ~ block)) }
-function_signature   = { identifier ~ "=" ~ "(" ~ parameter_list? ~ ")" ~ ":" ~ ty }
+function_signature   = { cc_identifier ~ "=" ~ "(" ~ parameter_list? ~ ")" ~ ":" ~ ty }
 
 parameter_list       = { parameter ~ ("," ~ parameter)* }
-parameter            = { identifier ~ ":" ~ ty }
+parameter            = { value_identifier ~ ":" ~ ty }
 
-function_call = { identifier ~ "(" ~ argument_list? ~ ")" }
+function_call = { cc_identifier ~ "(" ~ argument_list? ~ ")" }
+constructor_call = { (stream_type | (pc_identifier ~ generic?)) ~ "(" ~ argument_list? ~ ")" }
 argument_list = { argument ~ ("," ~ argument)* }
-argument      = { (identifier ~ ":")? ~ expression }
+argument      = { (value_identifier ~ ":")? ~ expression }
 
-assignment = { identifier ~ (":" ~ ty)? ~ "=" ~ expression }
+//module_assignments = { "~output = ~Audio()" ~ LINEBREAK ~ INDENT ~ ":> random(-1.0, 1.0)" ~ LINEBREAK ~ DEDENT ~ LINEBREAK }
+assignment = { value_identifier ~ (":" ~ ty)? ~ "=" ~ expression ~ LINEBREAK }
 if_expr = {
   "if" ~ expression ~ "then"
   ~ ((LINEBREAK ~ block ~ "else" ~ LINEBREAK ~ block)
@@ -43,13 +50,16 @@ map_type     = @{ "{" ~ ty ~ ": " ~ ty ~ "}" }
 
 type_suffix  = @{ "[" ~ ASCII_DIGIT* ~ "]" }
 
+stream_type = @{ ("~" | "@" | "$") ~ ty }
 
-number = @{ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT*)? }
+number = @{ "-"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT*)? }
 
 string = @{ "'" ~ (!"'" ~ ANY)* ~ "'" }
 
-identifier = @{ ASCII_ALPHA ~ (ASCII_ALPHANUMERIC | "_")* }
+cc_identifier = @{ ASCII_ALPHA_LOWER ~ (ASCII_ALPHANUMERIC | "_")* }
 pc_identifier = @{ ASCII_ALPHA_UPPER ~ (ASCII_ALPHANUMERIC | "_")* }
+stream_identifier = @{ ("~" | "@" | "$") ~ cc_identifier }
+value_identifier = { cc_identifier | stream_identifier }
 
 // Built-in variables that kahuna provides
 builtin_var = { "PI" }
@@ -87,13 +97,22 @@ atom = _{
     stream_value_ref |
     builtin_var |
     function_call |
-    identifier |
-    "(" ~ expression ~ ")"
+    constructor_call |
+    cc_identifier |
+    "(" ~ pratt_compatible_expression ~ ")"
 }
 
-// Expression structure for Pratt parser
-expression = { if_expr | (atom ~ (infix_op ~ atom)*) }
-block = { INDENT ~ (assignment ~ LINEBREAK)* ~ expression ~ LINEBREAK ~ DEDENT }
+stream_source = {
+    stream_value_ref |
+    function_call |
+    constructor_call |
+    stream_identifier
+}
+
+expression = { if_expr | pipelined_expression | pratt_expression }
+pratt_expression = _{ atom ~ (infix_op ~ atom)* }
+pratt_compatible_expression = _{ if_expr | pratt_expression }
+block = { INDENT ~ assignment* ~ expression ~ LINEBREAK ~ DEDENT }
 
 // All infix operations that the Pratt parser will handle
 infix_op = _{
@@ -101,3 +120,7 @@ infix_op = _{
     eq | ne | le | ge | lt | gt | logical_and | logical_or
 }
 
+pipelined_expression = { stream_source ~ LINEBREAK ~ INDENT ~ pipeline_operator+ ~ DEDENT }
+
+pipeline_operator = _{ map_operation }
+map_operation = { ":>" ~ expression ~ LINEBREAK }

@@ -1,7 +1,7 @@
 use ron::ser::{to_string_pretty, PrettyConfig};
 use std::borrow::Cow;
 
-use kahuna_compiler::ast::ast::File;
+use kahuna_compiler::ast::basics::File;
 
 pub fn serialize_to_ron(parsed: &File) -> String {
     let actual_ron = to_string_pretty(
