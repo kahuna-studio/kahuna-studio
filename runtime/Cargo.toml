@@ -1,0 +1,9 @@
+[package]
+name = "kahuna-runtime"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+cpal = { version = "0.16.0", features = ["jack"] }
+wasmi = "0.51.1"
+anyhow = "1.0.100"
