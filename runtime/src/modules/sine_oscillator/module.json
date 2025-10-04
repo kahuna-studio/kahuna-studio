@@ -1,0 +1,18 @@
+{
+  "name": "SineOscillator",
+  "requiredConstants": [
+    "SAMPLE_RATE"
+  ],
+  "requiredLibraryFunctions": [
+    "sin"
+  ],
+  "inputs": [
+    { "name": "frequency", "type": "f32", "portType": "control", "default": 880.0 }
+  ],
+  "state": [
+    { "name": "phase", "type": "f32", "default": 0.0 }
+  ],
+  "outputs": [
+    { "name": "audioOut", "type": "f32", "portType": "continuous" }
+  ]
+}

@@ -2,48 +2,50 @@
   (import "env" "sin" (func $sin (param f32) (result f32)))
   (memory (export "memory") 1)
 
-  ;; function signature:
-  ;; process(buf_len: i32, freq_ptr: i32, phase_ptr: i32, sr_ptr: i32, out_ptr: i32)
   (func (export "process")
-    (param $buf_len i32)
-    (param $freq_ptr i32)
-    (param $phase_ptr i32)
-    (param $sr_ptr i32)
-    (param $out_ptr i32)
+    (param $buffer_size i32)
+    (param $const_sample_rate_ptr i32)
+    (param $input_frequency_ptr i32)
+    (param $state_phase_ptr i32)
+    (param $output_audio_out_ptr i32)
 
     (local $i i32)
-    (local $freq f32)
+
+    (local $sample_rate f32)
+    (local $frequency f32)
     (local $phase f32)
-    (local $sr f32)
+
     (local $step f32)
     (local $out_pos i32)
     (local $sample f32)
 
     ;; load parameters
-    local.get $freq_ptr
-    f32.load
-    local.set $freq
+    local.get $const_sample_rate_ptr
+    i32.load
+    f32.convert_i32_s
+    local.set $sample_rate
 
-    local.get $phase_ptr
+    local.get $input_frequency_ptr
+    f32.load
+    local.set $frequency
+
+    local.get $state_phase_ptr
     f32.load
     local.set $phase
 
-    local.get $sr_ptr
-    f32.load
-    local.set $sr
 
     ;; step = (2π * freq) / sr
     f32.const 6.2831853
-    local.get $freq
+    local.get $frequency
     f32.mul
-    local.get $sr
+    local.get $sample_rate
     f32.div
     local.set $step
 
     ;; init loop
     i32.const 0
     local.set $i
-    local.get $out_ptr
+    local.get $output_audio_out_ptr
     local.set $out_pos
 
     (loop $loop
@@ -84,13 +86,13 @@
       i32.const 1
       i32.add
       local.tee $i
-      local.get $buf_len
+      local.get $buffer_size
       i32.lt_s
       br_if $loop
     )
 
     ;; write back updated phase
-    local.get $phase_ptr
+    local.get $state_phase_ptr
     local.get $phase
     f32.store
   )
