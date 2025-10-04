@@ -2,7 +2,7 @@
 
 - camelCase for variables, enum values, function and method names
 - PascalCase for types, type aliases, enums, classes
-- ALL_CAPS for built in values
+- ALL_CAPS for built-in values
 
 # Variables
 
@@ -16,6 +16,7 @@
     PI
     AUDIO_RATE
     CONTROL_RATE
+    TIME_START
 
 # Control structures
 
