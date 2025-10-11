@@ -32,6 +32,10 @@ New streams can be created directly inside a module:
   @cutoff = @(1000.0)  
   @resonance = @(0.5)
 
+### Special constructors
+
+    AudioRatePhase(frequency)
+
 ---
 
 ## Pipelines

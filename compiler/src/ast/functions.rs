@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 use crate::ast::basics::{BlockOrExpression, Expression};
+use crate::ast::modules::ClassType;
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionDeclaration {
@@ -17,7 +18,7 @@ pub struct FunctionCall {
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct ConstructorCall {
-    pub name: String,
+    pub ty: ClassType,
     pub arguments: Vec<Argument>,
 }
 

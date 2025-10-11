@@ -9,7 +9,7 @@ file = { SOI ~ module_declaration? ~ function_declaration* ~ LINEBREAK* ~ EOI }
 module_declaration = { "module" ~ pc_identifier ~ ":" ~ LINEBREAK ~ INDENT ~ module_body ~ DEDENT ~ LINEBREAK }
 module_body = _{ ("outputs:" ~ LINEBREAK ~ INDENT ~ module_outputs ~ DEDENT)? ~ assignment* }
 module_outputs = { (output_port ~ LINEBREAK)+ }
-output_port = { stream_identifier ~ ":" ~ stream_type }
+output_port = { stream_identifier ~ ":" ~ class_type }
 
 function_declaration = { function_signature ~ "->" ~ ((expression ~ LINEBREAK) | (LINEBREAK ~ block)) }
 function_signature   = { cc_identifier ~ "=" ~ "(" ~ parameter_list? ~ ")" ~ ":" ~ ty }
@@ -18,7 +18,8 @@ parameter_list       = { parameter ~ ("," ~ parameter)* }
 parameter            = { value_identifier ~ ":" ~ ty }
 
 function_call = { cc_identifier ~ "(" ~ argument_list? ~ ")" }
-constructor_call = { (stream_type | (pc_identifier ~ generic?)) ~ "(" ~ argument_list? ~ ")" }
+constructor_call = { class_type ~ "(" ~ argument_list? ~ ")" }
+class_type = { pc_identifier ~ type_parameters? }
 argument_list = { argument ~ ("," ~ argument)* }
 argument      = { (value_identifier ~ ":")? ~ expression }
 
@@ -38,19 +39,17 @@ base_type = @{
   | option_type
   | tuple_type
   | map_type
-  | (pc_identifier ~ generic?)
+  | class_type
 }
 
 numeric_type = @{ ("int" | "float" | "double") ~ ("<" ~ number ~ "," ~ number ~ ">")? }
-option_type  = @{ "option" ~ generic }
-generic      = @{ "<" ~ ty ~ (", " ~ ty)* ~ ">" }
+option_type  = @{ "option" ~ type_parameters }
+type_parameters = { "<" ~ ty ~ (", " ~ ty)* ~ ">" }
 
 tuple_type   = @{ "(" ~ ty ~ (", " ~ ty)* ~ ")" }
 map_type     = @{ "{" ~ ty ~ ": " ~ ty ~ "}" }
 
 type_suffix  = @{ "[" ~ ASCII_DIGIT* ~ "]" }
-
-stream_type = @{ ("~" | "@" | "$") ~ ty }
 
 number = @{ "-"? ~ ASCII_DIGIT+ ~ ("." ~ ASCII_DIGIT*)? }
 
@@ -123,4 +122,4 @@ infix_op = _{
 pipelined_expression = { stream_source ~ LINEBREAK ~ INDENT ~ pipeline_operator+ ~ DEDENT }
 
 pipeline_operator = _{ map_operation }
-map_operation = { ":>" ~ expression ~ LINEBREAK }
+map_operation = { "|>" ~ expression ~ LINEBREAK }

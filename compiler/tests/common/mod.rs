@@ -1,4 +1,4 @@
-use ron::ser::{to_string_pretty, PrettyConfig};
+use ron::ser::{PrettyConfig, to_string_pretty};
 use std::borrow::Cow;
 
 use kahuna_compiler::ast::basics::File;

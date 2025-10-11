@@ -11,18 +11,16 @@ pub struct ModuleDeclaration {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct OutputPort {
     pub name: String,
-    pub ty: StreamType
+    pub ty: ClassType
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub enum StreamType {
-    EventStream(String),
-    ControlStream(String),
-    ContinuousStream(String)
+pub struct ClassType {
+    pub name: String,
+    pub type_parameters: Vec<TypeParameter>
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub enum Rate {
-    AudioRate,
-    ControlRate
+pub struct TypeParameter {
+    pub name: String
 }

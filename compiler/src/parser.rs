@@ -4,7 +4,7 @@ use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File};
 use crate::ast::functions::{
     Argument, ConstructorCall, FunctionCall, FunctionDeclaration, Parameter,
 };
-use crate::ast::modules::{ModuleDeclaration, OutputPort, StreamType};
+use crate::ast::modules::{ClassType, ModuleDeclaration, OutputPort, TypeParameter};
 use crate::ast::streams::{PipelineOperation, StreamExpression};
 use crate::pratt;
 use pest::Parser;
@@ -80,20 +80,46 @@ fn parse_output_port(pair: Pair<Rule>) -> OutputPort {
     }
 
     let name = inner.next().unwrap().as_str().to_string();
-    let ty = inner.next().unwrap().as_str().to_string();
-    let port_type = match ty.as_bytes().first() {
-        Some(b'~') => StreamType::ContinuousStream(ty),
-        Some(b'@') => StreamType::ControlStream(ty),
-        Some(b'$') => StreamType::EventStream(ty),
-        _ => {
-            panic!("First character of an output port type must be a stream indicator ~, @, $")
-        }
-    };
+    let ty = inner.next().unwrap();
+    let port_type = parse_class_type(ty);
 
     OutputPort {
         name,
         ty: port_type,
     }
+}
+
+fn parse_class_type(pair: Pair<Rule>) -> ClassType {
+    let mut inner = pair.into_inner();
+
+    for p in inner.clone() {
+        println!("rule={:?}, text={:?}", p.as_rule(), p.as_str());
+    }
+
+    let name = inner.next().unwrap().as_str().to_string();
+    let type_parameters = parse_type_parameters(&mut inner);
+    
+    ClassType {
+        name,
+        type_parameters
+    }
+}
+
+fn parse_type_parameters(inner: &mut Pairs<Rule>) -> Vec<TypeParameter> {
+    let mut type_parameters = Vec::new();
+    if let Some(type_parameters_or_paren) = inner.next() {
+        if type_parameters_or_paren.as_rule() == Rule::type_parameters {
+            for type_parameter_pair in type_parameters_or_paren.into_inner() {
+                type_parameters.push(parse_type_parameter(type_parameter_pair));
+            }
+        }
+    }
+    type_parameters
+}
+
+fn parse_type_parameter(type_parameter_pair: Pair<Rule>) -> TypeParameter {
+    let name = type_parameter_pair.as_str().to_string();
+    TypeParameter { name }
 }
 
 fn parse_function_declaration(pair: Pair<Rule>) -> FunctionDeclaration {
@@ -147,9 +173,9 @@ pub fn parse_function_call(pair: Pair<Rule>) -> Expression {
 pub fn parse_constructor_call(pair: Pair<Rule>) -> Expression {
     let mut inner = pair.into_inner();
 
-    let name = inner.next().unwrap().as_str().to_string();
+    let class = parse_class_type(inner.next().unwrap());
     let arguments = parse_arguments(&mut inner);
-    Expression::ConstructorCall(ConstructorCall { name, arguments })
+    Expression::ConstructorCall(ConstructorCall { ty: class, arguments })
 }
 
 fn parse_arguments(inner: &mut Pairs<Rule>) -> Vec<Argument> {
