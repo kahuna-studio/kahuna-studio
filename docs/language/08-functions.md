@@ -4,7 +4,8 @@ Function definitions are assignments to a symbol (function name) within the curr
 
     fib = (n: int, b: bool) -> if n < 2 then n else fib(n - 1) + fib(n - 2)
 
-Function bodies can be blocks: optional sequences of assignments followed by a mandatory expression.
+Function bodies can be blocks: optional sequences of assignments followed by a mandatory expression, which is the
+return value.
 
     fib = (n: int, b: bool): int ->
       if n < 2 then

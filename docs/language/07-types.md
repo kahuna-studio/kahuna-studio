@@ -16,8 +16,19 @@ All values have a type, either declared explicitly or inferred by the compiler.
 - `double` – double-precision floating point
 
 Types may optionally declare a **range**:
-- Example: `int<0, 127>`, `float<-1, 1>`, `double<0, 1>`
-- Ranges are optional in general but **mandatory** for types of streams of module ports.
+- Example: `int(0..127)`, `float(-1.0..0.1)`
+- Ranges are optional in general but **mandatory** for numeric types of streams of module ports.
+
+### Frequency
+- `frequency = 440.0Hz`
+- `frequency = 440.0`   # Float representation
+- `frequency = A4`      # Musical note representation
+- `frequency = 69`      # Integer representation
+
+### Time
+- `time = 200ms`
+- `time = 200`          # Integer representation (in ms)
+- `time = 1beat`        # Musical timing representation
 
 ### Unit
 - `unit` is a type with a single value `()`.
@@ -128,17 +139,15 @@ Streams are time-varying values. Declared with a prefix symbol:
   Hold the last known value. Must declare a default value.
 
 - **Continuous streams (`~`)**  
-  Provide a value at every sample. Can "run" at audio or control rate. // @todo: how to declare the rate?
+  Provide a value at every sample. Can "run" at audio or control rate.
 
 Examples:
 
-    $midiIn:  $MidiMessage
-    @pan:     @float<-1, 1> = 0.0   // @todo: Why only the value? Or would be <- or <= better than =
-    ~audioIn: ~float<-1, 1>
+    $midiIn:  $MidiMessage[]
+    @pan:     @float(-1.0..1.0) = 0.0
+    ~audioIn: ~float(-1.0..0.1)
 
 Within modules, the current value of a stream can be accessed via the identifier without the symbol.
-
-// @todo: example
 
 ---
 
@@ -147,12 +156,14 @@ Within modules, the current value of a stream can be accessed via the identifier
 ### Numeric
 - Integers: `42`, `127`
 - Floats: `3.14`, `2.71`
-- Doubles: `3.14d` //@todo: don't like it
 
 ### Strings
 - Written with single quotes: `'hello world'`
 
-### Musical
-- Notes: `C#4`, `A3`
-- Chords: `(C4, E4, G4)`
-- Patterns: `[C4, D4, E4]*4` // @todo: what to do with that?
+### Time
+- Physical: `100ms`
+- Musical: `1beat`
+
+### Frequencies
+- Physical: `440Hz`
+- Musical: `A3`

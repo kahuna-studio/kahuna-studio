@@ -2,17 +2,17 @@
 
 A **port** is a named input or output of a module, connected to a stream. Ports define:
 
-- **Name**: The variable identifier for the port.
-- **Stream Type**: Continuous (`~`), Control (`@`), or Event (`$`).
-- **Value Type**: The type of values carried by the stream (e.g., `float`, `Midi<NoteOn|NoteOff>[]`).
-- **Rate**: The processing rate of the stream (`audioRate` or `controlRate`).
+- **Name:** The variable identifier for the port.
+- **Stream Type:** Continuous (`~`), Control (`@`), or Event (`$`).
+- **Value Type:** The type of values carried by the stream (e.g., `float`, `Midi<NoteOn|NoteOff>[]`).
+- **Rate:** The processing rate of the stream (`audioRate` or `controlRate`).
 - **Range** (for numeric types): Minimum and maximum values.
-- **Interpolation** (for control streams): Method for smooth transitions.
-- **Default Value** (optional): Used if no external connection is provided.
+- **Interpolation** (for control streams; optional): Method for smooth transitions.
+- **Default Value:** (for control streams) Used if no external connection is provided.
 
 ### Port Declaration Syntax
 
-    <name>: <type> [<rate>] [<interpolation>] [= default]
+    <name>: <streamType> [<rate>] [<interpolation>] [= default]
 
 - **Examples**:
     
@@ -20,34 +20,37 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
     module Filter:
 
       inputs:
-        @cutoff: float(20.0, 20000.0) controlRate linear(maxStep=100.0) = 1000.0
-        @resonance: float(0.0, 1.0) controlRate step = 0.5
-        $NoteEvents: Midi<NoteOn|NoteOff>[]
+        @cutoff: @frequency(20Hz..20_000Hz) controlRate linear(maxStep=100.0) = 1000.0
+        @resonance: @float(0.0, 1.0) controlRate = 0.5
+        $NoteEvents: (MidiNoteOn|MidiNoteOff)[]
 
       outputs:
-        ~out: Audio
-        $NotesOut: Midi<NoteOn|NoteOff>[]
+        ~out: audio
+        $NotesOut: (MidiNoteOn|MidiNoteOff)[]
 
 ### Notes:
 
 - **Control Streams:** Can be accessed without `@` inside pipelines: `* cutoff` refers to the current value.
-- **Event Streams:** Types define allowed events; the compiler automatically filters incoming events.
-- **Defaults:** Only mandatory for inputs; outputs typically do not need a default.
-- **Interpolation:** Named parameters allow customization per port, e.g., `linear(maxStep=100.0)`.
+- **Defaults:** Only mandatory for inputs; outputs cannot have a default and must be assigned by the module code.
 
 ---
 
 ## Port Type Aliases
 
+There are built-in port type aliases
+
+    type audio = ~float(1.0..1.0) audioRate
+    type control = @float(0.0..1.0) controlRate    # Default value still required
+    type midi = $MidiMessage[]
+
 Common port types can be defined as **aliases** for reuse:
 
-    alias Audio = float(-1.0, 1.0) audioRate
-    alias Control = float(0.0, 1.0) controlRate
+    type myFrequencyRangeStream = @frequency(10Hz..100Hz) audioRate
 
 You can override parameters of aliases if needed:
 
-    @volume: Control = 0.8         # Uses default Control range and rate
-    ~sig: Audio controlRate = 0.0  # Overrides rate to controlRate
+    @volume: control = 0.8         # Uses default Control range and rate
+    ~sig: audio controlRate = 0.0  # Overrides rate to controlRate
 
 ---
 
@@ -55,25 +58,12 @@ You can override parameters of aliases if needed:
 
     module WhiteNoise:
 
-        outputs:
-            ~out: Audio
+      outputs:
+        ~out: audio
 
-        ~out = ~Audio()
-            |> random(-1.0, 1.0)
+      ~out = Audio()
+        |> random(-1.0..1.0)
 
 - `~out` is a continuous audio stream.
-- `~Audio()` creates a stream of zeros.
-- The `|> random(-1.0, 1.0)` operator maps a random value to each frame of the stream.
-
----
-
-## Summary
-
-- **Modules** are reusable processing units.
-- **Streams** carry data between ports and modules; they can be continuous, control, or event streams.
-- **Ports** declare the interface of modules with names, types, rates, ranges, interpolation, and defaults.
-- **Aliases** simplify type declarations and provide consistent defaults.
-- Control streams support **syntactic sugar** for accessing the current value in pipelines.
-- Event streams are typed, and the compiler automatically filters events based on their type.
-
-This design provides a **declarative, compact, and flexible** interface for building complex audio and MIDI processing pipelines in Kahuna.
+- `Audio()` is a constructor for a continuous stream of zeros at audio rate.
+- The `|> random(-1.0..1.0)` operator maps a random value to each frame of the stream.

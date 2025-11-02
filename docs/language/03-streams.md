@@ -1,6 +1,8 @@
 # Streams
 
-A **stream** is a sequence of values that flows through a module. Streams can carry different types of data, and their behavior depends on their **stream type**. Streams are the primary way to represent **audio signals**, **control values**, and **events** (such as MIDI).
+A **stream** is a sequence of values that flows through a module. Streams can carry different types of data, and their
+behavior depends on their **stream type**. Streams are the primary way to represent **audio signals**,
+**control values**, and **events** (such as MIDI).
 
 | Stream Prefix | Name       | Description                                                                 | Default Rate   |
 |---------------|------------|-----------------------------------------------------------------------------|----------------|
@@ -13,7 +15,7 @@ A **stream** is a sequence of values that flows through a module. Streams can ca
 ## Reading Streams
 
 - Streams can be **read multiple times** inside a module without consuming them.
-- Control streams maintain their **current value**, which can be accessed inside pipelines **without the `@` prefix** for readability:
+- Control streams maintain their **current value**, which can be accessed inside pipelines **without the `@` prefix** for readability.
 
 ---
 
@@ -23,7 +25,7 @@ New streams can be created directly inside a module:
 
 - Continuous stream:
 
-  ~out = ~
+  ~out = ~()
 
   Produces silence (0.0) by default.
 
@@ -73,72 +75,47 @@ Is the same as
     $noteOns = $midiIn
       |/ $.type == NoteOn
 
-Is (almost) the same as
-
-    $noteOns = $midiIn
-      |--> note
-      |> $.type
-      |/ NoteOn
-      |> note
+A filtered out value on a control stream leads the control stream to keep the previous value.
 
 ---
 
-### `|?` match
+### `|=` and `|?` match
 Pattern match on events or control changes, branching by type or condition.
 
     $out = $midiIn
-      |? match
-          NoteOn  -> ...
-          NoteOff -> ...
+      |=
+        |? NoteOn  -> ...
+        |? NoteOff -> ...
+      |> ...
         
 
 ---
 
 ### `|-` branch
-Duplicate the stream into multiple branches. Each branch can modify the stream independently.  
+Duplicate the stream into multiple branches. Each branch can modify the stream independently. Branches can be projected
+into the future by adding a physical or musical time vale. 
 Branches must be recombined using `: ` followed by an expression to combine the values.
 
     ~out = ~in
-      |-      0
-      |-29ms- * 0.7
-      |-37ms- * 0.6
-      |-41ms- * 0.5
+      |-     in -> in
+      |-29ms in -> in * 0.7
+      |-37ms in -> in * 0.6
+      |-41ms in -> in * 0.5
+      : sum
+
+    ~out = ~in
+      |-      in -> in
+      |-1beat in -> in * 0.7
+      |-2beat in -> in * 0.6
+      |-3beat in -> in * 0.5
       : sum
 
 ---
 
 ### `|-->` let-binding
-Give the current stream value a name to reuse further down the pipeline.
+Give the current stream value a name to reuse it further down the pipeline.
 
     ~out = ~in
       |--> dry
-      |> delay(200ms)
+      |-200ms x -> x * 0.8
       : sum(dry)
-
----
-
-## Examples
-
-### Continuous audio pipeline
-
-    ~out = ~Audio()
-      |> random(-1.0, 1.0)
-      |> lowpass(@cutoff)
-
-### Control stream with interpolation
-
-    @cutoff: float(20.0, 20000.0) controlRate linear(maxStep=100.0) = 1000.0
-
-### MIDI event filtering
-
-    $noteOns = $Midi()
-      |/ (msg) -> msg.type == NoteOn
-
-### Reverb early reflections
-
-    ~early = ~in
-      |- 0
-      |-29ms- * 0.7
-      |-37ms- * 0.6
-      |-41ms- * 0.5
-      : sum
