@@ -2,6 +2,8 @@
 
 Kahuna is an audio programming language and development environment in its very early state.
 
+---
+
 ## Basic concept
 
 - Instruments are patches that wire together modules.
@@ -9,6 +11,8 @@ Kahuna is an audio programming language and development environment in its very 
 - Modules are developed in a statically typed, stateless FRP language.
 - Instruments can be exported as standalone executables or as DAW plugins.
 - Kahuna includes a compiler, IDE, and package manager, all bundled in a single application with no external dependencies.
+
+---
 
 ## Example code of modules
 
@@ -28,7 +32,7 @@ Kahuna is an audio programming language and development environment in its very 
         |> phase -> sin(phase * 2 * PI)
         |> sineValue -> sineValue * amplitude
 
-
+---
 
     module AdsrEnvelope:
 
@@ -60,7 +64,7 @@ Kahuna is an audio programming language and development environment in its very 
       noteOn,
       noteOff
 
-
+---
 
     module MidiEcho
 
@@ -77,6 +81,7 @@ Kahuna is an audio programming language and development environment in its very 
         |-9beat midiMessages -> midiMessages.map(midiMessage -> midiMessage{ noteNumber: * 8, velocity: * 0.3  })
         : concat                                        # Function to merge back the branches.  
 
+---
 
 ## Example of a textual representation of a patch
 
@@ -118,7 +123,7 @@ diffs and merge branches (see below).
         [multiply0]out : mix : in[reverb0]out : {audioOut}    # mix merges back the polyphony voices into one voice
     
 
-
+---
 
 ## Design principles & philosophy
 
@@ -164,10 +169,14 @@ The experience of creating should feel pleasurable, intuitive, and inspiring. Be
 - I want the interface to look and feel good, providing clarity and a sense of flow.
 - I want the interface to support creativity naturally, balancing aesthetics, ergonomics, and usability.
 
+---
+
 ## Technology
 
 - The Kahuna compiler is written in Rust and compiles (transpiles) Kahuna code to Rust code.
 - The Kahuna IDE consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The IDE backend is written in Rust.
+
+---
 
 ## Current state
 
@@ -175,13 +184,20 @@ Karuna is currently in a very basic state. The core language definition is mostl
 
 The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to execution, even if individual components are still minimal, rather than finishing one component completely while others are unusable.
 
+---
+
 ## Documentation
 
-[Modules](./docs/language/01-modules.md)
-[Ports](./docs/language/02-ports.md)
-[Streams](./docs/language/03-streams.md)
-[Patches](./docs/language/04-patches.md)
-[Basics](./docs/language/05-basics.md)
-[Types](./docs/language/07-types.md)
+[Modules](./docs/language/01-modules.md) \
+[Ports](./docs/language/02-ports.md) \
+[Streams](./docs/language/03-streams.md) \
+[Patches](./docs/language/04-patches.md) \
+[Basics](./docs/language/05-basics.md) \
+[Types](./docs/language/07-types.md) \
 [Functions](./docs/language/08-functions.md)
 
+---
+
+## License
+
+[MIT](./license.md)
