@@ -1,4 +1,4 @@
-use crate::ast::basics::Assignment;
+use crate::ast::basics::{Assignment, Type};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -11,13 +11,7 @@ pub struct ModuleDeclaration {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct OutputPort {
     pub name: String,
-    pub ty: ClassType
-}
-
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub struct ClassType {
-    pub name: String,
-    pub type_parameters: Vec<TypeParameter>
+    pub ty: Type
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]

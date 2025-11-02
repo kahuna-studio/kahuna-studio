@@ -1,0 +1,13 @@
+<div class="card main-panel">
+    <p-tabs [value]="0">
+        <p-tablist>
+            <p-tab [value]="0">Header I</p-tab>
+            <p-tab [value]="1">Header II</p-tab>
+            <p-tab [value]="2">Header III</p-tab>
+        </p-tablist>
+    </p-tabs>
+    <div class="editor-container">
+        <div #editor class="editor"></div>
+    </div>
+    <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>
+</div>

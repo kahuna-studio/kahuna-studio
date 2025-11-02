@@ -4,11 +4,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct StreamExpression {
     pub source: Box<Expression>,
-    pub operations: Vec<PipelineOperation>,
+    pub operations: Vec<StreamOperation>,
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
-pub enum PipelineOperation {
+pub enum StreamOperation {
     Map(Expression),
     Filter(Expression)
 }

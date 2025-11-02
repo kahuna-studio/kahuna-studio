@@ -1,0 +1,20 @@
+
+.main-panel {
+  position: fixed;
+  height: calc(100vh - 6rem);
+  z-index: 999;
+  overflow-y: auto;
+  user-select: none;
+  top: 5rem;
+  left: 22rem;
+  right: 1rem;
+}
+
+.editor-container {
+  height: calc(100vh - 14rem);
+  margin-top: 1rem;
+}
+
+.editor {
+  height: 100%;
+}

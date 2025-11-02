@@ -1,16 +1,16 @@
 extern crate lazy_static;
 
-use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File};
+use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File, Type};
 use crate::ast::functions::{
     Argument, ConstructorCall, FunctionCall, FunctionDeclaration, Parameter,
 };
-use crate::ast::modules::{ClassType, ModuleDeclaration, OutputPort, TypeParameter};
-use crate::ast::streams::{PipelineOperation, StreamExpression};
+use crate::ast::modules::{ModuleDeclaration, OutputPort};
+use crate::ast::streams::{StreamOperation, StreamExpression};
 use crate::pratt;
 use pest::Parser;
 use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
-use crate::ast::streams::PipelineOperation::Map;
+use crate::ast::streams::StreamOperation::Map;
 
 #[derive(Parser)]
 #[grammar = "grammar/kahuna.pest"]
@@ -75,51 +75,84 @@ fn parse_module_declaration(pair: Pair<Rule>) -> ModuleDeclaration {
 fn parse_output_port(pair: Pair<Rule>) -> OutputPort {
     let mut inner = pair.into_inner();
 
-    for p in inner.clone() {
-        println!("rule={:?}, text={:?}", p.as_rule(), p.as_str());
-    }
-
     let name = inner.next().unwrap().as_str().to_string();
-    let ty = inner.next().unwrap();
-    let port_type = parse_class_type(ty);
+    let ty_pair = inner.next().unwrap();
+    let ty = parse_type(ty_pair);
 
-    OutputPort {
-        name,
-        ty: port_type,
+    match ty {
+        Type::Named(_) | Type::Parameterized { .. } => OutputPort { name, ty },
+        _ => panic!("Output ports must have class or parametrized class types"),
     }
 }
 
-fn parse_class_type(pair: Pair<Rule>) -> ClassType {
-    let mut inner = pair.into_inner();
+fn parse_type(pair: Pair<Rule>) -> Type {
+    match pair.as_rule() {
+        Rule::ty => {
+            let mut inner = pair.into_inner();
+            let base = inner.next().unwrap();
+            let mut ty = parse_base_type(base);
 
-    for p in inner.clone() {
-        println!("rule={:?}, text={:?}", p.as_rule(), p.as_str());
-    }
+            // Handle array suffixes
+            for suffix in inner {
+                let size = if suffix.as_str().is_empty() {
+                    None
+                } else {
+                    Some(suffix.as_str().parse::<usize>().unwrap())
+                };
+                ty = Type::Array {
+                    element: Box::new(ty),
+                    size,
+                };
+            }
 
-    let name = inner.next().unwrap().as_str().to_string();
-    let type_parameters = parse_type_parameters(&mut inner);
-    
-    ClassType {
-        name,
-        type_parameters
+            ty
+        }
+        _ => unreachable!(),
     }
 }
 
-fn parse_type_parameters(inner: &mut Pairs<Rule>) -> Vec<TypeParameter> {
-    let mut type_parameters = Vec::new();
-    if let Some(type_parameters_or_paren) = inner.next() {
-        if type_parameters_or_paren.as_rule() == Rule::type_parameters {
-            for type_parameter_pair in type_parameters_or_paren.into_inner() {
-                type_parameters.push(parse_type_parameter(type_parameter_pair));
+
+fn parse_base_type(pair: Pair<Rule>) -> Type {
+    match pair.as_rule() {
+        Rule::numeric_type => {
+            Type::Primitive(pair.as_str().to_string())
+        }
+        Rule::option_type => {
+            let mut inner = pair.into_inner();
+            let element_ty = parse_type(inner.next().unwrap());
+            Type::Option {
+                element: Box::new(element_ty),
             }
         }
+        Rule::class_type => {
+            let mut inner = pair.into_inner();
+            let name = inner.next().unwrap().as_str().to_string();
+            if let Some(params) = inner.next() {
+                let parameters = params.into_inner().map(parse_type).collect();
+                Type::Parameterized { name, parameters }
+            } else {
+                Type::Named(name)
+            }
+        }
+        Rule::tuple_type => {
+            let elements = pair.into_inner().map(parse_type).collect();
+            Type::Tuple(elements)
+        }
+        Rule::map_type => {
+            let mut inner = pair.into_inner();
+            let key_ty = parse_type(inner.next().unwrap());
+            let value_ty = parse_type(inner.next().unwrap());
+            Type::Map {
+                key: Box::new(key_ty),
+                value: Box::new(value_ty),
+            }
+        }
+        Rule::base_type => {
+            // base_type may wrap one of the above, recurse
+            parse_base_type(pair.into_inner().next().unwrap())
+        }
+        _ => panic!("Unexpected base type: {:?}", pair.as_rule()),
     }
-    type_parameters
-}
-
-fn parse_type_parameter(type_parameter_pair: Pair<Rule>) -> TypeParameter {
-    let name = type_parameter_pair.as_str().to_string();
-    TypeParameter { name }
 }
 
 fn parse_function_declaration(pair: Pair<Rule>) -> FunctionDeclaration {
@@ -173,9 +206,9 @@ pub fn parse_function_call(pair: Pair<Rule>) -> Expression {
 pub fn parse_constructor_call(pair: Pair<Rule>) -> Expression {
     let mut inner = pair.into_inner();
 
-    let class = parse_class_type(inner.next().unwrap());
+    let ty = parse_type(inner.next().unwrap());
     let arguments = parse_arguments(&mut inner);
-    Expression::ConstructorCall(ConstructorCall { ty: class, arguments })
+    Expression::ConstructorCall(ConstructorCall { ty, arguments })
 }
 
 fn parse_arguments(inner: &mut Pairs<Rule>) -> Vec<Argument> {
@@ -278,7 +311,7 @@ pub fn parse_stream_source(pair: Pair<Rule>) -> Expression {
     }
 }
 
-fn parse_pipeline_operations(pairs: &mut Pairs<Rule>) -> Vec<PipelineOperation> {
+fn parse_pipeline_operations(pairs: &mut Pairs<Rule>) -> Vec<StreamOperation> {
     let mut operations = Vec::new();
     for pair in pairs {
         operations.push(parse_pipeline_operation(pair));
@@ -286,14 +319,14 @@ fn parse_pipeline_operations(pairs: &mut Pairs<Rule>) -> Vec<PipelineOperation> 
     operations
 }
 
-fn parse_pipeline_operation(pair: Pair<Rule>) -> PipelineOperation {
+fn parse_pipeline_operation(pair: Pair<Rule>) -> StreamOperation {
     match pair.as_rule() {
         Rule::map_operation => parse_map_operation(pair),
         _ => panic!("Unexpected rule in block: {:?}", pair.as_rule()),
     }
 }
 
-fn parse_map_operation(pair: Pair<Rule>) -> PipelineOperation {
+fn parse_map_operation(pair: Pair<Rule>) -> StreamOperation {
     Map(parse_expression(pair.into_inner().next().unwrap()))
 }
 

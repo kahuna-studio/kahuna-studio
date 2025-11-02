@@ -1,10 +1,11 @@
-use kahuna_compiler::ast::basics::{Assignment, Expression, File};
+use kahuna_compiler::ast::basics::{Assignment, Expression, File, Type};
 use kahuna_compiler::ast::functions::{Argument, ConstructorCall, FunctionCall};
-use kahuna_compiler::ast::modules::{ClassType, ModuleDeclaration, OutputPort, TypeParameter};
-use kahuna_compiler::ast::streams::{PipelineOperation, StreamExpression};
-use kahuna_compiler::parse_file;
+use kahuna_compiler::ast::modules::{ModuleDeclaration, OutputPort};
+use kahuna_compiler::ast::streams::{StreamOperation, StreamExpression};
+use kahuna_compiler::{generate_code, parse_file};
 
 mod common;
+
 #[test]
 fn parses_simple_module_with_output() {
     // Arrange
@@ -24,12 +25,10 @@ module WhiteNoise:
             outputs: vec![
                 OutputPort {
                     name: "~output".to_string(),
-                    ty: ClassType {
+                    ty: Type::Parameterized {
                         name: "Signal".to_string(),
-                        type_parameters: vec![
-                            TypeParameter {
-                                name: "AudioRate".to_string()
-                            }
+                        parameters: vec![
+                            Type::Named("AudioRate".to_string())
                         ]
                     }
                 }
@@ -40,18 +39,16 @@ module WhiteNoise:
                     ty: None,
                     value: Expression::StreamExpression(StreamExpression {
                         source: Box::new(Expression::ConstructorCall(ConstructorCall {
-                            ty: ClassType {
+                            ty: Type::Parameterized {
                                 name: "Signal".to_string(),
-                                type_parameters: vec![
-                                    TypeParameter {
-                                        name: "AudioRate".to_string()
-                                    }
+                                parameters: vec![
+                                    Type::Named("AudioRate".to_string())
                                 ]
                             },
                             arguments: vec![],
                         })),
                         operations: vec![
-                            PipelineOperation::Map(Expression::FunctionCall(FunctionCall {
+                            StreamOperation::Map(Expression::FunctionCall(FunctionCall {
                                 name: "random".to_string(),
                                 arguments: vec![
                                     Argument {
@@ -78,4 +75,22 @@ module WhiteNoise:
 
     // Assert
     assert_eq!(parsed, expected, "{}", common::serialize_to_ron(&parsed));
+}
+
+#[test]
+fn transpile_simple_module_with_output() {
+    // Arrange
+    let source = r#"
+module WhiteNoise:
+
+  outputs:
+    ~output: Signal<AudioRate>
+
+  ~output = Signal<AudioRate>()
+    |> random(-1.0, 1.0)
+"#;
+
+    // Act
+    let code = generate_code(source);
+    println!("{}", &code);
 }
