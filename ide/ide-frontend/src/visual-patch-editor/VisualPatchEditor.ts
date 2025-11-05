@@ -1,0 +1,256 @@
+import {Patch} from './model/Patch'
+import {ModuleInstance} from './model/ModuleInstance'
+
+export class VisualPatchEditor {
+  
+  private stage: HTMLElement;
+  private svg!: SVGSVGElement;
+  private pathsGroup!: SVGGElement;
+  
+  private nodes: { id: string; el: HTMLElement }[] = [];
+  private conns: {
+    from: { nodeId: string, portId: string },
+    to:   { nodeId: string, portId: string },
+    pathEl: SVGPathElement
+  }[] = [];
+  
+  
+  
+  constructor(
+    public readonly host: HTMLElement) {
+    
+    this.stage = host;
+    this.stage.classList.add("stage"); // host braucht position:relative; meist über CSS
+    
+    this.setupSVG();
+    window.addEventListener("resize", () => this.resizeSVG());
+    this.resizeSVG();
+  }
+  
+  public loadPatch(patch: Patch) {
+    
+    // reset DOM
+    this.nodes.forEach(n => n.el.remove());
+    this.conns.forEach(c => c.pathEl.remove());
+    this.nodes = [];
+    this.conns = [];
+    
+    // create nodes
+    patch.moduleInstances.forEach((m, index) => {
+      // position simple grid for now
+      const x = 100 + (index * 220);
+      const y = 100;
+      this.createNode(x, y, m);
+    })
+    
+    // create connections after ports exist
+    patch.connections.forEach(c => {
+      this.createConnection(c.sourceModuleInstance.id, c.sourcePortId, c.targetModuleInstance.id, c.targetPortId);
+    });
+    
+    // render lines after layout
+    setTimeout(() => this.renderConnections(), 50);
+  }
+  
+  public destroy() {
+    window.removeEventListener("resize", () => this.resizeSVG());
+    this.stage.innerHTML = "";
+    this.nodes = [];
+    this.conns.forEach(c => c.pathEl.remove());
+    this.conns = [];
+  }
+  
+  
+  private setupSVG() {
+    this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    this.svg.classList.add("svg-conns");
+    this.pathsGroup = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    this.pathsGroup.setAttribute("id", "paths");
+    this.svg.appendChild(this.pathsGroup);
+    this.stage.appendChild(this.svg);
+  }
+  
+  private resizeSVG() {
+    const r = this.stage.getBoundingClientRect();
+    this.svg.setAttribute("width", String(r.width));
+    this.svg.setAttribute("height", String(r.height));
+  }
+  
+  private createNode(x: number, y: number, model: ModuleInstance) {
+    const el = document.createElement("div");
+    el.className = "node";
+    el.dataset['id'] = model.id;
+    el.style.left = x + "px";
+    el.style.top  = y + "px";
+    
+    el.innerHTML = `
+      <div class="title">${model.name}</div>
+      <div class="ports">
+        <div class="port-list inports">
+          ${model.inputPorts.map((p) =>
+      `     <div class="port-wrapper left">
+              <span class="port" data-port-id="${p.id}" data-side="left"></span>
+              <span class="port-label left">${p.id}</span>
+            </div>`).join("")}
+        </div>
+        <div class="content"></div>
+        <div class="port-list outports">
+          ${model.outputPorts.map((p) =>
+      `     <div class="port-wrapper right">
+              <span class="port-label right">${p.id}</span>
+              <span class="port" data-port-id="${p.id}" data-side="right"></span>
+            </div>`).join("")}
+        </div>
+      </div>
+    `;
+    
+    this.stage.appendChild(el);
+    this.makeDraggable(el);
+    
+    // port listeners
+    el.querySelectorAll('.port').forEach(p => {
+      p.addEventListener('pointerdown', ev => this.onPortPointerDown(ev as PointerEvent, p as HTMLElement));
+    });
+    
+    this.nodes.push({ id: model.id, el });
+  }
+  
+  private createConnection(fromNode: string, fromPort: string, toNode: string, toPort: string) {
+    const pathEl = document.createElementNS("http://www.w3.org/2000/svg","path");
+    pathEl.setAttribute("stroke", "rgba(6,182,212,0.9)");
+    pathEl.setAttribute("stroke-width","3");
+    pathEl.setAttribute("fill","none");
+    pathEl.setAttribute('pointer-events', 'stroke');
+    this.pathsGroup.appendChild(pathEl);
+    
+    this.conns.push({
+      from: { nodeId: fromNode, portId: fromPort },
+      to:   { nodeId: toNode,   portId: toPort },
+      pathEl
+    });
+    
+    pathEl.addEventListener("pointerdown", ev => {
+      ev.stopPropagation();
+      pathEl.remove();
+      this.conns = this.conns.filter(c => c.pathEl != pathEl);
+    });
+  }
+  
+  private renderConnections() {
+    this.conns.forEach(c => {
+      const from = this.findPort(c.from.nodeId, c.from.portId);
+      const to   = this.findPort(c.to.nodeId,   c.to.portId);
+      if(from && to) this.drawBezier(c.pathEl, from, to);
+    });
+  }
+  
+  private findPort(nodeId: string, portId: string): {x:number,y:number}|null {
+    
+    const node = this.nodes.find(n=>n.id===nodeId)?.el;
+    if(!node) return null;
+    const p = node.querySelector(`[data-port-id="${portId}"]`) as HTMLElement;
+    if(!p) return null;
+    const stageR = this.stage.getBoundingClientRect();
+    const r = p.getBoundingClientRect();
+    return { x: r.left - stageR.left + r.width/2, y: r.top - stageR.top + r.height/2 };
+  }
+  
+  private drawBezier(pathEl: SVGPathElement, p1:{x:number,y:number}, p2:{x:number,y:number}) {
+    const dx = Math.abs(p2.x - p1.x);
+    const offset = Math.max(40, dx * 0.5);
+    const c1x = p1.x + offset;
+    const c2x = p2.x - offset;
+    pathEl.setAttribute("d", `M ${p1.x} ${p1.y} C ${c1x} ${p1.y} ${c2x} ${p2.y} ${p2.x} ${p2.y}`);
+  }
+  
+  /** simplified draggable from original code */
+  private makeDraggable(el: HTMLElement) {
+    el.addEventListener("pointerdown", e => {
+      if((e.target as HTMLElement).classList.contains("port")) return;
+      el.setPointerCapture(e.pointerId);
+      const rect = el.getBoundingClientRect();
+      const stageR = this.stage.getBoundingClientRect();
+      const start = {x:e.clientX,y:e.clientY, ox:rect.left-stageR.left, oy:rect.top-stageR.top};
+      const move = (ev:PointerEvent)=>{
+        el.style.left = (start.ox + ev.clientX - start.x) + "px";
+        el.style.top  = (start.oy + ev.clientY - start.y) + "px";
+        this.renderConnections();
+      };
+      const up = (ev:PointerEvent)=>{
+        el.releasePointerCapture(ev.pointerId);
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+      };
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+    });
+  }
+  
+  private tempConnectionStart: { nodeId: string, portId: string, side: 'left'|'right' } | null = null;
+  
+  private onPortPointerDown(ev: PointerEvent, port: HTMLElement) {
+    ev.stopPropagation();
+    
+    const nodeEl = port.closest(".node") as HTMLElement;
+    const nodeId = nodeEl.dataset['id']!;
+    const portId = port.dataset['portId']!;
+    const side = port.dataset['side'] as 'left' | 'right';
+    
+    // if no start yet → start dragging from this port
+    if (!this.tempConnectionStart) {
+      this.tempConnectionStart = { nodeId, portId, side };
+      // Temporary connection preview line
+      const pathEl = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      pathEl.setAttribute("stroke", "rgba(255,255,255,0.4)");
+      pathEl.setAttribute("stroke-width", "2");
+      pathEl.setAttribute("fill", "none");
+      this.pathsGroup.appendChild(pathEl);
+      
+      const move = (e: PointerEvent) => {
+        const start = this.findPort(nodeId, portId)!;
+        const end = { x: e.clientX - this.stage.getBoundingClientRect().left, y: e.clientY - this.stage.getBoundingClientRect().top };
+        this.drawBezier(pathEl, start, end);
+      };
+      
+      const up = (e: PointerEvent) => {
+        window.removeEventListener("pointermove", move);
+        window.removeEventListener("pointerup", up);
+        pathEl.remove();
+        this.finishConnection(e.target as HTMLElement);
+      };
+      
+      window.addEventListener("pointermove", move);
+      window.addEventListener("pointerup", up);
+      return;
+    }
+  }
+  private finishConnection(port: HTMLElement) {
+    
+    if (!this.tempConnectionStart) return;
+    
+    const start = this.tempConnectionStart;
+    this.tempConnectionStart = null;
+    
+    const nodeEl = port.closest(".node") as HTMLElement;
+    
+    // Mouse up "in the air"
+    if (!nodeEl) return;
+    
+    const endNodeId = nodeEl.dataset['id']!;
+    const endPortId = port.dataset['portId']!;
+    const endSide = port.dataset['side'] as 'left'|'right';
+    
+    // Rule 1: must connect left ↔ right
+    if (start.side === endSide) return;
+    
+    // Rule 2: no self-connection
+    if (start.nodeId === endNodeId) return;
+    
+    const from = start.side === 'right' ? start : { nodeId: endNodeId, portId: endPortId };
+    const to   = start.side === 'left'  ? start : { nodeId: endNodeId, portId: endPortId };
+    
+    // Create new connection
+    this.createConnection(from.nodeId, from.portId, to.nodeId, to.portId);
+    this.renderConnections();
+  }
+}

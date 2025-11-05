@@ -1,1 +1,9 @@
-.graph-container { width:100%; height:100%; }
+.editor-container {
+  height: calc(100vh - 14rem);
+  margin-top: 1rem;
+}
+
+.editor {
+  height: 100%;
+}
+

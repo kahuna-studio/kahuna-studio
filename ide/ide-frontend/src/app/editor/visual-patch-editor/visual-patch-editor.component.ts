@@ -1,119 +1,92 @@
-import {AfterViewInit, Component, ElementRef, Injector, OnDestroy, ViewChild} from '@angular/core'
-import {AngularArea2D, AngularPlugin, Presets} from 'rete-angular-plugin/20'
-import {ClassicPreset, GetSchemes, NodeEditor} from "rete"
-import {AreaExtensions, AreaPlugin} from "rete-area-plugin"
-import {ConnectionPlugin, Presets as ConnectionPresets} from "rete-connection-plugin"
-import {AutoArrangePlugin, Presets as ArrangePresets} from 'rete-auto-arrange-plugin'
-
-class Node extends ClassicPreset.Node {
-  width = 180
-  height = 120
-}
-class Connection<N extends Node> extends ClassicPreset.Connection<N, N> {}
-
-type Schemes = GetSchemes<Node, Connection<Node>>
-type AreaExtra = AngularArea2D<Schemes>
+import {AfterViewInit, Component, ElementRef, OnDestroy, ViewChild} from '@angular/core';
+import {Patch} from '../../../visual-patch-editor/model/Patch'
+import {ModuleInstance} from '../../../visual-patch-editor/model/ModuleInstance'
+import {OutputPort} from '../../../visual-patch-editor/model/OutputPort'
+import {PortType} from '../../../visual-patch-editor/model/PortType'
+import {StreamType} from '../../../visual-patch-editor/model/StreamType'
+import {ValueType} from '../../../visual-patch-editor/model/ValueType'
+import {InputPort} from '../../../visual-patch-editor/model/InputPort'
+import {Connection} from '../../../visual-patch-editor/model/Connection'
+import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
+import {combineLatest, ReplaySubject, Subject, takeUntil} from 'rxjs'
 
 @Component({
   selector: 'kh-visual-patch-editor',
+  standalone: true,
+  imports: [
+  ],
   templateUrl: './visual-patch-editor.component.html',
-  styleUrls: ['./visual-patch-editor.component.scss'],
-  imports: []
+  styleUrls: ['./visual-patch-editor.component.scss']
 })
-export class VisualPatchEditorComponent implements AfterViewInit, OnDestroy {
+export class VisualPatchEditorComponent implements AfterViewInit, OnDestroy
+{
+  @ViewChild('editor')
+  public editorHtmlElement!: ElementRef
   
-  @ViewChild('editorContainer') editorContainer!: ElementRef
+  private readonly patch$ = new ReplaySubject<Patch>(1)
   
-  private readonly editor = new NodeEditor<Schemes>()
-  private readonly socket = new ClassicPreset.Socket("socket")
-  private area!: AreaPlugin<Schemes, AreaExtra>
+  private readonly editor$ = new ReplaySubject<VisualPatchEditor>(1)
   
+  private onDestroy$ = new Subject<void>()
   
-  constructor(private injector: Injector) {}
-  
-  async ngAfterViewInit() {
-    this.area = await this.createEditor(this.editorContainer.nativeElement, this.injector)
+  constructor() {
+    
+    this.patch$.next(this.createPatchModel())
+    
+    combineLatest([this.editor$, this.patch$])
+      .pipe(takeUntil(this.onDestroy$))
+      .subscribe(([editor, patch]) => {
+        editor.loadPatch(patch)
+      })
   }
   
-  ngOnDestroy() {
-    this.area.destroy()
+  public ngAfterViewInit() {
+    this.editor$.next(new VisualPatchEditor(this.editorHtmlElement.nativeElement));
   }
   
-  private async createEditor(container: HTMLElement, injector: Injector) {
+  public ngOnDestroy() {
+
+    const subscription = this.editor$.subscribe(editor => editor.destroy())
+    subscription.unsubscribe()
     
-    const area = new AreaPlugin<Schemes, AreaExtra>(container)
-    const connection = new ConnectionPlugin<Schemes, AreaExtra>()
-    const render = new AngularPlugin<Schemes, AreaExtra>({ injector })
-    
-    AreaExtensions.selectableNodes(area, AreaExtensions.selector(), {
-      accumulating: AreaExtensions.accumulateOnCtrl()
-    })
-    
-    render.addPreset(Presets.classic.setup())
-    
-    connection.addPreset(ConnectionPresets.classic.setup())
-    
-    this.editor.use(area)
-    area.use(connection)
-    area.use(render)
-    
-    AreaExtensions.simpleNodesOrder(area)
-    
-    const midiIn = await this.createNode("MIDI in", [], [''])
-    const poly = await this.createNode('poly', [''], [''])
-    const adsr = await this.createNode('ADSR Envelope', ['gate', 'a', 'd', 's', 'r'], [''])
-    const osc = await this.createNode('OSC', ['waveform', 'frequency'], [''])
-    const midiToGain = await this.createNode('MIDI to Gain', [''], [''])
-    const mul = await this.createNode('*', ['0', '1', '2'], [''])
-    const mix = await this.createNode('poly', [''], [''])
-    const reverb = await this.createNode("Reverb", ['in', 'foo', 'bar'], ['out'])
-    const audioOut = await this.createNode("AudioOut", ['0', '1'], [])
-    
-    await this.connect(midiIn, '', poly, '')
-    await this.connect(poly, '', adsr, 'gate')
-    await this.connect(adsr, '', mul, '0')
-    await this.connect(poly, '', osc, 'frequency')
-    await this.connect(osc, '', mul, '1')
-    await this.connect(midiIn, '', midiToGain, '')
-    await this.connect(midiToGain, '', mul, '2')
-    await this.connect(mul, '', mix, '')
-    await this.connect(mix, '', reverb, 'in')
-    await this.connect(reverb, 'out', audioOut, '0')
-    await this.connect(reverb, 'out', audioOut, '1')
-    
-    //await area.translate(b.id, { x: 320, y: 0 })
-    
-    const arrange = new AutoArrangePlugin<Schemes>()
-    arrange.addPreset(ArrangePresets.classic.setup())
-    area.use(arrange)
-    await arrange.layout()
-    
-    AreaExtensions.zoomAt(area, this.editor.getNodes())
-    
-    return area
+    this.onDestroy$.next()
+    this.onDestroy$.complete()
   }
   
-  private async createNode(label: string, inputs: string[], outputs: string[]) {
+  private createPatchModel(): Patch {
     
-    const node = new Node(label)
+    const midiIn = new ModuleInstance('midiIn', 'MIDI in', [], [
+        new OutputPort("out", new PortType(StreamType.event, ValueType.midiMessageArray))
+      ])
     
-    inputs.forEach(label => {
-      node.addInput(label, new ClassicPreset.Input(this.socket))
-    })
-    outputs.forEach(label => {
-      node.addOutput(label, new ClassicPreset.Output(this.socket))
-    })
+    const adsr = new ModuleInstance('adsr', 'ADSR', [
+      new InputPort("gate", new PortType(StreamType.event, ValueType.midiMessageArray)) // Quick'n Dirty
+    ], [
+      new OutputPort("envelope", new PortType(StreamType.control, ValueType.float, 0.0, 1.0))
+    ])
     
-    await this.editor.addNode(node)
+    const adsr2 = new ModuleInstance('adsr2', 'ADSR 2', [
+      new InputPort("gate1", new PortType(StreamType.event, ValueType.midiMessageArray)), // Quick'n Dirty
+      new InputPort("gate2", new PortType(StreamType.event, ValueType.midiMessageArray)), // Quick'n Dirty
+      new InputPort("gate3", new PortType(StreamType.event, ValueType.midiMessageArray)), // Quick'n Dirty
+      new InputPort("gate4", new PortType(StreamType.event, ValueType.midiMessageArray)) // Quick'n Dirty
+    ], [
+      new OutputPort("envelope1", new PortType(StreamType.control, ValueType.float, 0.0, 1.0)),
+      new OutputPort("e2", new PortType(StreamType.control, ValueType.float, 0.0, 1.0)),
+      new OutputPort("envelope3", new PortType(StreamType.control, ValueType.float, 0.0, 1.0))
+    ])
     
-    return node
-  }
-  
-  private async connect(inputModule: Node, outputPort: keyof Node['outputs'], outputModule: Node, inputPort: keyof Node['inputs']) {
-    await this.editor.addConnection(new Connection(inputModule, outputPort, outputModule, inputPort))
+    
+    const moduleInstances = [
+      midiIn,
+      adsr,
+      adsr2
+    ]
+    
+    const connections = [
+      new Connection(midiIn, 'out', adsr, 'gate')
+    ]
+    
+    return new Patch(moduleInstances, connections)
   }
 }
-
-
-
-

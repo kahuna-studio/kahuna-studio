@@ -1,0 +1,128 @@
+:root {
+  --bg: #0f1724;
+  --node: #111827;
+  --accent: #06b6d4;
+  --muted: #94a3b8;
+}
+
+/* Container (wird automatisch im Constructor gesetzt) */
+.stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(180deg, #071022 0%, #081226 100%);
+  overflow: hidden;
+  user-select: none;
+  font-family: Inter, system-ui, Segoe UI, Roboto, Helvetica, Arial;
+}
+
+/* Connection layer */
+.svg-conns {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ===== Nodes ===== */
+
+.node {
+  position: absolute;
+  z-index: 10;
+  width: 180px;
+  background: var(--node);
+  border-radius: 8px;
+  padding: 10px 12px;
+  color: #e6eef6;
+  box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+  cursor: default;
+}
+
+.node .title {
+  font-weight: 600;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Ports layout */
+.ports {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.port-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Individual port circles */
+.port {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+  border: 2px solid rgba(0, 0, 0, 0.3);
+  display: inline-block;
+  box-sizing: border-box;
+  transition: transform .15s;
+}
+
+.port:hover {
+  transform: scale(1.2);
+  background: var(--accent);
+}
+
+.port-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 7px; /* Abstand zwischen Port und Label */
+}
+
+.port-wrapper.left {
+  justify-content: start;
+}
+
+.port-wrapper.right {
+  justify-content: end;
+}
+
+.port-label {
+  font-size: 11px;
+  color: #cbd5e1;
+  user-select: none;
+  pointer-events: none;
+  min-width: 30px;
+}
+
+.port-label.left {
+  text-align: left;
+}
+
+.port-label.right {
+  text-align: right;
+}
+
+/* Node content area */
+.node .content {
+  font-size: 13px;
+  color: #cbd5e1;
+  pointer-events: none;
+}
+
+/* Selection highlight (optional state-class)
+   -> kann gesetzt werden, wenn wir Click-Selection einbauen */
+.node.selected {
+  outline: 2px solid rgba(6, 182, 212, 0.4);
+}
+
+/* optional: smoother dragging */
+.node {
+  transition: box-shadow .12s;
+}
+.node:active {
+  box-shadow: 0 8px 26px rgba(2, 6, 23, 0.9);
+}

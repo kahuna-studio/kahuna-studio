@@ -1,6 +1,6 @@
 import {Routes} from '@angular/router';
-import {VisualPatchEditorComponent} from '@/editor/visual-patch-editor/visual-patch-editor.component';
 import {ModuleEditor} from '@/editor/module-editor/module-editor.component';
+import {VisualPatchEditorComponent} from '@/editor/visual-patch-editor/visual-patch-editor.component'
 
 export default [
     { path: 'patch', data: { breadcrumb: 'Patch Editor' }, component: VisualPatchEditorComponent },
