@@ -16,7 +16,10 @@ import {InputIconModule} from 'primeng/inputicon';
 import {MonacoEditorLanguageClientWrapper} from 'monaco-editor-wrapper'
 import {helloConfig} from '../../configs/hello-ls.config'
 import {ActivatedRoute} from '@angular/router'
-import {combineLatest, takeUntil} from 'rxjs'
+import {switchMap} from 'rxjs'
+import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
+import {map} from 'rxjs/operators'
+import {FileId} from '../../../domain/file/File'
 
 @Component({
   selector: 'app-menu-demo',
@@ -50,27 +53,25 @@ export class ModuleEditor {
   breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
   
   constructor(
-    private route: ActivatedRoute) {
-    
-    this.route.paramMap.subscribe(params => {
-      console.log('File ID:', params.get('fileId'));
-    })
+    private readonly route: ActivatedRoute,
+    private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
   }
   
-  async ngAfterViewInit(): Promise<void> {
+  public async ngAfterViewInit(): Promise<void> {
     
     const wrapper = new MonacoEditorLanguageClientWrapper();
     
     try {
       await wrapper.dispose();
       await wrapper.initAndStart({...helloConfig, htmlContainer: this.editorElement.nativeElement});
-      wrapper.getEditor()?.setValue('module WhiteNoise:\n' +
-        '\n' +
-        '  outputs:\n' +
-        '    ~output: Signal<AudioRate>\n' +
-        '\n' +
-        '  ~output = Signal<AudioRate>()\n' +
-        '    |> random(-1.0, 1.0)\n')
+      
+      this.route.paramMap
+        .pipe(
+          map(parameMap => parameMap.get('fileId') as FileId),
+          switchMap(moduleId => this.instrumentCodeBaseRepository.getModuleCode(moduleId)))
+        .subscribe(code => {
+          wrapper.getEditor()?.setValue(code)
+      })
     } catch (e) {
       console.error(e);
     }
