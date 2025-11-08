@@ -1,10 +1,10 @@
 import { Component, ElementRef } from '@angular/core';
-import { AppMenu } from './app.menu';
+import { FileTree } from './file-tree/file-tree.component';
 
 @Component({
     selector: 'kh-sidebar',
     standalone: true,
-    imports: [AppMenu],
+    imports: [FileTree],
     templateUrl: './sidebar.component.html'
 })
 export class SidebarComponent {

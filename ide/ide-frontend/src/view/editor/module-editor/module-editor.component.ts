@@ -14,7 +14,9 @@ import {StepperModule} from 'primeng/stepper';
 import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
 import {MonacoEditorLanguageClientWrapper} from 'monaco-editor-wrapper'
-import {helloConfig} from '@/configs/hello-ls.config'
+import {helloConfig} from '../../configs/hello-ls.config'
+import {ActivatedRoute} from '@angular/router'
+import {combineLatest, takeUntil} from 'rxjs'
 
 @Component({
   selector: 'app-menu-demo',
@@ -46,6 +48,14 @@ export class ModuleEditor {
   editorElement!: ElementRef
   breadcrumbHome = {icon: 'pi pi-home', to: '/'};
   breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
+  
+  constructor(
+    private route: ActivatedRoute) {
+    
+    this.route.paramMap.subscribe(params => {
+      console.log('File ID:', params.get('fileId'));
+    })
+  }
   
   async ngAfterViewInit(): Promise<void> {
     

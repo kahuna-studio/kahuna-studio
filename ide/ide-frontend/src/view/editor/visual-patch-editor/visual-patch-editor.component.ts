@@ -9,6 +9,7 @@ import {InputPort} from '../../../visual-patch-editor/model/InputPort'
 import {Connection} from '../../../visual-patch-editor/model/Connection'
 import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
 import {combineLatest, ReplaySubject, Subject, takeUntil} from 'rxjs'
+import {ActivatedRoute} from '@angular/router'
 
 @Component({
   selector: 'kh-visual-patch-editor',
@@ -29,7 +30,8 @@ export class VisualPatchEditorComponent implements AfterViewInit, OnDestroy
   
   private onDestroy$ = new Subject<void>()
   
-  constructor() {
+  constructor(
+    private route: ActivatedRoute) {
     
     this.patch$.next(this.createPatchModel())
     
@@ -38,6 +40,10 @@ export class VisualPatchEditorComponent implements AfterViewInit, OnDestroy
       .subscribe(([editor, patch]) => {
         editor.loadPatch(patch)
       })
+    
+    this.route.paramMap.subscribe(params => {
+      console.log('File ID:', params.get('fileId'));
+    })
   }
   
   public ngAfterViewInit() {

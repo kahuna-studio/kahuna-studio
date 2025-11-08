@@ -2,24 +2,39 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { MenuItem } from 'primeng/api';
-import { AppMenuitem } from './app.menuitem';
+import { AppMenuitem } from '../app.menuitem';
+import {InstrumentWorkspace} from '../../../../application/InstrumentWorkspace'
+import {Observable} from 'rxjs'
+import {map} from 'rxjs/operators'
+import {DirectoryItem} from '../../../../domain/file/DirectoryItem'
+import {File} from '../../../../domain/file/File'
+import {Directory} from '../../../../domain/file/Directory'
+import {PatchFile} from '../../../../domain/file/PatchFile'
+import {ModuleFile} from '../../../../domain/file/ModuleFile'
 
 @Component({
-    selector: 'app-menu',
+    selector: 'kh-file-tree',
     standalone: true,
     imports: [CommonModule, AppMenuitem, RouterModule],
-    template: `<ul class="layout-menu">
-        <ng-container *ngFor="let item of model; let i = index">
-            <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="true"></li>
-            <li *ngIf="item.separator" class="menu-separator"></li>
-        </ng-container>
-    </ul> `
+    templateUrl: './file-tree.component.html'
 })
-export class AppMenu {
-    model: MenuItem[] = [];
+export class FileTree {
+    
+    public model$: Observable<MenuItem[]>
 
-    ngOnInit() {
-        this.model = [
+    public constructor(private readonly instrumentWorkspace: InstrumentWorkspace) {
+        this.model$ = instrumentWorkspace.codeBase$.pipe(
+          map(codeBase => codeBase?.fileStructure.content ?? []),
+          map(directoryItems => [
+              {
+                  label: 'Instrument',
+                  items: this.createModel(directoryItems)
+              }
+          ]))
+    }
+    
+    unused() {
+        const x = [
             {
                 label: 'Shortcuts',
                 items: [
@@ -83,4 +98,33 @@ export class AppMenu {
             }
         ];
     }
+    
+    private createModel: (directoryItems: DirectoryItem[]) => MenuItem[] = (directoryItems: DirectoryItem[]) =>
+      directoryItems.map(directoryItem => {
+          if (directoryItem instanceof Directory) {
+              return {
+                  label: directoryItem.name,
+                  icon: 'pi pi-fw pi-folder',
+                  items: this.createModel(directoryItem.content),
+                  expanded: true
+              } as MenuItem
+          } else if (directoryItem instanceof PatchFile) {
+              return {
+                  label: directoryItem.name,
+                  icon: 'pi pi-fw pi-file',
+                  routerLink: ['/uikit/patch/' + directoryItem.id]
+              } as MenuItem
+          } else if (directoryItem instanceof ModuleFile) {
+              return {
+                  label: directoryItem.name,
+                  icon: 'pi pi-fw pi-file',
+                  routerLink: ['/uikit/module/' + directoryItem.id]
+              } as MenuItem
+          } else {
+              return {
+                  label: directoryItem.name,
+                  icon: 'pi pi-fw pi-file'
+              } as MenuItem
+        }
+    })
 }

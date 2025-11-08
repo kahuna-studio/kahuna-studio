@@ -1,9 +1,0 @@
-import {Routes} from '@angular/router';
-import {ModuleEditor} from '@/editor/module-editor/module-editor.component';
-import {VisualPatchEditorComponent} from '@/editor/visual-patch-editor/visual-patch-editor.component'
-
-export default [
-    { path: 'patch', data: { breadcrumb: 'Patch Editor' }, component: VisualPatchEditorComponent },
-    { path: 'module', data: { breadcrumb: 'Module Editor' }, component: ModuleEditor },
-    { path: '**', redirectTo: '/notfound' }
-] as Routes;
