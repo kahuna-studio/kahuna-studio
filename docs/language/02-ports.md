@@ -15,7 +15,7 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
     <name>: <streamType> [<rate>] [<interpolation>] [= default]
 
 - **Examples**:
-    
+
 
     module Filter:
 

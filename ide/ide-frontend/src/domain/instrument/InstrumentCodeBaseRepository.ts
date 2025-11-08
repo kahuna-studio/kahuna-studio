@@ -19,47 +19,64 @@ export class InstrumentCodeBaseRepository {
         new Directory('678', 'docs', [
         ]),
         new Directory('234', 'src', [
-          new ModuleFile('567', 'adsr.khmod'),
-          new ModuleFile('456', 'sineOsc.khmod'),
-          new PatchFile('345', 'whiteNoise.khpatch')
+          new ModuleFile('567', 'Adsr.khmod'),
+          new ModuleFile('456', 'SineOsc.khmod'),
+          new PatchFile('345', 'WhiteNoise.khpatch')
         ]),
         new InstrumentFile('123')
       ])))
   }
   
-  public getModuleCode = (moduleId: FileId): Observable<string> => moduleId == '456'
-    ? this.getDummyCode1()
-    : this.getDummyCode2()
+  public getModuleCode = (moduleId: FileId): Observable<string> => moduleId == '567'
+    ? this.getAdsrEnvelopeCode()
+    : this.getSineOscCode()
   
-  private getDummyCode1 = () => of('module WhiteNoise:\n' +
+  private getAdsrEnvelopeCode = () => of(
+    'module AdsrEnvelope:\n' +
+    '\n' +
+    '  inputs:\n' +
+    '    @attack: @time = 10ms\n' +
+    '    @decay: @time = 100ms\n' +
+    '    @sustain: control = 1.0\n' +
+    '    @release: @time = 200ms\n' +
+    '    @gate: @boolean = false\n' +
     '\n' +
     '  outputs:\n' +
-    '    ~output: Signal<AudioRate>\n' +
+    '    @envelope: control(audioRate)                   # Rate can be overwritten\n' +
     '\n' +
-    '  ~output = Signal<AudioRate>()\n' +
-    '    |> random(-1.0, 1.0)\n')
+    '                                                    # Module body consists only of assignment\n' +
+    '\n' +
+    '  $transitions = @gate                              # $ is for event streams\n' +
+    '    |> buffer(1, false)                             # Buffer size: 1, start value: false; Short for x -> buffer(1, false, x); Stream value becomes a tuple.\n' +
+    '    |$ last, current -> last != current             # |$ transforms a continuous or control stream into an event stream, emitting when the condition is met.\n' +
+    '    |> _, current -> current                        # Tuple deconstruction with _ for unused values\n' +
+    '    |> transition -> transition ? Transitions.noteOn : Transitions.noteOff\n' +
+    '\n' +
+    '  @envelope = $transitions.toAudioRateControl()     # Transforms an event stream to a control stream at audio rate. Type is now optional<N>\n' +
+    '    |=                                              # Splits up the stream by matching its value or type\n' +
+    '      |? some(noteOn) -> projectAtAudioRate linear(0,0, 1.0, attack) + linear(1.0, sustain, decay)  # Projections calculate future values\n' +
+    '      |? some(noteOff) -> projectAtAudioRate linearTo(0.0, release)\n' +
+    '      |? none -> 0.0\n' +
+    '\n' +
+    'enum Transition:\n' +
+    '  noteOn,\n' +
+    '  noteOff\n')
   
-  private getDummyCode2 = () => of('\n' +
-    '    module Osc:\n' +
+  private getSineOscCode = () => of(
+    'module SineOsc:\n' +
     '\n' +
-    '      inputs:\n' +
-    '        @frequency:   @frequency = 440.0\n' +
-    '        @phaseOffset: control = 0.0\n' +
-    '        @amplitude:   control = 1.0\n' +
-    '        @waveform:    @Waveform = Waveform.sine\n' +
+    '  inputs:\n' +
+    '    @frequency: @frequency(20Hz..20_000Hz) = 440Hz  # Vars and types prefixed by @ are control streams \n' +
+    '    @detune: @frequency(-20Hz..20Hz) = 0Hz\n' +
+    '    @phaseOffset: control = 0.0                     # \'control\' is a type alias for @float(0.0..1.0, controlRate)\n' +
+    '    @amplitude: control = 1.0\n' +
     '\n' +
-    '      outputs:\n' +
-    '        ~output: audio\n' +
+    '  outputs:\n' +
+    '    ~output: audio                                  # ~ is for continuous streams; \'audio\' is an alias for ~float(-1.0..1.0, audioRate) \n' +
     '\n' +
-    '      ~output = AudioRatePhase(frequency)\n' +
-    '        |> + phaseOffset\n' +
-    '        |-> phase\n' +
-    '        |? waveform\n' +
-    '          | sine     -> sin(phase * 2 * PI)\n' +
-    '          | saw      -> 2.0 * (phase % 1.0) - 1.0\n' +
-    '          | square   -> (phase % 1.0) < 0.5 ? 1.0 : -1.0\n' +
-    '          | triangle -> abs(4.0 * ((phase % 1.0) - 0.5)) - 1.0\n' +
-    '        |> * amplitude' +
-    '')
+    '  ~output = AudioRatePhase(frequency + detune)      # Current control stream values can be accessed directly by leaving out the @\n' +
+    '    |> phase -> phase + phaseOffset                 # |> means \'map\'.\n' +
+    '    |> phase -> sin(phase * 2 * PI)\n' +
+    '    |> sineValue -> sineValue * amplitude\n')
 }
 
