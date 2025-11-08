@@ -112,13 +112,13 @@ export class FileTree {
               return {
                   label: directoryItem.name,
                   icon: 'pi pi-fw pi-file',
-                  routerLink: ['/uikit/patch/' + directoryItem.id]
+                  routerLink: ['/patch/' + directoryItem.id]
               } as MenuItem
           } else if (directoryItem instanceof ModuleFile) {
               return {
                   label: directoryItem.name,
                   icon: 'pi pi-fw pi-file',
-                  routerLink: ['/uikit/module/' + directoryItem.id]
+                  routerLink: ['/module/' + directoryItem.id]
               } as MenuItem
           } else {
               return {
