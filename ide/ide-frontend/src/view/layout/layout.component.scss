@@ -1,8 +1,32 @@
-.layout-main-container {
-  padding-top: 5rem;
-  height: 100vh;
+.layoutWrapper {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
-.layout-main {
-  height: 100vh;
+.topBar, .bottomBar {
+  position: absolute;
+  left: 15px;
+  right: 15px;
+  z-index: 999;
+}
+
+.topBar {
+  top: 15px;
+}
+
+.bottomBar {
+  bottom: 15px;
+}
+
+
+.closeButtonContainer {
+  padding-top: 2px;
+  opacity: .3;
+}
+
+.closeButtonContainer.hovered {
+  opacity: 1;
 }

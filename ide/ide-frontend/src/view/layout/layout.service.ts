@@ -1,5 +1,5 @@
 import { Injectable, effect, signal, computed } from '@angular/core';
-import { Subject } from 'rxjs';
+import {BehaviorSubject, distinctUntilChanged, Subject, take} from 'rxjs';
 
 export interface layoutConfig {
     preset?: string;
@@ -174,5 +174,16 @@ export class LayoutService {
 
     reset() {
         this.resetSource.next(true);
+    }
+    
+    private _isOverlayOpen$ = new BehaviorSubject<boolean>(false)
+    public isOverlayOpen$ = this._isOverlayOpen$.pipe(distinctUntilChanged())
+    
+    public toggleOverlay = () => {
+        this._isOverlayOpen$
+          .pipe(take(1))
+          .subscribe(isOverlayOpen => {
+              this._isOverlayOpen$.next(!isOverlayOpen)
+          })
     }
 }

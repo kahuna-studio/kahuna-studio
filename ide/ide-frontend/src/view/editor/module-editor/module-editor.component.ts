@@ -49,8 +49,6 @@ export class ModuleEditor {
   
   @ViewChild('editor')
   editorElement!: ElementRef
-  breadcrumbHome = {icon: 'pi pi-home', to: '/'};
-  breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
   
   constructor(
     private readonly route: ActivatedRoute,

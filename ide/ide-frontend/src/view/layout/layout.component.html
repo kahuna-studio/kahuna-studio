@@ -1,10 +1,70 @@
-<div class="layout-wrapper" [ngClass]="containerClass">
-        <kh-topbar></kh-topbar>
-        <kh-sidebar></kh-sidebar>
-        <div class="layout-main-container">
-            <div class="layout-main">
-                <router-outlet></router-outlet>
-            </div>
-        </div>
-        <div class="layout-mask animate-fadein"></div>
+<div class="layoutWrapper" [ngClass]="containerClass">
+
+    <!--kh-topbar></kh-topbar-->
+    <kh-overlay></kh-overlay>
+
+    <div class="topBar">
+        <p-menubar [model]="items">
+
+            <ng-template #start>
+                <button style="padding-left: 20px; padding-right: 10px; cursor: pointer;"
+                        (click)="layoutService.toggleOverlay()">
+                    <i class="pi pi-bars"></i>
+                </button>
+            </ng-template>
+
+            <ng-template #item let-item>
+                <a pRipple class="flex items-center p-menubar-item-link" (mouseenter)="hoveredTab = item.id"
+                   (mouseleave)="hoveredTab = null">
+                    <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
+                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null">
+                        @if (item.id == hoveredTab) {
+                            <span class="pi pi-times-circle"></span>
+                        } @else if (item.type == 'module') {
+                            <span class="pi pi-stop"></span>
+                        } @else if (item.type == 'patch') {
+                            <span class="pi pi-th-large"></span>
+                        } @else {
+                            <span class="pi pi-file"></span>
+                        }
+                    </span>
+                    <span [routerLink]="[item.routerLink]">{{ item.label }}</span>
+                </a>
+            </ng-template>
+
+            <ng-template #end>
+
+                <button type="button" style="margin-right: 20px;">
+                    <i class="pi pi-play"></i> &nbsp;&nbsp;Run
+                </button>
+
+                <button type="button" style="margin-right: 20px;" (click)="toggleDarkMode()">
+                    <i [ngClass]="{ 'pi': true, 'pi-moon': layoutService.isDarkTheme(), 'pi-sun': !layoutService.isDarkTheme() }"></i>
+                </button>
+
+                <div class="relative" style="float:right; margin-right: 20px;">
+                    <button
+                            class="layout-topbar-action layout-topbar-action-highlight"
+                            pStyleClass="@next"
+                            enterFromClass="hidden"
+                            enterActiveClass="animate-scalein"
+                            leaveToClass="hidden"
+                            leaveActiveClass="animate-fadeout"
+                            [hideOnOutsideClick]="true">
+                        <i class="pi pi-palette"></i>
+                    </button>
+                    <app-configurator />
+                </div>
+
+            </ng-template>
+        </p-menubar>
     </div>
+
+    <router-outlet></router-outlet>
+
+    <div class="bottomBar" style="z-index: 999">
+        <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>
+    </div>
+
+    <div class="layout-mask animate-fadein"></div>
+</div>

@@ -1,24 +1,58 @@
-import { Component, Renderer2, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { NavigationEnd, Router, RouterModule } from '@angular/router';
-import { filter, Subscription } from 'rxjs';
-import { TopbarComponent } from './topbar/topbar.component';
-import { SidebarComponent } from './sidebar/sidebar.component';
-import { LayoutService } from './layout.service';
+import {Component, Renderer2, ViewChild} from '@angular/core';
+import {CommonModule} from '@angular/common';
+import {NavigationEnd, Router, RouterModule} from '@angular/router';
+import {filter, Subscription} from 'rxjs';
+import {TopbarComponent} from './topbar/topbar.component';
+import {OverlayComponent} from './overlay/overlay.component';
+import {LayoutService} from './layout.service';
+import {Menubar} from 'primeng/menubar'
+import {Ripple} from 'primeng/ripple'
+import {FileId} from '../../domain/file/File'
+import {AppConfigurator} from './topbar/app.configurator'
+import {StyleClass} from 'primeng/styleclass'
+import {Breadcrumb} from 'primeng/breadcrumb'
 
 @Component({
     selector: 'kh-layout',
     standalone: true,
-    imports: [CommonModule, TopbarComponent, SidebarComponent, RouterModule],
+    imports: [CommonModule, OverlayComponent, RouterModule, Menubar, Ripple, AppConfigurator, StyleClass, Breadcrumb],
     templateUrl: './layout.component.html',
     styleUrl: './layout.component.scss'
 })
 export class LayoutComponent {
+    
+    public hoveredTab: FileId | null = null
+    public hoveredCloseIcon: FileId | null = null
+    
+    breadcrumbHome = {icon: 'pi pi-home', to: '/'};
+    breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
+    
+    public items = [
+        {
+            id: '456',
+            label: 'SineOsc',
+            type: 'module',
+            routerLink: '/module/456'
+        },
+        {
+            id: '345',
+            label: 'MySimpleSynth',
+            type: 'patch',
+            routerLink: '/patch/345'
+        },
+        {
+            id: '567',
+            label: 'AdsrEnvelope',
+            type: 'module',
+            routerLink: '/module/567'
+        }
+    ]
+    
     overlayMenuOpenSubscription: Subscription;
 
     menuOutsideClickListener: any;
 
-    @ViewChild(SidebarComponent) appSidebar!: SidebarComponent;
+    @ViewChild(OverlayComponent) appSidebar!: OverlayComponent;
 
     @ViewChild(TopbarComponent) appTopBar!: TopbarComponent;
 
@@ -97,5 +131,9 @@ export class LayoutComponent {
         if (this.menuOutsideClickListener) {
             this.menuOutsideClickListener();
         }
+    }
+    
+    toggleDarkMode() {
+        this.layoutService.layoutConfig.update((state) => ({ ...state, darkTheme: !state.darkTheme }));
     }
 }
