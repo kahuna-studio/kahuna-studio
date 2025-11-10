@@ -62,7 +62,8 @@ export class LayoutService {
 
     overlayOpen$ = this.overlayOpen.asObservable();
 
-    theme = computed(() => (this.layoutConfig()?.darkTheme ? 'light' : 'dark'));
+    public _theme$ = new BehaviorSubject<Theme>(Theme.DARK);
+    public theme$ = this._theme$.pipe(distinctUntilChanged());
 
     isSidebarActive = computed(() => this.layoutState().overlayMenuActive || this.layoutState().staticMenuMobileActive);
 
@@ -118,7 +119,12 @@ export class LayoutService {
             })
             .catch(() => {});
     }
-
+    
+    public setTheme = (theme: Theme) => {
+        this.layoutConfig.update(config => ({...config, darkTheme: theme === Theme.DARK}))
+        this._theme$.next(theme)
+    }
+    
     toggleDarkMode(config?: layoutConfig): void {
         const _config = config || this.layoutConfig();
         if (_config.darkTheme) {
@@ -186,4 +192,9 @@ export class LayoutService {
               this._isOverlayOpen$.next(!isOverlayOpen)
           })
     }
+}
+
+export enum Theme {
+    DARK = 'Dark',
+    LIGHT = 'Light'
 }

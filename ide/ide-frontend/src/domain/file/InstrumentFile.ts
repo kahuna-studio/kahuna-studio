@@ -5,6 +5,6 @@ export class InstrumentFile extends File {
   public override readonly movable = false
   
   public constructor(id: FileId) {
-    super(id, 'instrument.xyz')
+    super(id, 'instrument.json5')
   }
 }

@@ -1,5 +1,73 @@
-@if (layoutService.isOverlayOpen$ | async) {
-    <p-card class="overlay">
-       <kh-file-tree></kh-file-tree>
-    </p-card>
-}
+<p-card class="overlay" [class.visible]="layoutService.isOverlayOpen$ | async">
+    <!-- Top Toolbar -->
+    <div class="overlay-toolbar">
+        <input
+                pInputText
+                type="text"
+                placeholder="Search"
+                autofocus
+                class="search-input"/>
+
+        <p-select
+                [options]="projectActions"
+                [(ngModel)]="selectedProject"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="{{selectedProject.label}}"
+                class="project-dropdown"></p-select>
+    </div>
+
+    <!-- Four Column Split Layout -->
+    <p-splitter [style]="{ height: '100%' }" class="main-splitter" layout="horizontal">
+
+        <!-- Column 1: File Tree -->
+        <ng-template pTemplate="panel">
+            <div class="settings-col">
+                <kh-file-tree></kh-file-tree>
+            </div>
+        </ng-template>
+
+        <!-- Column 2: Metadata Form -->
+        <ng-template pTemplate="panel">
+            <form [formGroup]="metaForm" class="meta-form">
+                <div class="p-fluid form-layout">
+                    <div class="p-field">
+                        <label>Name</label><br/>
+                        <input pInputText formControlName="name" />
+                    </div>
+                    <br/>
+
+                    <div class="p-field">
+                        <label>Description</label><br/>
+                        <textarea pInputTextarea rows="4" formControlName="description"></textarea>
+                    </div>
+                    <br/>
+
+                    <div class="p-field">
+                        <label>Version</label><br/>
+                        <input pInputText formControlName="version" />
+                    </div>
+                </div>
+            </form>
+        </ng-template>
+
+        <!-- Column 3: Documentation -->
+        <ng-template pTemplate="panel">
+            <div class="settings-col">
+                Kahuna Documentation
+            </div>
+        </ng-template>
+
+        <!-- Column 4: IDE Settings -->
+        <ng-template pTemplate="panel">
+            <div class="settings-col">
+                <label for="theme">Theme:</label><br/>
+                <p-select
+                        [options]="themeOptions"
+                        [(ngModel)]="selectedTheme"
+                        (onChange)="changeTheme()"
+                ></p-select>
+            </div>
+        </ng-template>
+    </p-splitter>
+</p-card>

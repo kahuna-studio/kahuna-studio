@@ -19,9 +19,9 @@ export class InstrumentCodeBaseRepository {
         new Directory('678', 'docs', [
         ]),
         new Directory('234', 'src', [
-          new ModuleFile('567', 'Adsr.khmod'),
-          new ModuleFile('456', 'SineOsc.khmod'),
-          new PatchFile('345', 'WhiteNoise.khpatch')
+          new ModuleFile('567', 'Adsr.kmod'),
+          new ModuleFile('456', 'SineOsc.kmod'),
+          new PatchFile('345', 'WhiteNoise.kpatch')
         ]),
         new InstrumentFile('123')
       ])))

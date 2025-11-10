@@ -5,48 +5,18 @@ import {filter, Subscription} from 'rxjs';
 import {TopbarComponent} from './topbar/topbar.component';
 import {OverlayComponent} from './overlay/overlay.component';
 import {LayoutService} from './layout.service';
-import {Menubar} from 'primeng/menubar'
-import {Ripple} from 'primeng/ripple'
-import {FileId} from '../../domain/file/File'
-import {AppConfigurator} from './topbar/app.configurator'
-import {StyleClass} from 'primeng/styleclass'
-import {Breadcrumb} from 'primeng/breadcrumb'
 
 @Component({
     selector: 'kh-layout',
     standalone: true,
-    imports: [CommonModule, OverlayComponent, RouterModule, Menubar, Ripple, AppConfigurator, StyleClass, Breadcrumb],
+    imports: [CommonModule, OverlayComponent, RouterModule, TopbarComponent],
     templateUrl: './layout.component.html',
     styleUrl: './layout.component.scss'
 })
 export class LayoutComponent {
     
-    public hoveredTab: FileId | null = null
-    public hoveredCloseIcon: FileId | null = null
-    
-    breadcrumbHome = {icon: 'pi pi-home', to: '/'};
-    breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
-    
-    public items = [
-        {
-            id: '456',
-            label: 'SineOsc',
-            type: 'module',
-            routerLink: '/module/456'
-        },
-        {
-            id: '345',
-            label: 'MySimpleSynth',
-            type: 'patch',
-            routerLink: '/patch/345'
-        },
-        {
-            id: '567',
-            label: 'AdsrEnvelope',
-            type: 'module',
-            routerLink: '/module/567'
-        }
-    ]
+    //breadcrumbHome = {icon: 'pi pi-home', to: '/'};
+    //breadcrumbItems = [{label: 'Computer'}, {label: 'Notebook'}, {label: 'Accessories'}, {label: 'Backpacks'}, {label: 'Item'}];
     
     overlayMenuOpenSubscription: Subscription;
 

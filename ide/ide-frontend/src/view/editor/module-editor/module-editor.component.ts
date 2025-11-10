@@ -22,7 +22,7 @@ import {map} from 'rxjs/operators'
 import {FileId} from '../../../domain/file/File'
 
 @Component({
-  selector: 'app-menu-demo',
+  selector: 'kh-module-editor',
   standalone: true,
   imports: [
     CommonModule,

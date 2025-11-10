@@ -26,7 +26,6 @@ export class FileTree {
           map(codeBase => codeBase?.fileStructure.content ?? []),
           map(directoryItems => [
               {
-                  label: 'Instrument',
                   items: this.createModel(directoryItems)
               }
           ]))
@@ -44,13 +43,13 @@ export class FileTree {
           } else if (directoryItem instanceof PatchFile) {
               return {
                   label: directoryItem.name,
-                  icon: 'pi pi-fw pi-file',
-                  routerLink: ['/patch/' + directoryItem.id]
+                  icon: 'pi pi-fw pi-th-large',
+                  routerLink: ['/patch/' + directoryItem.id],
               } as MenuItem
           } else if (directoryItem instanceof ModuleFile) {
               return {
                   label: directoryItem.name,
-                  icon: 'pi pi-fw pi-file',
+                  icon: 'pi pi-fw pi-stop',
                   routerLink: ['/module/' + directoryItem.id]
               } as MenuItem
           } else {
