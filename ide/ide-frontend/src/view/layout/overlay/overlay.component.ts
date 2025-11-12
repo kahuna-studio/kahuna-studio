@@ -32,7 +32,6 @@ export class OverlayComponent {
   
   selectedProject = this.projectActions[0]
   
-  
   metaForm: FormGroup;
   
   themeOptions = [
@@ -59,11 +58,7 @@ export class OverlayComponent {
     })
   }
   
-  toggleDarkMode() {
-    this.layoutService.layoutConfig.update((state) => ({...state, darkTheme: !state.darkTheme}))
-  }
-  
-  changeTheme() {
+  public changeTheme() {
     this.layoutService.setTheme(this.selectedTheme!)
   }
 }

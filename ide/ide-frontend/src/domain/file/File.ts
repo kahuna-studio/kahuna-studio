@@ -1,14 +1,15 @@
 import {Directory} from './Directory'
-import {DirectoryItem} from './DirectoryItem'
+import {DirectoryItem, DirectoryItemType} from './DirectoryItem'
 
 export abstract class File extends DirectoryItem {
   
+  public readonly directoryItemType = DirectoryItemType.file
+  
   protected constructor(
     id: FileId,
-    name: String,
-    public readonly directory?: Directory) {
+    name: String) {
     
-    super(id, name)
+    super(id, name, null)
   }
 }
 export type FileId = String

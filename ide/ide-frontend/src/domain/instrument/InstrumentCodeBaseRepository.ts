@@ -7,6 +7,9 @@ import {PatchFile} from '../file/PatchFile'
 import {ModuleFile} from '../file/ModuleFile'
 import {Observable, of} from 'rxjs'
 import {FileId} from '../file/File'
+import {map} from 'rxjs/operators'
+import {DirectoryItem, DirectoryItemType} from '../file/DirectoryItem'
+import {TreeNode} from 'primeng/api'
 
 @Injectable({providedIn: 'root'})
 export class InstrumentCodeBaseRepository {
@@ -15,16 +18,35 @@ export class InstrumentCodeBaseRepository {
   
   public get(instrumentId: InstrumentId): Observable<InstrumentCodeBase> {
     return of(new InstrumentCodeBase(instrumentId, 'WhiteNoise',
-      new BaseDirectory('/tmp/whiteNoise', [
+      new BaseDirectory('/tmp/mySimpleSynth', [
         new Directory('678', 'docs', [
         ]),
         new Directory('234', 'src', [
-          new ModuleFile('567', 'Adsr.kmod'),
+          new ModuleFile('567', 'AdsrEnvenlope.kmod'),
           new ModuleFile('456', 'SineOsc.kmod'),
-          new PatchFile('345', 'WhiteNoise.kpatch')
+          new PatchFile('345', 'MySimpleSynth.kpatch')
         ]),
         new InstrumentFile('123')
       ])))
+  }
+  
+  public getFile(instrumentId: InstrumentId, fileId: FileId): Observable<File | null> {
+    return this.get(instrumentId).pipe(
+      map(codeBase => codeBase.fileStructure.content),
+      map(directoryItems => this.findFileById(directoryItems, fileId)))
+  }
+  
+  private findFileById(directoryItems: DirectoryItem[], fileId: FileId): File | null {
+    for (const item of directoryItems) {
+      if (item.directoryItemType === DirectoryItemType.file && item.id === fileId) {
+        return item as unknown as File
+      }
+      if (item.directoryItemType === DirectoryItemType.directory && item.subDirectories!.length) {
+        const found = this.findFileById(item.subDirectories!, fileId)
+        if (found) return found
+      }
+    }
+    return null
   }
   
   public getModuleCode = (moduleId: FileId): Observable<string> => moduleId == '567'
@@ -61,6 +83,7 @@ export class InstrumentCodeBaseRepository {
     'enum Transition:\n' +
     '  noteOn,\n' +
     '  noteOff\n')
+  
   
   private getSineOscCode = () => of(
     'module SineOsc:\n' +

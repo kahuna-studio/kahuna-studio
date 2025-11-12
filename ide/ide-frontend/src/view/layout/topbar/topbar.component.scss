@@ -6,6 +6,11 @@
   z-index: 999;
 }
 
+.p-menubar-item-link.active {
+  background-color: var(--surface-200) !important;
+  border-bottom: 3px solid var(--primary-color) !important;
+}
+
 .closeButtonContainer {
   padding-top: 2px;
   opacity: .3;
