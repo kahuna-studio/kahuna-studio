@@ -40,10 +40,6 @@ export class VisualPatchEditorComponent implements AfterViewInit, OnDestroy
       .subscribe(([editor, patch]) => {
         editor.loadPatch(patch)
       })
-    
-    this.route.paramMap.subscribe(params => {
-      console.log('File ID:', params.get('fileId'));
-    })
   }
   
   public ngAfterViewInit() {

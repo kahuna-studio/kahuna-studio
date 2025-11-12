@@ -8,7 +8,7 @@ export abstract class DirectoryItem {
   
   protected constructor(
     public readonly id: FileId | DirectoryId,
-    public readonly name: String,
+    public readonly name: string,
     public readonly subDirectories: DirectoryItem[] | null) {
   }
 }

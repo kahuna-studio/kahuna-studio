@@ -6,10 +6,9 @@ import {Directory} from '../file/Directory'
 import {PatchFile} from '../file/PatchFile'
 import {ModuleFile} from '../file/ModuleFile'
 import {Observable, of} from 'rxjs'
-import {FileId} from '../file/File'
+import {File, FileId} from '../file/File'
 import {map} from 'rxjs/operators'
 import {DirectoryItem, DirectoryItemType} from '../file/DirectoryItem'
-import {TreeNode} from 'primeng/api'
 
 @Injectable({providedIn: 'root'})
 export class InstrumentCodeBaseRepository {
@@ -64,18 +63,18 @@ export class InstrumentCodeBaseRepository {
     '    @gate: @boolean = false\n' +
     '\n' +
     '  outputs:\n' +
-    '    @envelope: control(audioRate)                   # Rate can be overwritten\n' +
+    '    @envelope: control(audioRate)\n' +
     '\n' +
-    '                                                    # Module body consists only of assignment\n' +
     '\n' +
-    '  $transitions = @gate                              # $ is for event streams\n' +
-    '    |> buffer(1, false)                             # Buffer size: 1, start value: false; Short for x -> buffer(1, false, x); Stream value becomes a tuple.\n' +
-    '    |$ last, current -> last != current             # |$ transforms a continuous or control stream into an event stream, emitting when the condition is met.\n' +
-    '    |> _, current -> current                        # Tuple deconstruction with _ for unused values\n' +
+    '\n' +
+    '  $transitions = @gate\n' +
+    '    |> buffer(1, false)\n' +
+    '    |$ last, current -> last != current\n' +
+    '    |> _, current -> current\n' +
     '    |> transition -> transition ? Transitions.noteOn : Transitions.noteOff\n' +
     '\n' +
-    '  @envelope = $transitions.toAudioRateControl()     # Transforms an event stream to a control stream at audio rate. Type is now optional<N>\n' +
-    '    |=                                              # Splits up the stream by matching its value or type\n' +
+    '  @envelope = $transitions.toAudioRateControl()\n' +
+    '    |=\n' +
     '      |? some(noteOn) -> projectAtAudioRate linear(0,0, 1.0, attack) + linear(1.0, sustain, decay)  # Projections calculate future values\n' +
     '      |? some(noteOff) -> projectAtAudioRate linearTo(0.0, release)\n' +
     '      |? none -> 0.0\n' +
@@ -89,16 +88,16 @@ export class InstrumentCodeBaseRepository {
     'module SineOsc:\n' +
     '\n' +
     '  inputs:\n' +
-    '    @frequency: @frequency(20Hz..20_000Hz) = 440Hz  # Vars and types prefixed by @ are control streams \n' +
+    '    @frequency: @frequency(20Hz..20_000Hz) = 440Hz\n' +
     '    @detune: @frequency(-20Hz..20Hz) = 0Hz\n' +
-    '    @phaseOffset: control = 0.0                     # \'control\' is a type alias for @float(0.0..1.0, controlRate)\n' +
+    '    @phaseOffset: control = 0.0\n' +
     '    @amplitude: control = 1.0\n' +
     '\n' +
     '  outputs:\n' +
-    '    ~output: audio                                  # ~ is for continuous streams; \'audio\' is an alias for ~float(-1.0..1.0, audioRate) \n' +
+    '    ~output: audio\n' +
     '\n' +
-    '  ~output = AudioRatePhase(frequency + detune)      # Current control stream values can be accessed directly by leaving out the @\n' +
-    '    |> phase -> phase + phaseOffset                 # |> means \'map\'.\n' +
+    '  ~output = AudioRatePhase(frequency + detune)\n' +
+    '    |> phase -> phase + phaseOffset\n' +
     '    |> phase -> sin(phase * 2 * PI)\n' +
     '    |> sineValue -> sineValue * amplitude\n')
 }

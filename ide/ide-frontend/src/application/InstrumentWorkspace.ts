@@ -59,7 +59,8 @@ export class InstrumentWorkspace {
   }
   
   public openFile = (fileId: FileId) => {
-    propagateModification(this._openFiles$, openFiles => [...openFiles, fileId])
+    propagateModification(this._openFiles$, openFiles =>
+      openFiles.includes(fileId) ? openFiles : [...openFiles, fileId])
     this._currentFile$.next(fileId)
     this.instrumentId$
       .pipe(

@@ -8,6 +8,10 @@ import {Ripple} from 'primeng/ripple'
 import {FileId} from '../../../domain/file/File'
 import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
 import {MenuItem} from 'primeng/api'
+import {filter, map} from 'rxjs/operators'
+import {combineLatest, forkJoin, Observable, switchMap, tap} from 'rxjs'
+import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
+import {ApplicationContext} from '../../../application/ApplicationContext'
 
 @Component({
   selector: 'kh-topbar',
@@ -21,29 +25,26 @@ export class TopbarComponent {
   public hoveredTab: FileId | null = null
   public hoveredCloseIcon: FileId | null = null
   
-  public items: MenuItem[] = [
-    {
-      id: '456',
-      label: 'SineOsc',
-      type: 'module'
-    },
-    {
-      id: '345',
-      label: 'MySimpleSynth',
-      type: 'patch',
-      routerLink: '/patch/345'
-      
-    },
-    {
-      id: '567',
-      label: 'AdsrEnvelope',
-      type: 'module'
-    }
-  ]
+  public readonly menuItems$: Observable<MenuItem[]>
   
   constructor(
     public readonly layoutService: LayoutService,
-    public readonly instrumentWorkspace: InstrumentWorkspace) {
+    public readonly instrumentWorkspace: InstrumentWorkspace,
+    applicationContext: ApplicationContext,
+    instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+    
+    this.menuItems$ = combineLatest([applicationContext.instrument$, instrumentWorkspace.openFiles$]).pipe(
+      filter(([instrumentId, _]) => instrumentId != null),
+      switchMap(([instrumentId, fileIds]) =>
+        forkJoin(fileIds.map(fileId => instrumentCodeBaseRepository.getFile(instrumentId!, fileId)))),
+      map(files => files
+        .filter(file => file !== null)
+        .map(file => ({
+          id: file.id,
+          label: file.getLabel(),
+          type: file.type
+        } as MenuItem))))
+    
   }
   
   public onClick(item: MenuItem) {

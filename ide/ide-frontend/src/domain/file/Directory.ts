@@ -7,10 +7,10 @@ export class Directory extends DirectoryItem {
   
   public constructor(
     id: DirectoryId,
-    name: String,
+    name: string,
     subDirectories: DirectoryItem[]) {
     
     super(id, name, subDirectories)
   }
 }
-export type DirectoryId = String
+export type DirectoryId = string
