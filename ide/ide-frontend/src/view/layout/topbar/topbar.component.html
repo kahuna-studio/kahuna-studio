@@ -12,7 +12,7 @@
             <a pRipple class="flex items-center p-menubar-item-link" (mouseenter)="hoveredTab = item.id"
                (mouseleave)="hoveredTab = null" [class.active]="item.id === (instrumentWorkspace.currentFile$ | async)">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
-                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null">
+                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="removeTab(item.id)">
                         @if (item.id == hoveredTab) {
                             <span class="pi pi-times-circle"></span>
                         } @else if (item.type == 'module') {

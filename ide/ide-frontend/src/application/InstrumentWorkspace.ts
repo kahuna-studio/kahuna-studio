@@ -6,8 +6,6 @@ import {ApplicationContext} from './ApplicationContext'
 import {InstrumentCodeBase, InstrumentId} from '../domain/instrument/InstrumentCodeBase'
 import {InstrumentCodeBaseRepository} from '../domain/instrument/InstrumentCodeBaseRepository'
 import {map} from 'rxjs/operators'
-import {Directory} from '../domain/file/Directory'
-import {TreeNode} from 'primeng/api'
 import {PatchFile} from '../domain/file/PatchFile'
 import {ModuleFile} from '../domain/file/ModuleFile'
 import {Router} from '@angular/router'
@@ -82,7 +80,11 @@ export class InstrumentWorkspace {
       const index = openFiles.findIndex(f => f == fileId)
       const updatedOpenFiles = openFiles.filter(f => f !== fileId)
       const nextFileIndex = Math.min(index, updatedOpenFiles.length - 1)
-      this._currentFile$.next(updatedOpenFiles.length > 0 ? updatedOpenFiles[nextFileIndex] : null)
+      if (updatedOpenFiles.length > 0) {
+        this.openFile(updatedOpenFiles[nextFileIndex])
+      } else {
+        this._currentFile$.next(null)
+      }
       return updatedOpenFiles
     })
   }
