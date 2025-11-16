@@ -1,3 +1,8 @@
+Welcome to my personal audio playground — a space where I explore ideas around designing an audio DSL, building tools 
+around it, and seeing how far curiosity can take the whole system.
+
+---
+
 # Kahuna
 
 Kahuna is an audio programming language and development environment in its very early state.
@@ -6,11 +11,13 @@ Kahuna is an audio programming language and development environment in its very 
 
 ## Basic concept
 
-- Instruments are patches that wire together modules.
+- Instruments are patches that wire together modules (think of modular synthesizer).
 - Patches are defined visually, backed by a readable textual representation.
-- Modules are developed in a statically typed, stateless FRP language.
+- Modules are developed in a statically typed, stateless functional reactive programming language (FRP).
+- The IDE combines a visual patch editor, the module code editor, as well as a UI editor.
 - Instruments can be exported as standalone executables or as DAW plugins.
-- Kahuna includes a compiler, IDE, and package manager, all bundled in a single application with no external dependencies.
+- Kahuna includes a compiler, IDE, and package manager, all bundled in a single application with no external 
+  dependencies.
 
 ---
 
@@ -131,15 +138,18 @@ diffs and merge branches (see below).
 
 How can we achieve focus, productivity, and joy in creative work?
 
-Focus means putting energy into what truly matters and avoiding distractions that do not contribute to artistic expression.
+Focus means putting energy into what truly matters and avoiding distractions that do not contribute to artistic 
+expression.
 
 - I want irrelevant or nonsensical options to be removed.
 - I want commonly needed choices to be streamlined.
 - I want full control when necessary.
 
 #### Concrete applications:
-- I want to download, install, and start immediately, with everything I need included, so I do not have to evaluate or configure extra components.
-- I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup if desired.
+- I want to download, install, and start immediately, with everything I need included, so I do not have to evaluate or 
+  configure extra components.
+- I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup 
+  if desired.
 - I want to start patching modules visually, without learning a new programming language.
 - I want to be able to dive into code and program my own modules when needed.
 - I want my code to be minimal and free of unnecessary noise, without sacrificing expressiveness.
@@ -148,21 +158,27 @@ Focus means putting energy into what truly matters and avoiding distractions tha
 
 ### 2. Engineering Excellence & Reliability
 
-The system is designed around established software engineering principles and practices, such as functional programming, reactive streams, type safety, and composable abstractions.  
-I want these principles to provide a robust foundation, so that users can experiment freely while knowing that the system enforces correctness and consistency.
+The system is designed around established software engineering principles and practices, such as functional programming,
+reactive streams, type safety, and composable abstractions.  
+I want these principles to provide a robust foundation, so that users can experiment freely while knowing that the
+system enforces correctness and consistency.
 
 #### Concrete applications:
 
 - I want my code to be stateless and immutable, so behavior is deterministic and composable.
-- I want visual patches to be stored in a diffable, readable text format, making functional changes easy to track and collaborate on.
-- I want purely visual aspects of the patch representation to be separated from semantic functionality, so changes in the visual layout do not affect the traceability of functional changes.
+- I want visual patches to be stored in a diffable, readable text format, making functional changes easy to track and
+  collaborate on.
+- I want purely visual aspects of the patch representation to be separated from semantic functionality, so changes in 
+  the visual layout do not affect the traceability of functional changes.
 - I want static typing and validation to catch errors before audio runs.
-- I want to use the computer to automate what does not need my decisions like installing required packages or compiler versions, exporting plug-ins, etc.
+- I want to use the computer to automate what does not need my decisions like installing required packages or compiler 
+  versions, exporting plug-ins, etc.
 - I want clear, actionable error messages that guide me to correct issues.
 
 ### 3. Aesthetics & Usability
 
-The experience of creating should feel pleasurable, intuitive, and inspiring. Beauty is not a luxury—it is an essential part of the tool’s philosophy.
+The experience of creating should feel pleasurable, intuitive, and inspiring. Beauty is not a luxury—it is an essential
+part of the tool’s philosophy.
 
 #### Concrete applications:
 - I want a clean, elegant, and consistent UI that makes working with modules intuitive and enjoyable.
@@ -174,15 +190,20 @@ The experience of creating should feel pleasurable, intuitive, and inspiring. Be
 ## Technology
 
 - The Kahuna compiler is written in Rust and compiles (transpiles) Kahuna code to Rust code.
-- The Kahuna IDE consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The IDE backend is written in Rust.
+- The Kahuna IDE consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The IDE
+  backend is written in Rust.
 
 ---
 
 ## Current state
 
-Karuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the IDE works, but compilation, and execution are still minimal. 
+Karuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the 
+IDE works, but compilation, and execution are still minimal. 
 
-The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to execution, even if individual components are still minimal, rather than finishing one component completely while others are unusable.
+The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing
+each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to
+execution, even if individual components are still minimal, rather than finishing one component completely while others
+are unusable.
 
 ---
 
