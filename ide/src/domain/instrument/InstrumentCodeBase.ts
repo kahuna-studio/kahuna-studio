@@ -1,10 +1,9 @@
-import {BaseDirectory} from '../file/BaseDirectory'
+
+import {DirectoryItem} from '../file/DirectoryItem'
 
 export class InstrumentCodeBase {
   public constructor(
-    public readonly id: InstrumentId,
-    public readonly name: string,
-    public readonly fileStructure: BaseDirectory) {
+    public readonly path: string,
+    public readonly content: DirectoryItem[]) {
   }
 }
-export type InstrumentId = String

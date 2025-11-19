@@ -1,12 +1,22 @@
 <div class="layoutWrapper" [ngClass]="containerClass">
 
-    <kh-overlay></kh-overlay>
-    <kh-topbar></kh-topbar>
-    <router-outlet></router-outlet>
+  <kh-overlay></kh-overlay>
+  <kh-topbar></kh-topbar>
 
-    <!--div class="bottomBar" style="z-index: 999">
-        <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>
-    </div-->
+  @switch (currentFileType$ | async) {
 
-    <div class="layout-mask animate-fadein"></div>
+    @case (FileType.patch) {
+      <kh-visual-patch-editor></kh-visual-patch-editor>
+    }
+
+    @case (FileType.module) {
+      <kh-module-editor></kh-module-editor>
+    }
+  }
+
+  <!--div class="bottomBar" style="z-index: 999">
+      <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>
+  </div-->
+
+  <div class="layout-mask animate-fadein"></div>
 </div>

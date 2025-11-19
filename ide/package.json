@@ -13,7 +13,6 @@
         "tauri:bundle": "tauri build",
         "test": "ng test --watch=false",
         "test:watch": "ng test",
-
         "build": "ng build",
         "watch": "ng build --watch --configuration development",
         "format": "prettier --write \"**/*.{js,mjs,ts,mts,d.ts,html}\" --cache"
@@ -28,9 +27,9 @@
         "@angular/forms": "^20",
         "@angular/platform-browser": "^20",
         "@angular/platform-browser-dynamic": "^20",
-        "@angular/router": "^20",
         "@primeuix/themes": "^1.2.1",
         "@tailwindcss/postcss": "^4.1.11",
+        "@tauri-apps/api": "^2.9.0",
         "elkjs": "^0.8.2",
         "monaco-editor-wrapper": "^6.12.0",
         "primeclt": "^0.1.5",
@@ -46,6 +45,7 @@
         "@angular-devkit/build-angular": "^20",
         "@angular/cli": "^20",
         "@angular/compiler-cli": "^20",
+        "@tauri-apps/cli": "^2.9.4",
         "@types/jasmine": "~5.1.0",
         "autoprefixer": "^10.4.20",
         "eslint": "^9.30.1",

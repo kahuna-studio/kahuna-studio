@@ -1,16 +1,14 @@
 import {DirectoryItem, DirectoryItemType} from './DirectoryItem'
 
 export class Directory extends DirectoryItem {
-  
+
   public readonly directoryItemType = DirectoryItemType.directory
   public readonly movable = true
-  
+
   public constructor(
-    id: DirectoryId,
-    name: string,
+    path: string,
     subDirectories: DirectoryItem[]) {
-    
-    super(id, name, subDirectories)
+
+    super(path, subDirectories)
   }
 }
-export type DirectoryId = string

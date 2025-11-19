@@ -10,8 +10,8 @@ import {Directory} from '../../../../domain/file/Directory'
 import {PatchFile} from '../../../../domain/file/PatchFile'
 import {ModuleFile} from '../../../../domain/file/ModuleFile'
 import {Tree} from 'primeng/tree'
-import {FileId} from '../../../../domain/file/File'
 import {LayoutService} from '../../layout.service'
+import {InstrumentCodeBaseRepository} from '../../../../domain/instrument/InstrumentCodeBaseRepository'
 
 @Component({
   selector: 'kh-file-tree',
@@ -21,32 +21,35 @@ import {LayoutService} from '../../layout.service'
   styleUrl: './file-tree.component.scss'
 })
 export class FileTree {
-  
+
   public readonly tree$: Observable<MenuItem[]>
   public readonly currentNode$: Observable<TreeNode | null>
-  
+
   public constructor(
     private readonly instrumentWorkspace: InstrumentWorkspace,
-    private readonly layoutService: LayoutService) {
-    
-    this.tree$ = instrumentWorkspace.codeBase$.pipe(
-      map(codeBase => codeBase?.fileStructure.content ?? []),
+    private readonly layoutService: LayoutService,
+    instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+
+    this.tree$ = instrumentCodeBaseRepository.currentCodeBase$.pipe(
+      map(codeBase => codeBase?.content ?? []),
       map(directoryItems => this.createTree(directoryItems)))
-    
+
     this.currentNode$ = combineLatest([this.tree$, instrumentWorkspace.currentFile$]).pipe(
-      map(([model, currentFile]) => this.findNodeByFileId(model, currentFile as FileId)))
+      map(([model, currentFile]) => currentFile !== null
+        ? this.findNodeByPath(model, currentFile.path)
+        : null))
   }
-  
+
   private createTree(directoryItems: DirectoryItem[], key = '0'): TreeNode[] {
-    
+
     return directoryItems.map((directoryItem, i) => {
-      
+
       const thisKey = key + '-' + i.toString()
-      
+
       if (directoryItem instanceof Directory) {
         return {
           key: thisKey,
-          label: directoryItem.name,
+          label: directoryItem.getName(),
           icon: 'pi pi-fw pi-folder',
           children: this.createTree(directoryItem.subDirectories!, thisKey),
           expanded: true
@@ -54,45 +57,45 @@ export class FileTree {
       } else if (directoryItem instanceof PatchFile) {
         return {
           key: thisKey,
-          label: directoryItem.name,
+          label: directoryItem.getName(),
           icon: 'pi pi-fw pi-th-large',
           data: {
-            fileId: directoryItem.id
+            path: directoryItem.path
           }
         } as TreeNode
       } else if (directoryItem instanceof ModuleFile) {
         return {
           key: thisKey,
-          label: directoryItem.name,
+          label: directoryItem.getName(),
           icon: 'pi pi-fw pi-stop',
           data: {
-            fileId: directoryItem.id
+            path: directoryItem.path
           }
         } as TreeNode
       } else {
         return {
-          label: directoryItem.name as string,
+          label: directoryItem.getName(),
           icon: 'pi pi-fw pi-file',
           state: {
-            fileId: directoryItem.id
+            path: directoryItem.path
           }
         } as TreeNode
       }
     })
   }
-  
+
   public onNodeClick(e: any) {
-    this.layoutService.toggleOverlay()
-    this.instrumentWorkspace.openFile(e.node.data.fileId)
+    this.layoutService.closeOverlay();
+    this.instrumentWorkspace.openFile(e.node.data.path);
   }
-  
-  private findNodeByFileId(nodes: TreeNode[], fileId: FileId): TreeNode | null {
+
+  private findNodeByPath(nodes: TreeNode[], path: string): TreeNode | null {
     for (const node of nodes) {
-      if (node.data?.fileId === fileId) {
+      if (node.data?.path === path) {
         return node
       }
       if (node.children?.length) {
-        const found = this.findNodeByFileId(node.children, fileId)
+        const found = this.findNodeByPath(node.children, path)
         if (found) return found
       }
     }

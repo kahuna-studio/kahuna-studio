@@ -15,11 +15,9 @@ import {IconFieldModule} from 'primeng/iconfield';
 import {InputIconModule} from 'primeng/inputicon';
 import {MonacoEditorLanguageClientWrapper} from 'monaco-editor-wrapper'
 import {helloConfig} from '../../configs/hello-ls.config'
-import {ActivatedRoute} from '@angular/router'
 import {switchMap} from 'rxjs'
 import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
-import {map} from 'rxjs/operators'
-import {FileId} from '../../../domain/file/File'
+import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
 
 @Component({
   selector: 'kh-module-editor',
@@ -46,30 +44,28 @@ import {FileId} from '../../../domain/file/File'
   styleUrls: ['./module-editor.component.scss']
 })
 export class ModuleEditor {
-  
+
   @ViewChild('editor')
   editorElement!: ElementRef
-  
+
   constructor(
-    private readonly route: ActivatedRoute,
+    private readonly instrumentWorkspace: InstrumentWorkspace,
     private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
   }
-  
+
   public async ngAfterViewInit(): Promise<void> {
-    
+
     const wrapper = new MonacoEditorLanguageClientWrapper();
-    
+
     try {
       await wrapper.dispose();
       await wrapper.initAndStart({...helloConfig, htmlContainer: this.editorElement.nativeElement});
-      
-      this.route.paramMap
-        .pipe(
-          map(parameMap => parameMap.get('fileId') as FileId),
-          switchMap(moduleId => this.instrumentCodeBaseRepository.getModuleCode(moduleId)))
+
+      this.instrumentWorkspace.currentFilePath$
+        .pipe(switchMap(path => this.instrumentCodeBaseRepository.getModuleCode(path!)))
         .subscribe(code => {
           wrapper.getEditor()?.setValue(code)
-      })
+        })
     } catch (e) {
       console.error(e);
     }

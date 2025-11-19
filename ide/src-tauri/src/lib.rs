@@ -1,16 +1,82 @@
+use tauri::{command};
+use tauri_plugin_dialog::{DialogExt, FilePath};
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
-    .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+          select_directory,
+          get_directory_contents])
+        .setup(|app| {
+            if cfg!(debug_assertions) {
+                app.handle().plugin(
+                    tauri_plugin_log::Builder::default()
+                        .level(log::LevelFilter::Info)
+                        .build(),
+                )?;
+            }
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+
+  #[command]
+  async fn select_directory(app: tauri::AppHandle) -> Option<FilePath> {
+    return app
+      .dialog()
+      .file()
+      .blocking_pick_folder();
+  }
+
+
+  use std::fs;
+  use std::path::Path;
+  use tauri::command;
+
+  #[derive(serde::Serialize)]
+  pub struct DirEntry {
+    pub name: String,
+    pub children: Option<Vec<DirEntry>>,
+  }
+
+  /// Rekursive Funktion zum Einlesen eines Verzeichnisses
+  fn read_dir_recursive<P: AsRef<Path>>(
+    path: P,
+    ignore: &Vec<String>,
+  ) -> Vec<DirEntry> {
+    let mut entries = Vec::new();
+
+    if let Ok(dir_entries) = fs::read_dir(path) {
+      
+      for entry in dir_entries.flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        let metadata = match entry.metadata() {
+          Ok(m) => m,
+          Err(_) => continue,
+        };
+
+        if metadata.is_dir() && ignore.contains(&name) {
+          continue;
+        }
+
+        let children = if metadata.is_dir() {
+          Some(read_dir_recursive(entry.path(), ignore))
+        } else {
+          None
+        };
+
+        entries.push(DirEntry { name, children });
       }
-      Ok(())
-    })
-    .run(tauri::generate_context!())
-    .expect("error while running tauri application");
+    }
+
+    entries
+  }
+
+  /// Tauri Command
+  #[command]
+  pub fn get_directory_contents(path: String, ignore_directories: Vec<String>) -> Vec<DirEntry> {
+    read_dir_recursive(path, &ignore_directories)
+  }
+
 }

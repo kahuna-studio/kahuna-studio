@@ -17,11 +17,6 @@ interface LayoutState {
     menuHoverActive?: boolean;
 }
 
-interface MenuChangeEvent {
-    key: string;
-    routeEvent?: boolean;
-}
-
 @Injectable({
     providedIn: 'root'
 })
@@ -99,12 +94,12 @@ export class LayoutService {
             })
             .catch(() => {});
     }
-    
+
     public setTheme = (theme: Theme) => {
         this.layoutConfig.update(config => ({...config, darkTheme: theme === Theme.DARK}))
         this._theme$.next(theme)
     }
-    
+
     toggleDarkMode(config?: layoutConfig): void {
         const _config = config || this.layoutConfig();
         if (_config.darkTheme) {
@@ -125,17 +120,21 @@ export class LayoutService {
         this._config = { ...this.layoutConfig() };
         this.configUpdate.next(this.layoutConfig());
     }
-    
+
     private _isOverlayOpen$ = new BehaviorSubject<boolean>(false)
     public isOverlayOpen$ = this._isOverlayOpen$.pipe(distinctUntilChanged())
-    
-    public toggleOverlay = () => {
-        this._isOverlayOpen$
-          .pipe(take(1))
-          .subscribe(isOverlayOpen => {
-              this._isOverlayOpen$.next(!isOverlayOpen)
-          })
-    }
+
+  public toggleOverlay = () => {
+    this._isOverlayOpen$
+      .pipe(take(1))
+      .subscribe(isOverlayOpen => {
+        this._isOverlayOpen$.next(!isOverlayOpen)
+      })
+  }
+
+  public closeOverlay = () => {
+    this._isOverlayOpen$.next(false)
+  }
 }
 
 export enum Theme {

@@ -1,0 +1,17 @@
+@switch (loadState$ | async) {
+
+  @case ('loading') {
+    <div class="loading-screen">
+      Loading instrument…
+    </div>
+  }
+
+  @case ('valid') {
+    <kh-layout></kh-layout>
+  }
+
+  @case ('notfound') {
+    <app-notfound></app-notfound>
+  }
+}
+

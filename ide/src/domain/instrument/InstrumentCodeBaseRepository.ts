@@ -1,57 +1,85 @@
 import {Injectable} from '@angular/core'
-import {InstrumentCodeBase, InstrumentId} from './InstrumentCodeBase'
-import {BaseDirectory} from '../file/BaseDirectory'
+import {InstrumentCodeBase} from './InstrumentCodeBase'
 import {InstrumentFile} from '../file/InstrumentFile'
 import {Directory} from '../file/Directory'
 import {PatchFile} from '../file/PatchFile'
 import {ModuleFile} from '../file/ModuleFile'
-import {Observable, of} from 'rxjs'
-import {File, FileId} from '../file/File'
+import {BehaviorSubject, filter, Observable, of} from 'rxjs'
+import {File} from '../file/File'
 import {map} from 'rxjs/operators'
 import {DirectoryItem, DirectoryItemType} from '../file/DirectoryItem'
+import {fromPromise} from 'rxjs/internal/observable/innerFrom'
+import {invoke} from '@tauri-apps/api/core'
+import {ExternalFile} from '../file/ExternalFile'
 
 @Injectable({providedIn: 'root'})
 export class InstrumentCodeBaseRepository {
-  public constructor() {
+
+  private readonly _currentCodeBase$ = new BehaviorSubject<InstrumentCodeBase | null>(null)
+  public readonly currentCodeBase$ = this._currentCodeBase$.asObservable()
+
+  public load(instrumentPath: string): Observable<void> {
+    const directoryContents$ = fromPromise(invoke('get_directory_contents', {
+      path: instrumentPath,
+      ignoreDirectories: ['.git']
+    }))
+    return directoryContents$.pipe(
+      map(directoryContents => {
+        this._currentCodeBase$.next(new InstrumentCodeBase(instrumentPath, this.mapDirectoryContents(directoryContents as any[])))
+        return void 0
+      }))
   }
-  
-  public get(instrumentId: InstrumentId): Observable<InstrumentCodeBase> {
-    return of(new InstrumentCodeBase(instrumentId, 'WhiteNoise',
-      new BaseDirectory('/tmp/mySimpleSynth', [
-        new Directory('678', 'docs', [
-        ]),
-        new Directory('234', 'src', [
-          new ModuleFile('567', 'AdsrEnvenlope.kmod'),
-          new ModuleFile('456', 'SineOsc.kmod'),
-          new PatchFile('345', 'MySimpleSynth.kpatch')
-        ]),
-        new InstrumentFile('123')
-      ])))
+
+  private mapDirectoryContents(items: any[], pathPrefix = ''): DirectoryItem[] {
+
+    if (pathPrefix !== '')
+      pathPrefix = pathPrefix + '/'
+
+    return items.map(item => {
+
+      const path = pathPrefix + item.name
+
+      if (item.children !== null) {
+        return new Directory(
+          path,
+          this.mapDirectoryContents(item.children))
+      } else if (item.name.endsWith('.kmod')) {
+        return new ModuleFile(path)
+      } else if (item.name.endsWith('.kpatch')) {
+        return new PatchFile(path);
+      } else if (item.name.endsWith('.kinst')) {
+        return new InstrumentFile(path);
+      } else {
+        return new ExternalFile(path);
+      }
+    })
   }
-  
-  public getFile(instrumentId: InstrumentId, fileId: FileId): Observable<File | null> {
-    return this.get(instrumentId).pipe(
-      map(codeBase => codeBase.fileStructure.content),
-      map(directoryItems => this.findFileById(directoryItems, fileId)))
+
+  public getFile(path: string): Observable<File | null> {
+    return this._currentCodeBase$.pipe(
+      filter(codeBase => codeBase !== null),
+      map(codeBase => codeBase.content),
+      map(directoryItems => this.findFileByPath(directoryItems, path)))
   }
-  
-  private findFileById(directoryItems: DirectoryItem[], fileId: FileId): File | null {
+
+  private findFileByPath(directoryItems: DirectoryItem[], path: string): File | null {
     for (const item of directoryItems) {
-      if (item.directoryItemType === DirectoryItemType.file && item.id === fileId) {
+      if (item.directoryItemType === DirectoryItemType.file && item.path === path) {
         return item as unknown as File
       }
       if (item.directoryItemType === DirectoryItemType.directory && item.subDirectories!.length) {
-        const found = this.findFileById(item.subDirectories!, fileId)
+        const found = this.findFileByPath(item.subDirectories!, path)
         if (found) return found
       }
     }
     return null
   }
-  
-  public getModuleCode = (moduleId: FileId): Observable<string> => moduleId == '567'
-    ? this.getAdsrEnvelopeCode()
-    : this.getSineOscCode()
-  
+
+  public getModuleCode = (path: string): Observable<string> =>
+    path == 'src/AdsrEnvelope.kmod'
+      ? this.getAdsrEnvelopeCode()
+      : this.getSineOscCode()
+
   private getAdsrEnvelopeCode = () => of(
     'module AdsrEnvelope:\n' +
     '\n' +
@@ -82,8 +110,8 @@ export class InstrumentCodeBaseRepository {
     'enum Transition:\n' +
     '  noteOn,\n' +
     '  noteOff\n')
-  
-  
+
+
   private getSineOscCode = () => of(
     'module SineOsc:\n' +
     '\n' +

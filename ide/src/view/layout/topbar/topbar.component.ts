@@ -5,13 +5,10 @@ import {StyleClassModule} from 'primeng/styleclass';
 import {LayoutService} from '../layout.service';
 import {Menubar} from 'primeng/menubar'
 import {Ripple} from 'primeng/ripple'
-import {FileId} from '../../../domain/file/File'
 import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
 import {MenuItem} from 'primeng/api'
-import {filter, map} from 'rxjs/operators'
-import {combineLatest, forkJoin, Observable, of, switchMap, tap} from 'rxjs'
-import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
-import {ApplicationContext} from '../../../application/ApplicationContext'
+import {map} from 'rxjs/operators'
+import {Observable} from 'rxjs'
 
 @Component({
   selector: 'kh-topbar',
@@ -21,38 +18,31 @@ import {ApplicationContext} from '../../../application/ApplicationContext'
   styleUrl: './topbar.component.scss'
 })
 export class TopbarComponent {
-  
-  public hoveredTab: FileId | null = null
-  public hoveredCloseIcon: FileId | null = null
-  
+
+  public hoveredTab: string | null = null
+  public hoveredCloseIcon: string | null = null
+
   public readonly menuItems$: Observable<MenuItem[]>
-  
+
   constructor(
     public readonly layoutService: LayoutService,
-    public readonly instrumentWorkspace: InstrumentWorkspace,
-    applicationContext: ApplicationContext,
-    instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
-    
-    this.menuItems$ = combineLatest([applicationContext.instrument$, instrumentWorkspace.openFiles$]).pipe(
-      filter(([instrumentId, _]) => instrumentId !== null),
-      switchMap(([instrumentId, fileIds]) =>
-        fileIds.length > 0
-          ? forkJoin(fileIds.map(fileId => instrumentCodeBaseRepository.getFile(instrumentId!, fileId)))
-          : of(([]))),
+    public readonly instrumentWorkspace: InstrumentWorkspace) {
+
+    this.menuItems$ = instrumentWorkspace.openFiles$.pipe(
       map(files => files
         .filter(file => file !== null)
         .map(file => ({
-          id: file.id,
+          id: file.path,
           label: file.getLabel(),
           type: file.type
         } as MenuItem))))
   }
-  
+
   public onClick(item: MenuItem) {
     this.instrumentWorkspace.openFile(item.id!)
   }
-  
-  public removeTab(id: FileId) {
+
+  public removeTab(id: string) {
     this.instrumentWorkspace.closeFile(id)
   }
 }
