@@ -1,4 +1,4 @@
-import {Component, ElementRef, ViewChild} from '@angular/core';
+import {AfterViewInit, Component, ElementRef, ViewChild} from '@angular/core';
 import {BreadcrumbModule} from 'primeng/breadcrumb';
 import {TieredMenuModule} from 'primeng/tieredmenu';
 import {ContextMenuModule} from 'primeng/contextmenu';
@@ -43,7 +43,7 @@ import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
   templateUrl: './module-editor.component.html',
   styleUrls: ['./module-editor.component.scss']
 })
-export class ModuleEditor {
+export class ModuleEditor implements AfterViewInit {
 
   @ViewChild('editor')
   editorElement!: ElementRef
