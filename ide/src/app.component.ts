@@ -1,14 +1,14 @@
-import { Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { invoke } from '@tauri-apps/api/core';
-import { BehaviorSubject, from } from 'rxjs';
-import { map } from 'rxjs/operators';
+import {Component, OnInit} from '@angular/core'
+import {CommonModule} from '@angular/common'
+import {invoke} from '@tauri-apps/api/core'
+import {BehaviorSubject, from} from 'rxjs'
+import {map} from 'rxjs/operators'
 
-import { ApplicationContext } from './application/ApplicationContext';
-import { LayoutComponent } from './view/layout/layout.component';
-import { Notfound } from './view/pages/notfound/notfound';
+import {ApplicationContext} from './application/ApplicationContext'
+import {LayoutComponent} from './view/layout/layout.component'
+import {Notfound} from './view/pages/notfound/notfound'
 
-type LoadState = 'loading' | 'valid' | 'notfound';
+type LoadState = 'loading' | 'valid' | 'notfound'
 
 @Component({
   selector: 'app-root',
@@ -22,22 +22,24 @@ type LoadState = 'loading' | 'valid' | 'notfound';
 })
 export class AppComponent implements OnInit {
 
-  loadState$ = new BehaviorSubject<LoadState>('loading');
+  loadState$ = new BehaviorSubject<LoadState>('loading')
 
-  constructor(private applicationContext: ApplicationContext) {}
+  constructor(
+    private readonly applicationContext: ApplicationContext) {
+  }
 
   ngOnInit() {
     from(invoke<string | null>('select_directory', {}))
       .pipe(
         map(path => {
           if (path) {
-            this.applicationContext.setInstrumentPath(path);
-            return 'valid' as LoadState;
+            this.applicationContext.setInstrumentPath(path)
+            return 'valid' as LoadState
           } else {
-            return 'notfound' as LoadState;
+            return 'notfound' as LoadState
           }
         })
       )
-      .subscribe(this.loadState$);
+      .subscribe(this.loadState$)
   }
 }

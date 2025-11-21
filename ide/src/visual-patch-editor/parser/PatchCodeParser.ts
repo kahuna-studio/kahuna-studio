@@ -1,0 +1,72 @@
+import {InputPort} from '../model/InputPort'
+import {OutputPort} from '../model/OutputPort'
+import {Patch} from '../model/Patch'
+import {ModuleInstance} from '../model/ModuleInstance'
+import {ConnectionTokenizer} from './connections/ConnectionTokenizer'
+import {ConnectionParser} from './connections/ConnectionParser'
+
+export class PatchCodeParser {
+
+  constructor(
+    private readonly connectionTokenizer: ConnectionTokenizer,
+    private readonly connectionParser: ConnectionParser,
+  private readonly modulePortFactory: (moduleType: string) => { inputs: InputPort[], outputs: OutputPort[] }) {
+  }
+
+  public parse(code: string): Patch {
+
+    const lines = code
+      .split(/\n/)
+
+    if (!lines[0].startsWith('patch ')) throw new Error('Patch must start with \'patch <name>\'')
+
+    const sections = ['modules', 'patch']
+    const sectionLines = new Map<'modules' | 'patch', string[]>()
+    const sectionLineNumbers = new Map<'modules' | 'patch', number>()
+
+    let section: 'modules' | 'patch' | null = null
+    let lineIndex = 0
+    while (lineIndex < lines.length) {
+
+      const line = lines[lineIndex].trimEnd()
+
+      let isSectionLine = false
+      sections.forEach(s => {
+
+        if (line === '  ' + s + ':') {
+          section = s as 'modules' | 'patch'
+          sectionLines.set(section, [])
+          sectionLineNumbers.set(section, lineIndex + 1)
+          isSectionLine = true
+        }
+      })
+
+      if (section && !isSectionLine) {
+        sectionLines.get(section!)?.push(line)
+      }
+
+      lineIndex++
+    }
+
+    const moduleLines = sectionLines.get('modules')!
+    const moduleInstances = moduleLines
+      .filter(line => line.trim() !== '')
+      .map(line => {
+
+        if (!line.match(/^ {4}[a-z][a-zA-Z0-9]*: [A-Z][a-zA-Z0-9]*$/)) { // @todo: Allow comments
+          throw new Error('Invalid module line "' + line + '"')
+        }
+        const [id, type] = line.split(':').map(x => x.trim())
+        const ports = this.modulePortFactory(type)
+        return new ModuleInstance(id, type, type, ports.inputs, ports.outputs)
+    })
+
+    const connectionTokens = this.connectionTokenizer.tokenize(
+      sectionLines.get('patch')!,
+      sectionLineNumbers.get('patch')!)
+
+    const connections = this.connectionParser.parse(connectionTokens)
+
+    return new Patch(moduleInstances, connections)
+  }
+}

@@ -46,11 +46,11 @@ export class InstrumentCodeBaseRepository {
       } else if (item.name.endsWith('.kmod')) {
         return new ModuleFile(path)
       } else if (item.name.endsWith('.kpatch')) {
-        return new PatchFile(path);
+        return new PatchFile(path)
       } else if (item.name.endsWith('.kinst')) {
-        return new InstrumentFile(path);
+        return new InstrumentFile(path)
       } else {
-        return new ExternalFile(path);
+        return new ExternalFile(path)
       }
     })
   }
@@ -77,12 +77,25 @@ export class InstrumentCodeBaseRepository {
   }
 
   public getModuleCode = (path: string): Observable<string> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
+      map(fileContents => fileContents === null ? '' : fileContents))
+
+  public getPatchCode = (path: string): Observable<string> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
+      map(fileContents => fileContents === null ? '' : fileContents))
+
+  public saveFile = (path: string, contents: string): Observable<void> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => fromPromise(invoke<string | null>('save_file_contents', {path: path, contents: contents}))),
+      map(_ => void 0))
+
+  public withAbsolutePath = (path: string): Observable<string> =>
     this.currentCodeBase$.pipe(
       take(1),
       filter(codeBase => codeBase !== null),
       map(codeBase => codeBase.path),
-      map(basePath => basePath + '/' + path),
-      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
-      map(fileContents => fileContents === null ? '' : fileContents))
+      map(basePath => basePath + '/' + path))
 }
 
