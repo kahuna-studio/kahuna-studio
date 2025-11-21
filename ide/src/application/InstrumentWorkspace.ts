@@ -56,4 +56,9 @@ export class InstrumentWorkspace {
       return updatedOpenFiles
     })
   }
+
+  public saveAllChangedFiles() {
+    this.openFiles$
+      .pipe()
+  }
 }

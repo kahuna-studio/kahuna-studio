@@ -10,7 +10,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             select_directory,
             get_directory_contents,
-            get_file_contents
+            get_file_contents,
+            save_file_contents
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -40,6 +41,14 @@ pub fn run() {
         match fs::read_to_string(path) {
             Ok(content) => Some(content),
             Err(_) => None,
+        }
+    }
+
+    #[command]
+    pub fn save_file_contents(path: String, contents: String) -> Result<(), String> {
+        match fs::write(path, contents) {
+            Ok(()) => Ok(()),
+            Err(e) => Err(e.to_string())
         }
     }
 
