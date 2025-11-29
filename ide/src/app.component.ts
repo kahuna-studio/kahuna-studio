@@ -1,45 +1,40 @@
 import {Component, OnInit} from '@angular/core'
 import {CommonModule} from '@angular/common'
-import {invoke} from '@tauri-apps/api/core'
-import {BehaviorSubject, from} from 'rxjs'
-import {map} from 'rxjs/operators'
+import {BehaviorSubject} from 'rxjs'
 
 import {ApplicationContext} from './application/ApplicationContext'
 import {LayoutComponent} from './view/layout/layout.component'
-import {Notfound} from './view/pages/notfound/notfound'
+import {LoadInstrumentScreenComponent} from './view/load-instrument-screen/load-instrument-screen.component'
 
-type LoadState = 'loading' | 'valid' | 'notfound'
 
 @Component({
   selector: 'app-root',
   standalone: true,
   imports: [
     CommonModule,
-    LayoutComponent,
-    Notfound
+    LoadInstrumentScreenComponent,
+    LayoutComponent
   ],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnInit {
 
-  loadState$ = new BehaviorSubject<LoadState>('loading')
+  public readonly view$ = new BehaviorSubject(View.LoadInstrumentScreen)
+
+  public readonly View = View
 
   constructor(
     private readonly applicationContext: ApplicationContext) {
   }
 
   ngOnInit() {
-    from(invoke<string | null>('select_directory', {}))
-      .pipe(
-        map(path => {
-          if (path) {
-            this.applicationContext.setInstrumentPath(path)
-            return 'valid' as LoadState
-          } else {
-            return 'notfound' as LoadState
-          }
-        })
-      )
-      .subscribe(this.loadState$)
+    this.applicationContext.instrumentPath$.subscribe(instrumentPath => {
+      this.view$.next(instrumentPath === null ? View.LoadInstrumentScreen : View.Editor)
+    })
   }
+}
+
+enum View {
+  LoadInstrumentScreen,
+  Editor
 }

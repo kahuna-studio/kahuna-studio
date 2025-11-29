@@ -10,7 +10,7 @@ export class PatchCodeParser {
   constructor(
     private readonly connectionTokenizer: ConnectionTokenizer,
     private readonly connectionParser: ConnectionParser,
-  private readonly modulePortFactory: (moduleType: string) => { inputs: InputPort[], outputs: OutputPort[] }) {
+    private readonly modulePortFactory: (moduleType: string) => { inputs: InputPort[], outputs: OutputPort[] }) {
   }
 
   public parse(code: string): Patch {

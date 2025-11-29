@@ -1,17 +1,12 @@
-@switch (loadState$ | async) {
 
-  @case ('loading') {
-    <div class="loading-screen">
-      Loading instrument…
-    </div>
+
+@switch (view$ | async) {
+
+  @case (View.LoadInstrumentScreen) {
+    <kh-load-instrument-screen></kh-load-instrument-screen>
   }
 
-  @case ('valid') {
+  @case (View.Editor) {
     <kh-layout></kh-layout>
   }
-
-  @case ('notfound') {
-    <app-notfound></app-notfound>
-  }
 }
-
