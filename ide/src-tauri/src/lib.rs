@@ -6,6 +6,7 @@ use tauri_plugin_dialog::{DialogExt, FilePath};
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             select_directory,
@@ -48,7 +49,7 @@ pub fn run() {
     pub fn save_file_contents(path: String, contents: String) -> Result<(), String> {
         match fs::write(path, contents) {
             Ok(()) => Ok(()),
-            Err(e) => Err(e.to_string())
+            Err(e) => Err(e.to_string()),
         }
     }
 

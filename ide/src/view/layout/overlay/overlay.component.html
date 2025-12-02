@@ -10,10 +10,11 @@
 
         <p-select
                 [options]="projectActions"
-                [(ngModel)]="selectedProject"
+                [(ngModel)]="selectedProjectAction"
                 optionLabel="label"
                 optionValue="value"
-                placeholder="{{selectedProject.label}}"
+                placeholder="{{selectedProjectLabel}}"
+                (onChange)="projectActionSelected()"
                 class="project-dropdown"></p-select>
     </div>
 

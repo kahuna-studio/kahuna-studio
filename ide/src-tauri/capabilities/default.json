@@ -6,6 +6,45 @@
     "main"
   ],
   "permissions": [
-    "core:default"
+    "core:default",
+    {
+      "identifier": "fs:scope",
+      "allow": [
+        { "path": "$CONFIG/kahuna" },
+        { "path": "$CONFIG/kahuna/**/*" }
+      ]
+    },
+
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [
+        { "path": "$CONFIG/kahuna" },
+        { "path": "$CONFIG/kahuna/**/*" }
+      ]
+    },
+
+    {
+      "identifier": "fs:allow-read-text-file",
+      "allow": [
+        { "path": "$CONFIG/kahuna" },
+        { "path": "$CONFIG/kahuna/**/*" }
+      ]
+    },
+
+    {
+      "identifier": "fs:allow-mkdir",
+      "allow": [
+        { "path": "$CONFIG/kahuna" },
+        { "path": "$CONFIG/kahuna/**/*" }
+      ]
+    },
+
+    {
+      "identifier": "fs:allow-exists",
+      "allow": [
+        { "path": "$CONFIG/kahuna" },
+        { "path": "$CONFIG/kahuna/**/*" }
+      ]
+    }
   ]
 }

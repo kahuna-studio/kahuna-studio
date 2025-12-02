@@ -12,6 +12,7 @@ import {Textarea} from 'primeng/textarea'
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {Select} from 'primeng/select'
 import {take} from 'rxjs'
+import {ApplicationContext} from '../../../application/ApplicationContext'
 
 @Component({
   selector: 'kh-overlay',
@@ -21,35 +22,37 @@ import {take} from 'rxjs'
   styleUrl: 'overlay.component.scss'
 })
 export class OverlayComponent {
-  
+
   projectActions = [
-    {label: 'My Instrument', value: 'a'},
-    {label: 'Another Instrument', value: 'b'},
-    {label: 'New Project', value: 'new'},
-    {label: 'Load Project', value: 'load'},
-    {label: 'Close Project', value: 'close'}
+    {label: 'My Instrument', value: 'open:/foo/bar', command: 'open', path: '/foo/bar'},
+    {label: 'Another Instrument', value: 'open:/foo/baz', command: 'open', path: '/foo/bar'},
+    {label: 'New Project', value: 'new', command: 'new'},
+    {label: 'Load Project', value: 'open', command: 'open', path: null},
+    {label: 'Close Project', value: 'close', command: 'close'}
   ];
-  
-  selectedProject = this.projectActions[0]
-  
+
+  selectedProjectAction: string | null = null
+  selectedProjectLabel = this.projectActions[1].label
+
   metaForm: FormGroup;
-  
+
   themeOptions = [
     {label: 'Light', value: Theme.LIGHT},
     {label: 'Dark', value: Theme.DARK}
   ]
   public selectedTheme: Theme | null = null
-  
+
   public constructor(
+    public readonly applicationContext: ApplicationContext,
     public readonly layoutService: LayoutService,
     private fb: FormBuilder) {
-    
+
     this.layoutService.theme$
       .pipe(take(1))
       .subscribe(theme => {
         this.selectedTheme = theme
       })
-    
+
     this.metaForm = this.fb.group({
       name: [''],
       description: [''],
@@ -57,8 +60,15 @@ export class OverlayComponent {
       dependencies: [[]]
     })
   }
-  
+
   public changeTheme() {
     this.layoutService.setTheme(this.selectedTheme!)
+  }
+
+  public projectActionSelected() {
+    if (this.selectedProjectAction === 'close') {
+      this.applicationContext.setInstrumentPath(null)
+    }
+    console.log(this.selectedProjectAction)
   }
 }

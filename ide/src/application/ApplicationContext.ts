@@ -1,4 +1,4 @@
-import {BehaviorSubject, distinctUntilChanged, filter} from 'rxjs'
+import {BehaviorSubject, distinctUntilChanged} from 'rxjs'
 import {Injectable} from '@angular/core'
 import {InstrumentCodeBaseRepository} from '../domain/instrument/InstrumentCodeBaseRepository'
 
@@ -9,14 +9,16 @@ export class ApplicationContext {
   public instrumentPath$ = this._instrumentPath$.pipe(distinctUntilChanged())
 
   public constructor(private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
-    this.instrumentPath$
-      .pipe(filter(instrumentPath => instrumentPath !== null))
-      .subscribe(instrumentPath => {
-        this.instrumentCodeBaseRepository.load(instrumentPath).subscribe()
-      })
   }
 
-  public setInstrumentPath = (path: string) => {
-    this._instrumentPath$.next(path)
+  public setInstrumentPath = (path: string | null) => {
+    if (path) {
+      this.instrumentCodeBaseRepository.load(path)
+        .subscribe(() => {
+          this._instrumentPath$.next(path)
+        })
+    } else {
+      this._instrumentPath$.next(null)
+    }
   }
 }
