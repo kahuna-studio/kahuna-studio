@@ -2,7 +2,7 @@ import {AfterViewInit, Component, ElementRef, ViewChild} from '@angular/core'
 import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
 import {filter, ReplaySubject, switchMap} from 'rxjs'
 import {ProjectWorkspace} from '../../../application/project-workspace'
-import {ProjectCodeBaseRepository} from '../../../domain/project/ProjectCodeBaseRepository'
+import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
 import {BaseComponent} from '../../BaseComponent'
 
 @Component({

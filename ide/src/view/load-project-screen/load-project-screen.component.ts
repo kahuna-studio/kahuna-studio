@@ -2,7 +2,7 @@ import {CommonModule, NgOptimizedImage} from '@angular/common'
 import {Component} from '@angular/core'
 import {invoke} from '@tauri-apps/api/core'
 import {ButtonModule} from 'primeng/button'
-import {BehaviorSubject, delay, filter, from, Observable, tap} from 'rxjs'
+import {BehaviorSubject, filter, from, Observable} from 'rxjs'
 import {ApplicationContext} from '../../application/application-context'
 import {RecentProject, RecentProjectsService} from '../../application/recent-projects.service'
 import {ProgressBar} from 'primeng/progressbar'
@@ -18,26 +18,27 @@ export class LoadProjectScreenComponent {
   public readonly recentProjects$: Observable<RecentProject[]>
   public readonly loading$ = new BehaviorSubject<boolean>(false)
 
-
   constructor(
     private readonly applicationContext: ApplicationContext,
-    private readonly recentProjectsService: RecentProjectsService) {
+    recentProjectsService: RecentProjectsService) {
 
     this.recentProjects$ = recentProjectsService.recentProjects$
   }
 
-  public onLoadProjectClicked() {
+  public onOpenRecentProjectClicked(project: RecentProject) {
+    this.loadProject(project.path)
+  }
 
+  public onLoadProjectClicked() {
     from(invoke<string | null>('select_directory', {}))
-      .pipe(
-        filter(path => path !== null),
-        tap(_ => {
-          this.loading$.next(true)
-        }),
-        delay(1))
+      .pipe(filter(path => path !== null))
       .subscribe(path => {
-        this.applicationContext.setProjectPath(path)
-        this.recentProjectsService.addRecentProject({ name: 'Name of project yet unknown', path })
+        this.loadProject(path)
       })
+  }
+
+  private loadProject(path: string) {
+    this.loading$.next(true)
+    this.applicationContext.loadProject(path).subscribe()
   }
 }

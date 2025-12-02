@@ -1,6 +1,7 @@
-import {Observable, ReplaySubject} from 'rxjs'
+import {Observable, ReplaySubject, take} from 'rxjs'
 import {Injectable} from '@angular/core'
 import {RecentProjectsJsonService} from '../infrastructure/recent-projects-json.service'
+import {map} from 'rxjs/operators'
 
 @Injectable({
   providedIn: 'root',
@@ -20,7 +21,19 @@ export class RecentProjectsService {
   }
 
   public addRecentProject(project: RecentProject): Observable<void> {
-    return this.recentProjectsJsonService.addRecentProject(project, this.maxItems)
+    const update$ = this.recentProjects$
+      .pipe(
+        take(1),
+        map(recentProjects => recentProjects.filter(i => i.path !== project.path)),
+        map(filteredProjects => [project, ...filteredProjects]),
+        map(updatedProjects => updatedProjects.slice(0, this.maxItems)))
+
+    update$.subscribe(recentProjects => {
+      this._recentProjects$.next(recentProjects)
+      this.recentProjectsJsonService.writeRecentProjects(recentProjects).subscribe()
+    })
+
+    return update$.pipe(map(_ => void 0))
   }
 }
 

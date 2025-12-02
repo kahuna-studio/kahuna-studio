@@ -67,7 +67,7 @@ export class OverlayComponent {
 
   public projectActionSelected() {
     if (this.selectedProjectAction === 'close') {
-      this.applicationContext.setProjectPath(null)
+      this.applicationContext.unLoadProject().subscribe()
     }
     console.log(this.selectedProjectAction)
   }

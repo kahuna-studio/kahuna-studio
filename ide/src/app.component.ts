@@ -28,8 +28,8 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.applicationContext.projectPath$.subscribe(path => {
-      this.view$.next(path === null ? View.LoadProjectScreen : View.Editor)
+    this.applicationContext.project$.subscribe(project => {
+      this.view$.next(project === null ? View.LoadProjectScreen : View.Editor)
     })
   }
 }

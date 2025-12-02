@@ -1,8 +1,7 @@
 import {Injectable} from '@angular/core'
 import {RecentProject} from '../application/recent-projects.service'
-import {Observable, switchMap} from 'rxjs'
+import {Observable} from 'rxjs'
 import {JsonConfigFileService} from './json-config-file.service'
-import {map} from 'rxjs/operators'
 
 
 @Injectable({
@@ -19,13 +18,7 @@ export class RecentProjectsJsonService {
     return this.jsonConfigFileService.readOrCreate<RecentProject[]>(this.fileName, [])
   }
 
-  public addRecentProject(project: RecentProject, listSize: number): Observable<void> {
-    const update$ = this.getRecentProjects().pipe(
-      map(recentProjects => recentProjects.filter(i => i.path !== project.path)),
-      map(filteredProjects => [project, ...filteredProjects]),
-      map(updatedProjects => updatedProjects.slice(0, listSize)),
-      switchMap(list => this.jsonConfigFileService.write(this.fileName, list)))
-    update$.subscribe()
-    return update$
+  public writeRecentProjects(recentProjects: RecentProject[]) {
+    return this.jsonConfigFileService.write(this.fileName, recentProjects)
   }
 }

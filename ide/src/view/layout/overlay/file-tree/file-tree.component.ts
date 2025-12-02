@@ -11,7 +11,7 @@ import {PatchFile} from '../../../../domain/file/PatchFile'
 import {ModuleFile} from '../../../../domain/file/ModuleFile'
 import {Tree} from 'primeng/tree'
 import {LayoutService} from '../../layout.service'
-import {ProjectCodeBaseRepository} from '../../../../domain/project/ProjectCodeBaseRepository'
+import {ProjectCodeBaseRepository} from '../../../../domain/project/project-code-base-repository'
 
 @Component({
   selector: 'kh-file-tree',

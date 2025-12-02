@@ -2,7 +2,7 @@ import {BehaviorSubject, distinctUntilChanged} from 'rxjs'
 import {propagateModification} from '../utils/streamLib'
 import {Injectable} from '@angular/core'
 import {ApplicationContext} from './application-context'
-import {ProjectCodeBaseRepository} from '../domain/project/ProjectCodeBaseRepository'
+import {ProjectCodeBaseRepository} from '../domain/project/project-code-base-repository'
 import {map} from 'rxjs/operators'
 import {File} from '../domain/file/File'
 
@@ -22,7 +22,7 @@ export class ProjectWorkspace {
     applicationContext: ApplicationContext,
     private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
 
-    applicationContext.projectPath$.subscribe(_ => {
+    applicationContext.project$.subscribe(_ => {
       this._currentFile$.next(null)
       this._openFiles$.next([])
     })

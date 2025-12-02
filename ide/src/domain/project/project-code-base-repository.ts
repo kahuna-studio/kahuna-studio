@@ -1,16 +1,18 @@
 import {Injectable} from '@angular/core'
-import {ProjectCodeBase} from './ProjectCodeBase'
+import {ProjectCodeBase} from './project-code-base'
 import {ConfigurationFile} from '../file/ConfigurationFile'
 import {Directory} from '../file/Directory'
 import {PatchFile} from '../file/PatchFile'
 import {ModuleFile} from '../file/ModuleFile'
-import {BehaviorSubject, filter, Observable, switchMap, take} from 'rxjs'
+import {BehaviorSubject, filter, Observable, of, switchMap, take, tap} from 'rxjs'
 import {File} from '../file/File'
 import {map} from 'rxjs/operators'
 import {DirectoryItem, DirectoryItemType} from '../file/DirectoryItem'
 import {fromPromise} from 'rxjs/internal/observable/innerFrom'
 import {invoke} from '@tauri-apps/api/core'
 import {ExternalFile} from '../file/ExternalFile'
+import {Project} from './project'
+import {parse} from 'smol-toml'
 
 @Injectable({providedIn: 'root'})
 export class ProjectCodeBaseRepository {
@@ -19,15 +21,23 @@ export class ProjectCodeBaseRepository {
   public readonly currentCodeBase$ = this._currentCodeBase$.asObservable()
 
   public load(path: string): Observable<void> {
-    const directoryContents$ = fromPromise(invoke('get_directory_contents', {
-      path: path,
-      ignoreDirectories: ['.git']
-    }))
-    return directoryContents$.pipe(
-      map(directoryContents => {
-        this._currentCodeBase$.next(new ProjectCodeBase(path, this.mapDirectoryContents(directoryContents as any[])))
-        return void 0
-      }))
+    return fromPromise(
+      invoke(
+        'get_directory_contents',
+        {
+          path: path,
+          ignoreDirectories: ['.git']
+        }
+      )).pipe(
+        tap(directoryContents => {
+          this._currentCodeBase$.next(new ProjectCodeBase(path, this.mapDirectoryContents(directoryContents as any[])))
+        }),
+        map(_ => void 0))
+  }
+
+  public unLoad(): Observable<void> {
+    this._currentCodeBase$.next(null)
+    return of(void 0)
   }
 
   private mapDirectoryContents(items: any[], pathPrefix = ''): DirectoryItem[] {
@@ -47,7 +57,7 @@ export class ProjectCodeBaseRepository {
         return new ModuleFile(path)
       } else if (item.name.endsWith('.kpatch')) {
         return new PatchFile(path)
-      } else if (item.name.endsWith('.kinst')) {
+      } else if (item.name.endsWith('.toml')) {
         return new ConfigurationFile(path)
       } else {
         return new ExternalFile(path)
@@ -76,6 +86,13 @@ export class ProjectCodeBaseRepository {
     return null
   }
 
+  public getProject = (): Observable<Project | null> =>
+    this.withAbsolutePath('project.toml').pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))
+          .pipe(map(fileContents => fileContents !== null
+            ? this.createProject(path.substring(0, path.length - 'project.toml'.length - 1), fileContents)
+            : null))))
+
   public getModuleCode = (path: string): Observable<string> =>
     this.withAbsolutePath(path).pipe(
       switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
@@ -97,5 +114,15 @@ export class ProjectCodeBaseRepository {
       filter(codeBase => codeBase !== null),
       map(codeBase => codeBase.path),
       map(basePath => basePath + '/' + path))
+
+  private createProject(path: string, fileContents: string): Project {
+    const tomlTable = parse(fileContents)
+    return new Project(
+      path,
+      tomlTable['id'] as string,
+      tomlTable['name'] as string,
+      tomlTable['description']  as string | null,
+      tomlTable['version'] as string)
+  }
 }
 
