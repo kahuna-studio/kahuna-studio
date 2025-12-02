@@ -1,6 +1,6 @@
 <div
   class="flex items-center justify-center bg-cover bg-center"
-  style="background-image: url('/load-instrument-screen-background.jpg'); height: 100vh;">
+  style="background-image: url('/load-projects-screen-background.jpg'); height: 100vh;">
   <div
     class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl bg-blue-800/60 border border-white/30 rounded-2xl">
 
@@ -16,15 +16,15 @@
         <button
           class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
           style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-          New Instrument &hellip;
+          New Project &hellip;
         </button>
 
-        @for (instrument of recentInstruments$ | async; track $index) {
+        @for (project of recentProjects$ | async; track $index) {
           <ng-container>
             <button
               class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col">
-                <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ instrument.name }}</span>
-              <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ instrument.path }}</span>
+                <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
+              <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
             </button>
           </ng-container>
         }
@@ -32,8 +32,8 @@
         <button
           class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
           style="text-shadow: 0 0 30px rgba(1,1,0,1);"
-          (click)="onLoadInstrumentClicked()">
-          Load Instrument &hellip;
+          (click)="onLoadProjectClicked()">
+          Load Project &hellip;
         </button>
 
         <button

@@ -2,9 +2,9 @@ import {Component, OnInit} from '@angular/core'
 import {CommonModule} from '@angular/common'
 import {BehaviorSubject} from 'rxjs'
 
-import {ApplicationContext} from './application/ApplicationContext'
+import {ApplicationContext} from './application/application-context'
 import {LayoutComponent} from './view/layout/layout.component'
-import {LoadInstrumentScreenComponent} from './view/load-instrument-screen/load-instrument-screen.component'
+import {LoadProjectScreenComponent} from './view/load-project-screen/load-project-screen.component'
 
 
 @Component({
@@ -12,14 +12,14 @@ import {LoadInstrumentScreenComponent} from './view/load-instrument-screen/load-
   standalone: true,
   imports: [
     CommonModule,
-    LoadInstrumentScreenComponent,
+    LoadProjectScreenComponent,
     LayoutComponent
   ],
   templateUrl: './app.component.html'
 })
 export class AppComponent implements OnInit {
 
-  public readonly view$ = new BehaviorSubject(View.LoadInstrumentScreen)
+  public readonly view$ = new BehaviorSubject(View.LoadProjectScreen)
 
   public readonly View = View
 
@@ -28,13 +28,13 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.applicationContext.instrumentPath$.subscribe(instrumentPath => {
-      this.view$.next(instrumentPath === null ? View.LoadInstrumentScreen : View.Editor)
+    this.applicationContext.projectPath$.subscribe(path => {
+      this.view$.next(path === null ? View.LoadProjectScreen : View.Editor)
     })
   }
 }
 
 enum View {
-  LoadInstrumentScreen,
+  LoadProjectScreen,
   Editor
 }

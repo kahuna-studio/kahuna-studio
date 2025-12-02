@@ -5,7 +5,7 @@ import {StyleClassModule} from 'primeng/styleclass';
 import {LayoutService} from '../layout.service';
 import {Menubar} from 'primeng/menubar'
 import {Ripple} from 'primeng/ripple'
-import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
+import {ProjectWorkspace} from '../../../application/project-workspace'
 import {MenuItem} from 'primeng/api'
 import {map} from 'rxjs/operators'
 import {Observable} from 'rxjs'
@@ -26,9 +26,9 @@ export class TopbarComponent {
 
   constructor(
     public readonly layoutService: LayoutService,
-    public readonly instrumentWorkspace: InstrumentWorkspace) {
+    public readonly projectWorkspace: ProjectWorkspace) {
 
-    this.menuItems$ = instrumentWorkspace.openFiles$.pipe(
+    this.menuItems$ = projectWorkspace.openFiles$.pipe(
       map(files => files
         .filter(file => file !== null)
         .map(file => ({
@@ -39,10 +39,10 @@ export class TopbarComponent {
   }
 
   public onClick(item: MenuItem) {
-    this.instrumentWorkspace.openFile(item.id!)
+    this.projectWorkspace.openFile(item.id!)
   }
 
   public removeTab(id: string) {
-    this.instrumentWorkspace.closeFile(id)
+    this.projectWorkspace.closeFile(id)
   }
 }

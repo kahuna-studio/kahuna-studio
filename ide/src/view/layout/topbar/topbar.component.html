@@ -10,7 +10,7 @@
 
         <ng-template #item let-item>
             <a pRipple class="flex items-center p-menubar-item-link" (mouseenter)="hoveredTab = item.id"
-               (mouseleave)="hoveredTab = null" [class.active]="item.id === (instrumentWorkspace.currentFile$ | async)">
+               (mouseleave)="hoveredTab = null" [class.active]="item.id === (projectWorkspace.currentFile$ | async)">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
                           (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="removeTab(item.id)">
                         @if (item.id == hoveredTab) {

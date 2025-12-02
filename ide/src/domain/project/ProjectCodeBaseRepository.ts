@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core'
-import {InstrumentCodeBase} from './InstrumentCodeBase'
-import {InstrumentFile} from '../file/InstrumentFile'
+import {ProjectCodeBase} from './ProjectCodeBase'
+import {ConfigurationFile} from '../file/ConfigurationFile'
 import {Directory} from '../file/Directory'
 import {PatchFile} from '../file/PatchFile'
 import {ModuleFile} from '../file/ModuleFile'
@@ -13,19 +13,19 @@ import {invoke} from '@tauri-apps/api/core'
 import {ExternalFile} from '../file/ExternalFile'
 
 @Injectable({providedIn: 'root'})
-export class InstrumentCodeBaseRepository {
+export class ProjectCodeBaseRepository {
 
-  private readonly _currentCodeBase$ = new BehaviorSubject<InstrumentCodeBase | null>(null)
+  private readonly _currentCodeBase$ = new BehaviorSubject<ProjectCodeBase | null>(null)
   public readonly currentCodeBase$ = this._currentCodeBase$.asObservable()
 
-  public load(instrumentPath: string): Observable<void> {
+  public load(path: string): Observable<void> {
     const directoryContents$ = fromPromise(invoke('get_directory_contents', {
-      path: instrumentPath,
+      path: path,
       ignoreDirectories: ['.git']
     }))
     return directoryContents$.pipe(
       map(directoryContents => {
-        this._currentCodeBase$.next(new InstrumentCodeBase(instrumentPath, this.mapDirectoryContents(directoryContents as any[])))
+        this._currentCodeBase$.next(new ProjectCodeBase(path, this.mapDirectoryContents(directoryContents as any[])))
         return void 0
       }))
   }
@@ -48,7 +48,7 @@ export class InstrumentCodeBaseRepository {
       } else if (item.name.endsWith('.kpatch')) {
         return new PatchFile(path)
       } else if (item.name.endsWith('.kinst')) {
-        return new InstrumentFile(path)
+        return new ConfigurationFile(path)
       } else {
         return new ExternalFile(path)
       }

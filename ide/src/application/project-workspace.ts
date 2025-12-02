@@ -1,13 +1,13 @@
 import {BehaviorSubject, distinctUntilChanged} from 'rxjs'
 import {propagateModification} from '../utils/streamLib'
 import {Injectable} from '@angular/core'
-import {ApplicationContext} from './ApplicationContext'
-import {InstrumentCodeBaseRepository} from '../domain/instrument/InstrumentCodeBaseRepository'
+import {ApplicationContext} from './application-context'
+import {ProjectCodeBaseRepository} from '../domain/project/ProjectCodeBaseRepository'
 import {map} from 'rxjs/operators'
 import {File} from '../domain/file/File'
 
 @Injectable({providedIn: 'root'})
-export class InstrumentWorkspace {
+export class ProjectWorkspace {
 
   private _openFiles$ = new BehaviorSubject<File[]>([])
   public openFiles$ = this._openFiles$.pipe(distinctUntilChanged())
@@ -20,9 +20,9 @@ export class InstrumentWorkspace {
 
   public constructor(
     applicationContext: ApplicationContext,
-    private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+    private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
 
-    applicationContext.instrumentPath$.subscribe(_ => {
+    applicationContext.projectPath$.subscribe(_ => {
       this._currentFile$.next(null)
       this._openFiles$.next([])
     })
@@ -30,7 +30,7 @@ export class InstrumentWorkspace {
 
   public openFile = (path: string) => {
 
-    const loadFile$ = this.instrumentCodeBaseRepository.getFile(path)
+    const loadFile$ = this.projectCodeBaseRepository.getFile(path)
 
     loadFile$.subscribe(file => {
       propagateModification(this._openFiles$, openFiles =>

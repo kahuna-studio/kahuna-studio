@@ -2,7 +2,7 @@ import {Component} from '@angular/core';
 import {CommonModule} from '@angular/common';
 import {RouterModule} from '@angular/router';
 import {MenuItem, TreeNode} from 'primeng/api';
-import {InstrumentWorkspace} from '../../../../application/InstrumentWorkspace'
+import {ProjectWorkspace} from '../../../../application/project-workspace'
 import {combineLatest, Observable} from 'rxjs'
 import {map} from 'rxjs/operators'
 import {DirectoryItem} from '../../../../domain/file/DirectoryItem'
@@ -11,7 +11,7 @@ import {PatchFile} from '../../../../domain/file/PatchFile'
 import {ModuleFile} from '../../../../domain/file/ModuleFile'
 import {Tree} from 'primeng/tree'
 import {LayoutService} from '../../layout.service'
-import {InstrumentCodeBaseRepository} from '../../../../domain/instrument/InstrumentCodeBaseRepository'
+import {ProjectCodeBaseRepository} from '../../../../domain/project/ProjectCodeBaseRepository'
 
 @Component({
   selector: 'kh-file-tree',
@@ -26,15 +26,15 @@ export class FileTree {
   public readonly currentNode$: Observable<TreeNode | null>
 
   public constructor(
-    private readonly instrumentWorkspace: InstrumentWorkspace,
+    private readonly projectWorkspace: ProjectWorkspace,
     private readonly layoutService: LayoutService,
-    instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+    projectCodeBaseRepository: ProjectCodeBaseRepository) {
 
-    this.tree$ = instrumentCodeBaseRepository.currentCodeBase$.pipe(
+    this.tree$ = projectCodeBaseRepository.currentCodeBase$.pipe(
       map(codeBase => codeBase?.content ?? []),
       map(directoryItems => this.createTree(directoryItems)))
 
-    this.currentNode$ = combineLatest([this.tree$, instrumentWorkspace.currentFile$]).pipe(
+    this.currentNode$ = combineLatest([this.tree$, projectWorkspace.currentFile$]).pipe(
       map(([model, currentFile]) => currentFile !== null
         ? this.findNodeByPath(model, currentFile.path)
         : null))
@@ -86,7 +86,7 @@ export class FileTree {
 
   public onNodeClick(e: any) {
     this.layoutService.closeOverlay();
-    this.instrumentWorkspace.openFile(e.node.data.path);
+    this.projectWorkspace.openFile(e.node.data.path);
   }
 
   private findNodeByPath(nodes: TreeNode[], path: string): TreeNode | null {

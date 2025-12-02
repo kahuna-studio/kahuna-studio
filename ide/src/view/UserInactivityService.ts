@@ -1,7 +1,7 @@
 import {Injectable} from '@angular/core'
 import {fromEvent, merge, timer} from 'rxjs'
 import {map, switchMap} from 'rxjs/operators'
-import {ApplicationService} from '../application/ApplicationService'
+import {ApplicationService} from '../application/application.service'
 
 @Injectable({providedIn: 'root'})
 export class UserInactivityService {

@@ -3,30 +3,30 @@ import {Component} from '@angular/core'
 import {invoke} from '@tauri-apps/api/core'
 import {ButtonModule} from 'primeng/button'
 import {BehaviorSubject, delay, filter, from, Observable, tap} from 'rxjs'
-import {ApplicationContext} from '../../application/ApplicationContext'
-import {RecentInstrument, RecentInstrumentsService} from '../../application/RecentInstrumentsService'
+import {ApplicationContext} from '../../application/application-context'
+import {RecentProject, RecentProjectsService} from '../../application/recent-projects.service'
 import {ProgressBar} from 'primeng/progressbar'
 
 @Component({
-  selector: 'kh-load-instrument-screen',
+  selector: 'kh-load-project-screen',
   standalone: true,
   imports: [CommonModule, ButtonModule, NgOptimizedImage, ProgressBar],
-  templateUrl: './load-instrument-screen.component.html'
+  templateUrl: './load-project-screen.component.html'
 })
-export class LoadInstrumentScreenComponent {
+export class LoadProjectScreenComponent {
 
-  public readonly recentInstruments$: Observable<RecentInstrument[]>
+  public readonly recentProjects$: Observable<RecentProject[]>
   public readonly loading$ = new BehaviorSubject<boolean>(false)
 
 
   constructor(
     private readonly applicationContext: ApplicationContext,
-    private readonly recentInstrumentsService: RecentInstrumentsService) {
+    private readonly recentProjectsService: RecentProjectsService) {
 
-    this.recentInstruments$ = recentInstrumentsService.recentInstruments$
+    this.recentProjects$ = recentProjectsService.recentProjects$
   }
 
-  public onLoadInstrumentClicked() {
+  public onLoadProjectClicked() {
 
     from(invoke<string | null>('select_directory', {}))
       .pipe(
@@ -36,8 +36,8 @@ export class LoadInstrumentScreenComponent {
         }),
         delay(1))
       .subscribe(path => {
-        this.applicationContext.setInstrumentPath(path)
-        this.recentInstrumentsService.addRecentInstrument({ name: 'Name of instrument yet unknown', path })
+        this.applicationContext.setProjectPath(path)
+        this.recentProjectsService.addRecentProject({ name: 'Name of project yet unknown', path })
       })
   }
 }

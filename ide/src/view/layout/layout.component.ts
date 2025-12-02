@@ -4,7 +4,7 @@ import {Observable, Subscription} from 'rxjs';
 import {TopbarComponent} from './topbar/topbar.component';
 import {OverlayComponent} from './overlay/overlay.component';
 import {LayoutService} from './layout.service';
-import {InstrumentWorkspace} from '../../application/InstrumentWorkspace'
+import {ProjectWorkspace} from '../../application/project-workspace'
 import {FileType} from '../../domain/file/File'
 import {VisualPatchEditorComponent} from '../editor/visual-patch-editor/visual-patch-editor.component'
 import {ModuleEditor} from '../editor/module-editor/module-editor.component'
@@ -34,10 +34,10 @@ export class LayoutComponent {
 
   constructor(
     public readonly layoutService: LayoutService,
-    public readonly instrumentWorkspace: InstrumentWorkspace,
+    public readonly projectWorkspace: ProjectWorkspace,
     public readonly renderer: Renderer2) {
 
-    this.currentFileType$ = instrumentWorkspace.currentFileType$
+    this.currentFileType$ = projectWorkspace.currentFileType$
 
     this.overlayMenuOpenSubscription = this.layoutService.overlayOpen$.subscribe(() => {
       if (!this.menuOutsideClickListener) {

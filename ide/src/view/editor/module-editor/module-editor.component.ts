@@ -16,11 +16,11 @@ import {InputIconModule} from 'primeng/inputicon'
 import {MonacoEditorLanguageClientWrapper} from 'monaco-editor-wrapper'
 import {helloConfig} from '../../configs/hello-ls.config'
 import {filter, Observable, of, switchMap, takeUntil, tap} from 'rxjs'
-import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
-import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
+import {ProjectCodeBaseRepository} from '../../../domain/project/ProjectCodeBaseRepository'
+import {ProjectWorkspace} from '../../../application/project-workspace'
 import * as monaco from '@codingame/monaco-vscode-editor-api'
 import {map} from 'rxjs/operators'
-import {ApplicationService} from '../../../application/ApplicationService'
+import {ApplicationService} from '../../../application/application.service'
 import {BaseComponent} from '../../BaseComponent'
 
 @Component({
@@ -57,8 +57,8 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
 
   constructor(
     private readonly applicationService: ApplicationService,
-    private readonly instrumentWorkspace: InstrumentWorkspace,
-    private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+    private readonly projectWorkspace: ProjectWorkspace,
+    private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
     super()
   }
 
@@ -71,12 +71,12 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
       await wrapper.initAndStart({...helloConfig, htmlContainer: this.editorElement.nativeElement})
       this.editor = wrapper.getEditor()!
 
-      this.instrumentWorkspace.currentFilePath$
+      this.projectWorkspace.currentFilePath$
         .pipe(
           filter(path => path !== null),
           switchMap(path => this.saveCurrentFile().pipe(map(_ => path))),
           tap(path => { this.currentFilePath = path }),
-          switchMap(path => this.instrumentCodeBaseRepository.getModuleCode(path!)))
+          switchMap(path => this.projectCodeBaseRepository.getModuleCode(path!)))
         .subscribe(code => {
           this.editor!.setValue(code)
         })
@@ -93,6 +93,6 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
 
   private saveCurrentFile = (): Observable<void> =>
     this.currentFilePath !== null
-      ? this.instrumentCodeBaseRepository.saveFile(this.currentFilePath, this.editor!.getValue())
+      ? this.projectCodeBaseRepository.saveFile(this.currentFilePath, this.editor!.getValue())
       : of(void 0)
 }

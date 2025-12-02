@@ -17,6 +17,6 @@ export abstract class File extends DirectoryItem {
 export enum FileType {
   module = 'module',
   patch = 'patch',
-  instrument = 'instrument',
+  configuration = 'configuration',
   external = 'external'
 }

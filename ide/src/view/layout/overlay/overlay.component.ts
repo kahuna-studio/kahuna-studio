@@ -12,7 +12,7 @@ import {Textarea} from 'primeng/textarea'
 import {SelectButtonModule} from 'primeng/selectbutton';
 import {Select} from 'primeng/select'
 import {take} from 'rxjs'
-import {ApplicationContext} from '../../../application/ApplicationContext'
+import {ApplicationContext} from '../../../application/application-context'
 
 @Component({
   selector: 'kh-overlay',
@@ -24,8 +24,8 @@ import {ApplicationContext} from '../../../application/ApplicationContext'
 export class OverlayComponent {
 
   projectActions = [
-    {label: 'My Instrument', value: 'open:/foo/bar', command: 'open', path: '/foo/bar'},
-    {label: 'Another Instrument', value: 'open:/foo/baz', command: 'open', path: '/foo/bar'},
+    {label: 'My Project', value: 'open:/foo/bar', command: 'open', path: '/foo/bar'},
+    {label: 'Another Project', value: 'open:/foo/baz', command: 'open', path: '/foo/bar'},
     {label: 'New Project', value: 'new', command: 'new'},
     {label: 'Load Project', value: 'open', command: 'open', path: null},
     {label: 'Close Project', value: 'close', command: 'close'}
@@ -67,7 +67,7 @@ export class OverlayComponent {
 
   public projectActionSelected() {
     if (this.selectedProjectAction === 'close') {
-      this.applicationContext.setInstrumentPath(null)
+      this.applicationContext.setProjectPath(null)
     }
     console.log(this.selectedProjectAction)
   }

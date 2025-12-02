@@ -1,8 +1,8 @@
 import {AfterViewInit, Component, ElementRef, ViewChild} from '@angular/core'
 import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
 import {filter, ReplaySubject, switchMap} from 'rxjs'
-import {InstrumentWorkspace} from '../../../application/InstrumentWorkspace'
-import {InstrumentCodeBaseRepository} from '../../../domain/instrument/InstrumentCodeBaseRepository'
+import {ProjectWorkspace} from '../../../application/project-workspace'
+import {ProjectCodeBaseRepository} from '../../../domain/project/ProjectCodeBaseRepository'
 import {BaseComponent} from '../../BaseComponent'
 
 @Component({
@@ -21,8 +21,8 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
   private readonly editor$ = new ReplaySubject<VisualPatchEditor>(1)
 
   constructor(
-    private readonly instrumentWorkspace: InstrumentWorkspace,
-    private readonly instrumentCodeBaseRepository: InstrumentCodeBaseRepository) {
+    private readonly projectWorkspace: ProjectWorkspace,
+    private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
     super()
   }
 
@@ -32,12 +32,12 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
 
     this.editor$.next(editor)
 
-    this.instrumentWorkspace.currentFilePath$
+    this.projectWorkspace.currentFilePath$
       .pipe(
         filter(path => path !== null),
        // switchMap(path => this.saveCurrentFile().pipe(map(_ => path))),
        // tap(path => { this.currentFilePath = path }),
-        switchMap(path => this.instrumentCodeBaseRepository.getPatchCode(path!)))
+        switchMap(path => this.projectCodeBaseRepository.getPatchCode(path!)))
       .subscribe(code => {
         editor.loadPatch(code)
       })
