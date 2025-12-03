@@ -39,6 +39,8 @@ export class LoadProjectScreenComponent {
 
   private loadProject(path: string) {
     this.loading$.next(true)
-    this.applicationContext.loadProject(path).subscribe()
+    setTimeout(() => {
+      this.applicationContext.loadProject(path).subscribe()
+    })
   }
 }
