@@ -4,6 +4,7 @@ import {filter, ReplaySubject, switchMap} from 'rxjs'
 import {ProjectWorkspace} from '../../../application/project-workspace'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
 import {BaseComponent} from '../../BaseComponent'
+import {FileType} from '../../../domain/file/File'
 
 @Component({
   selector: 'kh-visual-patch-editor',
@@ -32,12 +33,12 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
 
     this.editor$.next(editor)
 
-    this.projectWorkspace.currentFilePath$
+    this.projectWorkspace.currentFile$
       .pipe(
-        filter(path => path !== null),
+        filter(file => file !== null && file.type === FileType.patch),
        // switchMap(path => this.saveCurrentFile().pipe(map(_ => path))),
        // tap(path => { this.currentFilePath = path }),
-        switchMap(path => this.projectCodeBaseRepository.getPatchCode(path!)))
+        switchMap(file => this.projectCodeBaseRepository.getPatchCode(file!.path)))
       .subscribe(code => {
         editor.loadPatch(code)
       })
