@@ -15,7 +15,6 @@ export class ProjectWorkspace {
   private _currentFile$ = new BehaviorSubject<File | null>(null)
   public currentFile$ = this._currentFile$.pipe(distinctUntilChanged())
   public currentFilePath$ = this.currentFile$.pipe(map(file => file !== null ? file.path : null))
-  public currentFileName$ = this.currentFile$.pipe(map(file => file !== null ? file.getName() : null))
   public currentFileType$ = this.currentFile$.pipe(map(file => file !== null ? file.type : null))
 
   public constructor(

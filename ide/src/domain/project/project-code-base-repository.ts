@@ -121,7 +121,7 @@ export class ProjectCodeBaseRepository {
       path,
       tomlTable['id'] as string,
       tomlTable['name'] as string,
-      tomlTable['description']  as string | null,
+      (tomlTable['description'] ?? '') as string,
       tomlTable['version'] as string)
   }
 }

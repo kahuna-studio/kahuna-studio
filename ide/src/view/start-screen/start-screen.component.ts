@@ -8,12 +8,12 @@ import {RecentProject, RecentProjectsService} from '../../application/recent-pro
 import {ProgressBar} from 'primeng/progressbar'
 
 @Component({
-  selector: 'kh-load-project-screen',
+  selector: 'kh-start-screen',
   standalone: true,
   imports: [CommonModule, ButtonModule, NgOptimizedImage, ProgressBar],
-  templateUrl: './load-project-screen.component.html'
+  templateUrl: './start-screen.component.html'
 })
-export class LoadProjectScreenComponent {
+export class StartScreenComponent {
 
   public readonly recentProjects$: Observable<RecentProject[]>
   public readonly loading$ = new BehaviorSubject<boolean>(false)

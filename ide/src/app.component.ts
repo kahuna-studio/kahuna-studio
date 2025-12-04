@@ -4,7 +4,7 @@ import {BehaviorSubject} from 'rxjs'
 
 import {ApplicationContext} from './application/application-context'
 import {LayoutComponent} from './view/layout/layout.component'
-import {LoadProjectScreenComponent} from './view/load-project-screen/load-project-screen.component'
+import {StartScreenComponent} from './view/start-screen/start-screen.component'
 
 
 @Component({
@@ -12,7 +12,7 @@ import {LoadProjectScreenComponent} from './view/load-project-screen/load-projec
   standalone: true,
   imports: [
     CommonModule,
-    LoadProjectScreenComponent,
+    StartScreenComponent,
     LayoutComponent
   ],
   templateUrl: './app.component.html'

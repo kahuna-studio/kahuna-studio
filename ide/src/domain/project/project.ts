@@ -4,8 +4,7 @@ export class Project {
     public readonly path: string,
     public readonly id: string,
     public readonly name: string,
-    public readonly description: string | null,
-    public readonly version: string
-  ) {
+    public readonly description: string,
+    public readonly version: string) {
   }
 }

@@ -5,13 +5,13 @@ export abstract class File extends DirectoryItem {
   public readonly directoryItemType = DirectoryItemType.file
   abstract readonly type: FileType
 
+  public override readonly label = this.name.replace(/\.[^/.]+$/, '')
+
   protected constructor(
     path: string) {
 
     super(path,null)
   }
-
-  public getLabel = () => this.getName().replace(/\.[^/.]+$/, '')
 }
 
 export enum FileType {

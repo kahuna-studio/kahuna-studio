@@ -33,7 +33,7 @@ export class TopbarComponent {
         .filter(file => file !== null)
         .map(file => ({
           id: file.path,
-          label: file.getLabel(),
+          label: file.label,
           type: file.type
         } as MenuItem))))
   }

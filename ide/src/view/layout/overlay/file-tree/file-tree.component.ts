@@ -49,7 +49,7 @@ export class FileTree {
       if (directoryItem instanceof Directory) {
         return {
           key: thisKey,
-          label: directoryItem.getName(),
+          label: directoryItem.label,
           icon: 'pi pi-fw pi-folder',
           children: this.createTree(directoryItem.subDirectories!, thisKey),
           expanded: true
@@ -57,7 +57,7 @@ export class FileTree {
       } else if (directoryItem instanceof PatchFile) {
         return {
           key: thisKey,
-          label: directoryItem.getName(),
+          label: directoryItem.label,
           icon: 'pi pi-fw pi-th-large',
           data: {
             path: directoryItem.path
@@ -66,7 +66,7 @@ export class FileTree {
       } else if (directoryItem instanceof ModuleFile) {
         return {
           key: thisKey,
-          label: directoryItem.getName(),
+          label: directoryItem.label,
           icon: 'pi pi-fw pi-stop',
           data: {
             path: directoryItem.path
@@ -74,7 +74,7 @@ export class FileTree {
         } as TreeNode
       } else {
         return {
-          label: directoryItem.getName(),
+          label: directoryItem.label,
           icon: 'pi pi-fw pi-file',
           state: {
             path: directoryItem.path
