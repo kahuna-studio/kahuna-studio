@@ -11,11 +11,12 @@
 
     <div class="flex flex-col gap-3 w-full">
 
-      @if (!(loading$ | async)) {
+      @switch (view$ | async) {
 
-        @if (!(showExamplesView$ | async)) {
+        @case (View.DEFAULT) {
 
           <button
+            (click)="onNewProjectClicked()"
             class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             New Project &hellip;
@@ -24,8 +25,8 @@
           @for (project of recentProjects$ | async; track $index) {
             <ng-container>
               <button
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col"
-                (click)="onOpenProjectClicked(project)">
+                (click)="onOpenProjectClicked(project)"
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col">
                   <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
                 <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
               </button>
@@ -46,8 +47,9 @@
             Examples &hellip;
           </button>
 
+        }
 
-        } @else {
+        @case (View.EXAMPLES) {
 
           <button
             (click)="onBackClicked()"
@@ -68,8 +70,21 @@
           }
         }
 
-      } @else {
-        <p-progressBar mode="indeterminate" [style]="{ height: '6px' }" color="#62d" />
+        @case (View.NEW_PROJECT) {
+
+          <button
+            (click)="onBackClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            Back &hellip;
+          </button>
+
+          ...add form here...
+        }
+        @case (View.LOADING) {
+
+          <p-progressBar mode="indeterminate" [style]="{ height: '6px' }" color="#62d" />
+        }
       }
 
     </div>

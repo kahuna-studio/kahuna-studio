@@ -19,8 +19,8 @@ export class StartScreenComponent {
   protected readonly recentProjects$: Observable<RecentProject[]>
   protected readonly exampleProjects$: Observable<ExampleProject[]>
 
-  protected readonly loading$ = new BehaviorSubject<boolean>(false)
-  protected readonly showExamplesView$ = new BehaviorSubject<boolean>(false)
+  protected readonly view$ = new BehaviorSubject<View>(View.DEFAULT)
+  protected readonly View = View
 
   constructor(
     private readonly applicationContext: ApplicationContext,
@@ -44,17 +44,33 @@ export class StartScreenComponent {
   }
 
   protected onShowExamplesViewClicked() {
-    this.showExamplesView$.next(true)
+    this.view$.next(View.EXAMPLES)
   }
 
   protected onBackClicked() {
-    this.showExamplesView$.next(false)
+    this.view$.next(View.DEFAULT)
   }
 
+  protected onNewProjectClicked() {
+    this.view$.next(View.NEW_PROJECT)
+  }
+
+  protected onCancelClicked() {
+    this.view$.next(View.DEFAULT)
+  }
+
+
   private loadProject(path: string) {
-    this.loading$.next(true)
+    this.view$.next(View.LOADING)
     setTimeout(() => {
       this.applicationContext.loadProject(path).subscribe()
     })
   }
+}
+
+enum View {
+  DEFAULT,
+  EXAMPLES,
+  NEW_PROJECT,
+  LOADING
 }
