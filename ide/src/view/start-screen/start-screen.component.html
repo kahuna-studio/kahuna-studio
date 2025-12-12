@@ -1,6 +1,8 @@
+<p-toast />
 <div
   class="flex items-center justify-center bg-cover bg-center"
   style="background-image: url('/load-projects-screen-background.jpg'); height: 100vh;">
+
   <div
     class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl bg-blue-800/60 border border-white/30 rounded-2xl">
 
@@ -17,7 +19,7 @@
 
           <button
             (click)="onNewProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             New Project &hellip;
           </button>
@@ -26,8 +28,9 @@
             <ng-container>
               <button
                 (click)="onOpenProjectClicked(project)"
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col">
-                  <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer flex flex-col">
+                <span class="text-lg"
+                      style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
                 <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
               </button>
             </ng-container>
@@ -35,25 +38,24 @@
 
           <button
             (click)="onLoadProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             Load Project &hellip;
           </button>
 
           <button
             (click)="onShowExamplesViewClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             Examples &hellip;
           </button>
 
         }
-
         @case (View.EXAMPLES) {
 
           <button
             (click)="onBackClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             Back &hellip;
           </button>
@@ -61,29 +63,187 @@
           @for (project of exampleProjects$ | async; track $index) {
             <ng-container>
               <button
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col"
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer flex flex-col"
                 (click)="onOpenProjectClicked(project)">
-                <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
+                <span class="text-lg"
+                      style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
                 <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
               </button>
             </ng-container>
           }
         }
-
         @case (View.NEW_PROJECT) {
 
-          <button
-            (click)="onBackClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
-            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            Back &hellip;
-          </button>
+          <ng-container [formGroup]="newProjectForm">
 
-          ...add form here...
+            <!-- Parent Path -->
+            <div class="flex flex-col gap-2 w-full mt-4">
+              <label class="text-white text-base">Where to store the project?</label>
+              <div class="note text-gray-300">A directory with the name of the project handle will be added to
+                the selected directory
+              </div>
+              <div class="flex gap-2 w-full">
+                <input
+                  (click)="onSelectPathClicked()"
+                  type="text"
+                  class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none cursor-pointer"
+                  formControlName="path"
+                  readonly/>
+                <button
+                  (click)="onSelectPathClicked()"
+                  class="px-4 py-3 text-white bg-blue-800/60 hover:bg-white/15 border border-white/20 rounded-md transition cursor-pointer">
+                  Select…
+                </button>
+              </div>
+
+              @if ((formSubmitAttempted$ | async) && path.invalid) {
+                <div class="error">
+                  @if (path.hasError('required')) {
+                    <div>Path is required.</div>
+                  }
+                  @if (path.hasError('projectDirectoryExists')) {
+                    <div>This directory contains already a directory {{path.getError('projectDirectoryExists').directory}}.</div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Project Name -->
+            <div class="flex flex-col gap-2 w-full mt-4">
+              <label class="text-white text-base">Project Name</label>
+              <input
+                type="text"
+                class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                formControlName="projectName"/>
+              @if ((formSubmitAttempted$ | async) && projectName.invalid) {
+                <div class="error">
+                  @if (projectName.hasError('required')) {
+                    <div>Project name is required.</div>
+                  }
+                  @if (projectName.hasError('maxlength')) {
+                    <div>Project name must be 64 characters or fewer.</div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Project ID -->
+            <div class="flex flex-col gap-2 w-full mt-4">
+
+              <div class="grid grid-cols-2 gap-4">
+
+                <!-- Creator Handle -->
+                <div class="flex flex-col gap-2">
+                  <label class="text-white text-base">Creator Handle</label>
+                  <input
+                    type="text"
+                    class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                    [formControlName]="'creatorHandle'"/>
+
+                  @if ((formSubmitAttempted$ | async) && creatorHandle.invalid) {
+                    <div class="error">
+                      @if (creatorHandle.hasError('required')) {
+                        <div>Creator handle is required.</div>
+                      }
+                      @if (creatorHandle.hasError('tooLong')) {
+                        <div>Creator handle must be 64 characters or fewer.</div>
+                      }
+                      @if (creatorHandle.hasError('wrongCharacters')) {
+                        <div>Only lowercase letters, numbers, and hyphens are allowed.</div>
+                      }
+                      @if (creatorHandle.hasError('mustStartWithAlpha')) {
+                        <div>Creator handle must start with a lowercase letter.</div>
+                      }
+                      @if (creatorHandle.hasError('noConsecutiveHyphens')) {
+                        <div>Creator handle cannot contain consecutive hyphens.</div>
+                      }
+                      @if (creatorHandle.hasError('mustEndWithAlphaNum')) {
+                        <div>Creator handle must end with a letter or number.</div>
+                      }
+                    </div>
+                  }
+
+                </div>
+
+                <!-- Project Handle -->
+                <div class="flex flex-col gap-2">
+                  <label class="text-white text-base">Project Handle</label>
+                  <input
+                    type="text"
+                    class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                    [formControlName]="'projectHandle'"/>
+
+                  @if ((formSubmitAttempted$ | async) && projectHandle.invalid) {
+                    <div class="error">
+                      @if (projectHandle.hasError('required')) {
+                        <div>Creator handle is required.</div>
+                      }
+                      @if (projectHandle.hasError('tooLong')) {
+                        <div>Project handle must be 64 characters or fewer.</div>
+                      }
+                      @if (projectHandle.hasError('wrongCharacters')) {
+                        <div>Only lowercase letters, numbers, and hyphens are allowed.</div>
+                      }
+                      @if (projectHandle.hasError('mustStartWithAlpha')) {
+                        <div>Project handle must start with a lowercase letter.</div>
+                      }
+                      @if (projectHandle.hasError('noConsecutiveHyphens')) {
+                        <div>Project handle cannot contain consecutive hyphens.</div>
+                      }
+                      @if (projectHandle.hasError('mustEndWithAlphaNum')) {
+                        <div>Project handle must end with a letter or number.</div>
+                      }
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Version -->
+            <div class="flex flex-col gap-2 w-full mt-4">
+              <label class="text-white text-base">Version</label>
+              <input
+                type="text"
+                class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                formControlName="version"/>
+
+              @if ((formSubmitAttempted$ | async) && version.invalid) {
+                <div class="error">
+                  @if (version.hasError('required')) {
+                    <div>Version is required.</div>
+                  }
+                  @if (version.hasError('invalidFormat')) {
+                    <div>SemVer required. For example 12.5.2</div>
+                  }
+                </div>
+              }
+            </div>
+
+            <!-- Buttons -->
+            <div class="flex gap-4 w-full pt-6">
+              <button
+                (click)="onCancelClicked()"
+                class="w-full h-16 py-3 px-10 text-lg text-white bg-blue-800/60 hover:bg-white/15 border border-white/20 rounded-md backdrop-blur  transition-transform duration-200 cursor-pointer">
+                Cancel
+              </button>
+
+              <button
+                (click)="onCreateProjectClicked()"
+                class="w-full h-16 py-3 px-10 text-lg text-white bg-blue-800/60 border hover:bg-white/15 border-white/20 rounded-md backdrop-blur transition-transform duration-200"
+                [disabled]="(formSubmitAttempted$ | async) && !newProjectForm.valid"
+                [ngClass]="{
+                  'opacity-40 cursor-not-allowed': (formSubmitAttempted$ | async) && !newProjectForm.valid,
+                  'cursor-pointer': !(formSubmitAttempted$ | async) || newProjectForm.valid }">
+                Create Project
+              </button>
+            </div>
+
+          </ng-container>
+
         }
         @case (View.LOADING) {
 
-          <p-progressBar mode="indeterminate" [style]="{ height: '6px' }" color="#62d" />
+          <p-progressBar mode="indeterminate" [style]="{ height: '6px' }" color="#62d"/>
         }
       }
 
