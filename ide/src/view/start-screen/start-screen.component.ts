@@ -6,6 +6,7 @@ import {BehaviorSubject, filter, from, Observable} from 'rxjs'
 import {ApplicationContext} from '../../application/application-context'
 import {RecentProject, RecentProjectsService} from '../../application/recent-projects.service'
 import {ProgressBar} from 'primeng/progressbar'
+import {ExampleProject, ExampleProjectsService} from '../../application/example-projects.service'
 
 @Component({
   selector: 'kh-start-screen',
@@ -15,26 +16,39 @@ import {ProgressBar} from 'primeng/progressbar'
 })
 export class StartScreenComponent {
 
-  public readonly recentProjects$: Observable<RecentProject[]>
-  public readonly loading$ = new BehaviorSubject<boolean>(false)
+  protected readonly recentProjects$: Observable<RecentProject[]>
+  protected readonly exampleProjects$: Observable<ExampleProject[]>
+
+  protected readonly loading$ = new BehaviorSubject<boolean>(false)
+  protected readonly showExamplesView$ = new BehaviorSubject<boolean>(false)
 
   constructor(
     private readonly applicationContext: ApplicationContext,
-    recentProjectsService: RecentProjectsService) {
+    recentProjectsService: RecentProjectsService,
+    exampleProjectsService: ExampleProjectsService) {
 
     this.recentProjects$ = recentProjectsService.recentProjects$
+    this.exampleProjects$ = exampleProjectsService.exampleProjects$
   }
 
-  public onOpenRecentProjectClicked(project: RecentProject) {
+  public onOpenProjectClicked(project: RecentProject) {
     this.loadProject(project.path)
   }
 
-  public onLoadProjectClicked() {
+  protected onLoadProjectClicked() {
     from(invoke<string | null>('select_directory', {}))
       .pipe(filter(path => path !== null))
       .subscribe(path => {
         this.loadProject(path)
       })
+  }
+
+  protected onShowExamplesViewClicked() {
+    this.showExamplesView$.next(true)
+  }
+
+  protected onBackClicked() {
+    this.showExamplesView$.next(false)
   }
 
   private loadProject(path: string) {

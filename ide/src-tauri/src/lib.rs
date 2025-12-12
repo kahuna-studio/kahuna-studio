@@ -12,7 +12,8 @@ pub fn run() {
             select_directory,
             get_directory_contents,
             get_file_contents,
-            save_file_contents
+            save_file_contents,
+            get_example_projects_location
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -51,6 +52,19 @@ pub fn run() {
             Ok(()) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
+    }
+
+    #[command]
+    pub fn get_example_projects_location() -> String {
+
+      let project_root = env!("CARGO_MANIFEST_DIR");
+      let examples_path = Path::new(project_root) // src-tauri/
+        .parent() // ide/
+        .map(|p| p.parent())
+        .map(|p| p.unwrap().join("examples"))
+        .expect("Failed to resolve examples directory");
+
+      examples_path.to_str().unwrap().to_string()
     }
 
     fn read_dir_recursive<P: AsRef<Path>>(path: P, ignore: &Vec<String>) -> Vec<DirEntry> {

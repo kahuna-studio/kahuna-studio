@@ -13,35 +13,60 @@
 
       @if (!(loading$ | async)) {
 
-        <button
-          class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
-          style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-          New Project &hellip;
-        </button>
+        @if (!(showExamplesView$ | async)) {
 
-        @for (project of recentProjects$ | async; track $index) {
-          <ng-container>
-            <button
-              class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col"
-              (click)="onOpenRecentProjectClicked(project)">
+          <button
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            New Project &hellip;
+          </button>
+
+          @for (project of recentProjects$ | async; track $index) {
+            <ng-container>
+              <button
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col"
+                (click)="onOpenProjectClicked(project)">
+                  <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
+                <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
+              </button>
+            </ng-container>
+          }
+
+          <button
+            (click)="onLoadProjectClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            Load Project &hellip;
+          </button>
+
+          <button
+            (click)="onShowExamplesViewClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            Examples &hellip;
+          </button>
+
+
+        } @else {
+
+          <button
+            (click)="onBackClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            Back &hellip;
+          </button>
+
+          @for (project of exampleProjects$ | async; track $index) {
+            <ng-container>
+              <button
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer flex flex-col"
+                (click)="onOpenProjectClicked(project)">
                 <span class="text-lg" style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
-              <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
-            </button>
-          </ng-container>
+                <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
+              </button>
+            </ng-container>
+          }
         }
-
-        <button
-          class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
-          style="text-shadow: 0 0 30px rgba(1,1,0,1);"
-          (click)="onLoadProjectClicked()">
-          Load Project &hellip;
-        </button>
-
-        <button
-          class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-white/10 border border-white/20 rounded-md backdrop-blur hover:bg-white/30 transition-transform duration-200 cursor-pointer"
-          style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-          Examples &hellip;
-        </button>
 
       } @else {
         <p-progressBar mode="indeterminate" [style]="{ height: '6px' }" color="#62d" />
