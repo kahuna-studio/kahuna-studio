@@ -53,9 +53,9 @@ export class ProjectCodeBaseRepository {
         return new Directory(
           path,
           this.mapDirectoryContents(item.children, path))
-      } else if (item.name.endsWith('.kmod')) {
+      } else if (item.name.endsWith('.module.kh')) {
         return new ModuleFile(path)
-      } else if (item.name.endsWith('.kpatch')) {
+      } else if (item.name.endsWith('.patch.kh')) {
         return new PatchFile(path)
       } else if (item.name.endsWith('.toml')) {
         return new ConfigurationFile(path)

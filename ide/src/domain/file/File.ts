@@ -5,7 +5,7 @@ export abstract class File extends DirectoryItem {
   public readonly directoryItemType = DirectoryItemType.file
   abstract readonly type: FileType
 
-  public override readonly label = this.name.replace(/\.[^/.]+$/, '')
+  public override readonly label = this.name
 
   protected constructor(
     path: string) {

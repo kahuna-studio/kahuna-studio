@@ -1,8 +1,8 @@
 extern crate anyhow;
 extern crate cpal;
 
-mod module_white_noise;
-use module_white_noise::Module_WhiteNoise;
+mod module_white_noise_module;
+use module_white_noise_module::Module_WhiteNoise;
 
 use anyhow::Result;
 use cpal::{traits::{DeviceTrait, HostTrait, StreamTrait}, Sample, SizedSample, FromSample, BufferSize, StreamConfig, FrameCount};

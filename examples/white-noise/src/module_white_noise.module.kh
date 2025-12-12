@@ -1,0 +1,7 @@
+module WhiteNoise:
+
+  outputs:
+    ~output: Signal<AudioRate>
+
+  ~output = Signal<AudioRate>()
+    |> random(-1.0, 2.0)

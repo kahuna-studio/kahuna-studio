@@ -1,0 +1,21 @@
+patch Foo:
+
+  modules:
+
+    midiIn: MidiIn
+    sineOsc0: SineOsc
+    adsrEnv0: AdsrEnv
+    multiply0: Multiply
+    reverb0: Reverb
+    audioOut: AudioOut
+
+  patch:
+
+    [midiIn].out
+      : freq.[sineOsc0]
+        .out : in0.[multiply0]
+      : gate.[adsrEnv0].env : in1.[multiply0]
+    
+    [multiply0].out
+      : in.[reverb0].out
+        : in.[audioOut]
