@@ -13,12 +13,18 @@ import {invoke} from '@tauri-apps/api/core'
 import {ExternalFile} from '../file/ExternalFile'
 import {Project} from './project'
 import {parse} from 'smol-toml'
+import {FileSystem} from '../../infrastructure/file-system'
+import {Manifest} from './manifest'
+import {Version} from './version'
 
 @Injectable({providedIn: 'root'})
 export class ProjectCodeBaseRepository {
 
   private readonly _currentCodeBase$ = new BehaviorSubject<ProjectCodeBase | null>(null)
   public readonly currentCodeBase$ = this._currentCodeBase$.asObservable()
+
+  public constructor(private readonly fileSystem: FileSystem) {
+  }
 
   public load(path: string): Observable<void> {
     return fromPromise(
@@ -39,6 +45,35 @@ export class ProjectCodeBaseRepository {
     this._currentCodeBase$.next(null)
     return of(void 0)
   }
+
+  public getFile(path: string): Observable<File | null> {
+    return this._currentCodeBase$.pipe(
+      take(1),
+      filter(codeBase => codeBase !== null),
+      map(codeBase => codeBase.content),
+      map(directoryItems => this.findFileByPath(directoryItems, path)))
+  }
+
+  public getProject = (): Observable<Project | null> =>
+    this.withAbsolutePath('project.toml').pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))
+        .pipe(map(fileContents => fileContents !== null
+          ? this.parseProject(path.substring(0, path.length - 'project.toml'.length - 1), fileContents)
+          : null))))
+
+  public getModuleCode = (path: string): Observable<string> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
+      map(fileContents => fileContents === null ? '' : fileContents))
+
+  public getPatchCode = (path: string): Observable<string> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
+      map(fileContents => fileContents === null ? '' : fileContents))
+
+  public saveFile = (path: string, contents: string): Observable<void> =>
+    this.withAbsolutePath(path).pipe(
+      switchMap(path => this.fileSystem.saveFile(path, contents)))
 
   private mapDirectoryContents(items: any[], pathPrefix = ''): DirectoryItem[] {
 
@@ -65,14 +100,6 @@ export class ProjectCodeBaseRepository {
     })
   }
 
-  public getFile(path: string): Observable<File | null> {
-    return this._currentCodeBase$.pipe(
-      take(1),
-      filter(codeBase => codeBase !== null),
-      map(codeBase => codeBase.content),
-      map(directoryItems => this.findFileByPath(directoryItems, path)))
-  }
-
   private findFileByPath(directoryItems: DirectoryItem[], path: string): File | null {
     for (const item of directoryItems) {
       if (item.directoryItemType === DirectoryItemType.file && item.path === path) {
@@ -86,43 +113,31 @@ export class ProjectCodeBaseRepository {
     return null
   }
 
-  public getProject = (): Observable<Project | null> =>
-    this.withAbsolutePath('project.toml').pipe(
-      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))
-          .pipe(map(fileContents => fileContents !== null
-            ? this.createProject(path.substring(0, path.length - 'project.toml'.length - 1), fileContents)
-            : null))))
-
-  public getModuleCode = (path: string): Observable<string> =>
-    this.withAbsolutePath(path).pipe(
-      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
-      map(fileContents => fileContents === null ? '' : fileContents))
-
-  public getPatchCode = (path: string): Observable<string> =>
-    this.withAbsolutePath(path).pipe(
-      switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))),
-      map(fileContents => fileContents === null ? '' : fileContents))
-
-  public saveFile = (path: string, contents: string): Observable<void> =>
-    this.withAbsolutePath(path).pipe(
-      switchMap(path => fromPromise(invoke<string | null>('save_file_contents', {path: path, contents: contents}))),
-      map(_ => void 0))
-
-  public withAbsolutePath = (path: string): Observable<string> =>
+  private withAbsolutePath = (path: string): Observable<string> =>
     this.currentCodeBase$.pipe(
       take(1),
       filter(codeBase => codeBase !== null),
       map(codeBase => codeBase.path),
       map(basePath => basePath + '/' + path))
 
-  private createProject(path: string, fileContents: string): Project {
-    const tomlTable = parse(fileContents)
-    return new Project(
+  private parseProject = (path: string, fileContents: string) =>
+    new Project(
       path,
-      tomlTable['id'] as string,
-      tomlTable['name'] as string,
-      (tomlTable['description'] ?? '') as string,
-      tomlTable['version'] as string)
+      this.parseManifest(fileContents))
+
+  private parseManifest(fileContents: string): Manifest {
+
+    const tomlTable = parse(fileContents)
+
+    const version = Version.parse(tomlTable['version'] as string)
+
+    const [creatorHande, projectHandle] = (tomlTable['id'] as string).split('.', 2)
+
+    return new Manifest(
+      creatorHande,
+      projectHandle,
+      version,
+      tomlTable['name'] as string)
   }
 }
 

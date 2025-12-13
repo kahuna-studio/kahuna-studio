@@ -13,6 +13,7 @@ pub fn run() {
             get_directory_contents,
             get_file_contents,
             save_file_contents,
+            create_directory,
             get_example_projects_location
         ])
         .setup(|app| {
@@ -53,6 +54,18 @@ pub fn run() {
             Err(e) => Err(e.to_string()),
         }
     }
+
+    #[command]
+    pub fn create_directory(path: String, name: String) -> Result<(), String> {
+
+      let dir_path = Path::new(&path.as_str()).join(name.as_str());
+
+      match fs::create_dir(dir_path) {
+        Ok(()) => Ok(()),
+        Err(e) => Err(e.to_string()),
+      }
+    }
+
 
     #[command]
     pub fn get_example_projects_location() -> String {

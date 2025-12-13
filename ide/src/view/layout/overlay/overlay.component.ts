@@ -10,20 +10,24 @@ import {PrimeTemplate} from 'primeng/api'
 
 import {SelectButtonModule} from 'primeng/selectbutton'
 import {Select} from 'primeng/select'
-import {take} from 'rxjs'
+import {Observable, take} from 'rxjs'
 import {ApplicationContext} from '../../../application/application-context'
-import {ProjectManifestFormComponent} from '../../project/project-manifest-form.component'
+import {ManifestFormComponent} from '../../project/manifest-form.component'
+import {Manifest} from '../../../domain/project/manifest'
+import {map} from 'rxjs/operators'
 
 @Component({
   selector: 'kh-overlay',
   standalone: true,
-  imports: [FileTree, AsyncPipe, Card, InputText, Splitter, PrimeTemplate, ReactiveFormsModule, SelectButtonModule, FormsModule, Select, ProjectManifestFormComponent],
+  imports: [FileTree, AsyncPipe, Card, InputText, Splitter, PrimeTemplate, ReactiveFormsModule, SelectButtonModule, FormsModule, Select, ManifestFormComponent],
   templateUrl: './overlay.component.html',
   styleUrl: 'overlay.component.scss'
 })
 export class OverlayComponent implements AfterViewInit {
 
-  @ViewChild(ProjectManifestFormComponent) formComponent!: ProjectManifestFormComponent
+  @ViewChild(ManifestFormComponent) formComponent!: ManifestFormComponent
+
+  protected readonly manifest$: Observable<Manifest | null>
 
   projectActions = [
     {label: 'My Project', value: 'open:/foo/bar', command: 'open', path: '/foo/bar'},
@@ -45,6 +49,9 @@ export class OverlayComponent implements AfterViewInit {
   public constructor(
     public readonly applicationContext: ApplicationContext,
     public readonly layoutService: LayoutService) {
+
+    this.manifest$ = this.applicationContext.project$
+      .pipe(map(project => project?.manifest || null))
 
     this.layoutService.theme$
       .pipe(take(1))

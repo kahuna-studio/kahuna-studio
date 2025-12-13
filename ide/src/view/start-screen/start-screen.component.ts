@@ -16,14 +16,14 @@ import {
   ValidatorFn,
   Validators
 } from '@angular/forms'
-import {MessageService} from 'primeng/api'
-import {Toast} from 'primeng/toast'
+import {Version} from '../../domain/project/version'
+import {NewProjectService} from '../../application/new-project.service'
+import {Manifest} from '../../domain/project/manifest'
 
 @Component({
   selector: 'kh-start-screen',
   standalone: true,
-  imports: [CommonModule, ButtonModule, NgOptimizedImage, ProgressBar, ReactiveFormsModule, Toast],
-  providers: [MessageService],
+  imports: [CommonModule, ButtonModule, NgOptimizedImage, ProgressBar, ReactiveFormsModule],
   templateUrl: './start-screen.component.html',
   styleUrls: ['./start-screen.component.scss']
 })
@@ -81,18 +81,23 @@ export class StartScreenComponent {
     }
 
     this.view$.next(View.LOADING)
-    this.messageService.add({ severity: 'error', summary: 'Note', detail: 'Creating new projects not yet implemented' })
-    setTimeout(() => {
-      this.view$.next(View.DEFAULT)
-    }, 5000)
+
+    const version = Version.parse(this.newProjectForm.controls.version.value)
+    const manifest = new Manifest(
+      this.newProjectForm.controls.creatorHandle.value,
+      this.newProjectForm.controls.projectHandle.value,
+      version,
+      this.newProjectForm.controls.projectName.value)
+
+    this.newProjectService.createProject(this.newProjectForm.controls.path.value, manifest)
   }
 
   constructor(
     private readonly applicationContext: ApplicationContext,
+    private readonly newProjectService: NewProjectService,
     private readonly fb: FormBuilder,
     recentProjectsService: RecentProjectsService,
-    exampleProjectsService: ExampleProjectsService,
-    private readonly messageService: MessageService) {
+    exampleProjectsService: ExampleProjectsService) {
 
     this.recentProjects$ = recentProjectsService.recentProjects$
     this.exampleProjects$ = exampleProjectsService.exampleProjects$
@@ -152,7 +157,7 @@ export class StartScreenComponent {
       if (value.length > 64)
         return { 'tooLong': {} }
 
-      if (!this.isSemVer(value))
+      if (!Version.isValid(value))
         return { 'invalidFormat': {} }
 
       return null
@@ -201,10 +206,6 @@ export class StartScreenComponent {
       .replace(/[\s_-]+/g, '-')
       .replace(/[^a-z0-9-]/g, '')
       .replace(/^-*(([a-z0-9][a-z0-9-]*[a-z0-9])?)-*$/, '$1')
-  }
-
-  private isSemVer(input: string) {
-    return /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?$/.test(input)
   }
 }
 

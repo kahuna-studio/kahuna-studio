@@ -18,7 +18,7 @@ export class ApplicationContext {
         switchMap(codeBase => codeBase === null ? of(null) : projectCodeBaseRepository.getProject()),
         tap(project => {
           if (project !== null) {
-            recentProjectsService.addRecentProject(project)
+            recentProjectsService.addRecentProject({name: project.manifest.projectName, path: project.path})
           }
         }))
   }

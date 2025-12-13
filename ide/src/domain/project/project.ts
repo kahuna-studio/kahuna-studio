@@ -1,10 +1,9 @@
+import {Manifest} from './manifest'
+
 export class Project {
 
   public constructor(
     public readonly path: string,
-    public readonly id: string,
-    public readonly name: string,
-    public readonly description: string,
-    public readonly version: string) {
+    public readonly manifest: Manifest) {
   }
 }
