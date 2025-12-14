@@ -4,6 +4,12 @@
   right: 0;
   bottom: 0;
   left: 0;
+
+  background-image:
+    linear-gradient(
+        rgba(30, 0, 100, 0.8),
+        rgba(30, 0, 100, 0.8)),
+    url('../../../public/load-projects-screen-background.jpg');
 }
 
 .bottomBar {

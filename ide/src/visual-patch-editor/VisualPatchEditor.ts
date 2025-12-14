@@ -119,7 +119,7 @@ export class VisualPatchEditor {
 
   private createConnection(fromNode: string, fromPort: string, toNode: string, toPort: string) {
     const pathEl = document.createElementNS("http://www.w3.org/2000/svg","path")
-    pathEl.setAttribute("stroke", "rgba(6,182,212,0.9)")
+    pathEl.setAttribute("stroke", "rgba(0,150,255,0.9)")
     pathEl.setAttribute("stroke-width","3")
     pathEl.setAttribute("fill","none")
     pathEl.setAttribute('pointer-events', 'stroke')
