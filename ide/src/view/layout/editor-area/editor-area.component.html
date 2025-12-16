@@ -1,0 +1,6 @@
+@for (file of (openFiles$ | async); track $index) {
+
+  <div [class]="{ hidden: file !== (currentFile$ | async)}">
+    <kh-editor [file]="file"></kh-editor>
+  </div>
+}

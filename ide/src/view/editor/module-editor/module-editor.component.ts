@@ -1,4 +1,4 @@
-import {AfterViewInit, Component, ElementRef, ViewChild} from '@angular/core'
+import {AfterViewInit, Component, ElementRef, Input, ViewChild} from '@angular/core'
 import {BreadcrumbModule} from 'primeng/breadcrumb'
 import {TieredMenuModule} from 'primeng/tieredmenu'
 import {ContextMenuModule} from 'primeng/contextmenu'
@@ -15,13 +15,12 @@ import {IconFieldModule} from 'primeng/iconfield'
 import {InputIconModule} from 'primeng/inputicon'
 import {MonacoEditorLanguageClientWrapper} from 'monaco-editor-wrapper'
 import {helloConfig} from '../../configs/hello-ls.config'
-import {filter, Observable, of, switchMap, takeUntil, tap} from 'rxjs'
+import {Observable, switchMap, takeUntil} from 'rxjs'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
-import {ProjectWorkspace} from '../../../application/project-workspace'
 import * as monaco from '@codingame/monaco-vscode-editor-api'
-import {map} from 'rxjs/operators'
 import {ApplicationService} from '../../../application/application.service'
 import {BaseComponent} from '../../BaseComponent'
+import {File} from '../../../domain/file/File'
 
 @Component({
   selector: 'kh-module-editor',
@@ -49,15 +48,16 @@ import {BaseComponent} from '../../BaseComponent'
 })
 export class ModuleEditor extends BaseComponent implements AfterViewInit {
 
+  @Input()
+  public file!: File
+
   @ViewChild('editor')
   editorElement!: ElementRef
 
   private editor: monaco.editor.IStandaloneCodeEditor | null = null
-  private currentFilePath: string | null = null
 
   constructor(
     private readonly applicationService: ApplicationService,
-    private readonly projectWorkspace: ProjectWorkspace,
     private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
     super()
   }
@@ -71,12 +71,7 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
       await wrapper.initAndStart({...helloConfig, htmlContainer: this.editorElement.nativeElement})
       this.editor = wrapper.getEditor()!
 
-      this.projectWorkspace.currentFilePath$
-        .pipe(
-          filter(path => path !== null),
-          switchMap(path => this.saveCurrentFile().pipe(map(_ => path))),
-          tap(path => { this.currentFilePath = path }),
-          switchMap(path => this.projectCodeBaseRepository.getModuleCode(path!)))
+      this.projectCodeBaseRepository.getModuleCode(this.file.path)
         .subscribe(code => {
           this.editor!.setValue(code)
         })
@@ -91,8 +86,11 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
       .subscribe(() => {})
   }
 
+  public override ngOnDestroy() {
+    this.saveCurrentFile().subscribe()
+    super.ngOnDestroy()
+  }
+
   private saveCurrentFile = (): Observable<void> =>
-    this.currentFilePath !== null
-      ? this.projectCodeBaseRepository.saveFile(this.currentFilePath, this.editor!.getValue())
-      : of(void 0)
+    this.projectCodeBaseRepository.saveFile(this.file.path, this.editor!.getValue())
 }

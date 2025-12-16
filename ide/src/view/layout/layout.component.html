@@ -2,17 +2,7 @@
 
   <kh-overlay></kh-overlay>
   <kh-topbar></kh-topbar>
-
-  @switch (currentFileType$ | async) {
-
-    @case (FileType.patch) {
-      <kh-visual-patch-editor></kh-visual-patch-editor>
-    }
-
-    @case (FileType.module) {
-      <kh-module-editor></kh-module-editor>
-    }
-  }
+  <kh-editor-area></kh-editor-area>
 
   <!--div class="bottomBar" style="z-index: 999">
       <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>

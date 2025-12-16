@@ -1,0 +1,10 @@
+@switch (file.type) {
+
+  @case (FileType.patch) {
+    <kh-visual-patch-editor [file]="file"></kh-visual-patch-editor>
+  }
+
+  @case (FileType.module) {
+    <kh-module-editor [file]="file"></kh-module-editor>
+  }
+}
