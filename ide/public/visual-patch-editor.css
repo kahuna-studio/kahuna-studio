@@ -40,6 +40,10 @@
   cursor: default;
 }
 
+.node.only-ports-on-one-side {
+  width: 100px;
+}
+
 .node .title {
   letter-spacing: 1px;
   margin-bottom: 8px;

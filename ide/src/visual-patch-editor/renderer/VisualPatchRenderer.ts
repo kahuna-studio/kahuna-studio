@@ -94,6 +94,8 @@ export class VisualPatchRenderer {
   private createNode(x: number, y: number, moduleInstance: ModuleInstance) {
     const el = document.createElement('div')
     el.className = 'node'
+    if (moduleInstance.module.inputPorts.length === 0 || moduleInstance.module.outputPorts.length === 0)
+      el.classList.add('only-ports-on-one-side')
     el.dataset['id'] = moduleInstance.id
     el.style.left = x + 'px'
     el.style.top  = y + 'px'
