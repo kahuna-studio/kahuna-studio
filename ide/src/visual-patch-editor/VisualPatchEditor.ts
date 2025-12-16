@@ -1,5 +1,5 @@
 import {PatchCodeParserFactory} from '../domain/code/parser/PatchCodeParserFactory'
-import {VisualPatchRenderer} from './renderer/VisualPatchRenderer'
+import {VisualPatchRenderer} from './ui/VisualPatchRenderer'
 import {Patch} from '../domain/code/patch'
 
 export class VisualPatchEditor {

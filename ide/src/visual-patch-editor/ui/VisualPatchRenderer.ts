@@ -192,7 +192,7 @@ export class VisualPatchRenderer {
         el.style.top  = (start.oy + ev.clientY - start.y) + 'px'
         this.renderConnections()
       }
-      const up = (ev:PointerEvent)=>{
+      const up = (ev:PointerEvent) => {
         el.releasePointerCapture(ev.pointerId)
         window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', up)
@@ -202,9 +202,10 @@ export class VisualPatchRenderer {
     })
   }
 
-  private tempConnectionStart: { nodeId: string, portId: string, side: 'left'|'right' } | null = null
+  private tempConnectionStart: { moduleInstanceId: string, portId: string, side: 'left'|'right' } | null = null
 
   private onPortPointerDown(ev: PointerEvent, port: HTMLElement) {
+
     ev.stopPropagation()
 
     const nodeEl = port.closest('.node') as HTMLElement
@@ -214,7 +215,7 @@ export class VisualPatchRenderer {
 
     // if no start yet → start dragging from this port
     if (!this.tempConnectionStart) {
-      this.tempConnectionStart = { nodeId, portId, side }
+      this.tempConnectionStart = { moduleInstanceId: nodeId, portId, side }
       // Temporary connection preview line
       const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path')
       pathEl.setAttribute('stroke', 'rgba(255,255,255,0.4)')
@@ -240,33 +241,43 @@ export class VisualPatchRenderer {
       return
     }
   }
-  private finishConnection(port: HTMLElement) {
+
+  private finishConnection(targetPortEl: HTMLElement) {
 
     if (!this.tempConnectionStart) return
 
-    const start = this.tempConnectionStart
+    const startPort = this.tempConnectionStart
     this.tempConnectionStart = null
 
-    const nodeEl = port.closest('.node') as HTMLElement
+    const nodeEl = targetPortEl.closest('.node') as HTMLElement
 
     // Mouse up 'in the air'
     if (!nodeEl) return
 
-    const endNodeId = nodeEl.dataset['id']!
-    const endPortId = port.dataset['portId']!
-    const endSide = port.dataset['side'] as 'left'|'right'
+    const droppedAtModuleInstanceId = nodeEl.dataset['id']!
+    const droppedAtPortId = targetPortEl.dataset['portId']!
+    const droppedAtSide = targetPortEl.dataset['side'] as 'left'|'right'
 
-    // Rule 1: must connect left ↔ right
-    if (start.side === endSide) return
+    // Must connect left ↔ right
+    if (startPort.side === droppedAtSide) return
 
-    // Rule 2: no self-connection
-    if (start.nodeId === endNodeId) return
+    // No self-connection
+    if (startPort.moduleInstanceId === droppedAtModuleInstanceId) return
 
-    const from = start.side === 'right' ? start : { nodeId: endNodeId, portId: endPortId }
-    const to   = start.side === 'left'  ? start : { nodeId: endNodeId, portId: endPortId }
+    const from = startPort.side === 'right' ? startPort : { moduleInstanceId: droppedAtModuleInstanceId, portId: droppedAtPortId }
+    const to   = startPort.side === 'left'  ? startPort : { moduleInstanceId: droppedAtModuleInstanceId, portId: droppedAtPortId }
+
+    // Input ports can only have one connection. Remove an existing one.
+    this.connections = this.connections.filter(connection => {
+      const mustBeRemoved = connection.to.moduleInstanceId === to.moduleInstanceId && connection.to.portId === to.portId
+      if (mustBeRemoved) {
+        connection.pathEl.remove()
+      }
+      return !mustBeRemoved
+    })
 
     // Create new connection
-    this.createConnection(from.nodeId, from.portId, to.nodeId, to.portId)
+    this.createConnection(from.moduleInstanceId, from.portId, to.moduleInstanceId, to.portId)
     this.renderConnections()
   }
 }
