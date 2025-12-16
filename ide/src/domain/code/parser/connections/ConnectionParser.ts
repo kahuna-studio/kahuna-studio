@@ -1,5 +1,6 @@
-import {Connection} from '../../model/Connection'
+
 import {Line, Token} from './ConnectionTokenizer'
+import {Connection} from '../../connection'
 
 export class ConnectionParser {
 

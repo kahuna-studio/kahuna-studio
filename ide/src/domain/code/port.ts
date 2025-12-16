@@ -1,4 +1,4 @@
-import {PortType} from './PortType'
+import {PortType} from './port-type'
 
 export abstract class Port {
   abstract id: string

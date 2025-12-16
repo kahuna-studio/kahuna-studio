@@ -1,6 +1,5 @@
 import {AfterViewInit, Component, ElementRef, Input, ViewChild} from '@angular/core'
 import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
-import {ReplaySubject} from 'rxjs'
 import {ProjectWorkspace} from '../../../application/project-workspace'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
 import {BaseComponent} from '../../BaseComponent'
@@ -20,7 +19,7 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
   @ViewChild('editor')
   public editorHtmlElement!: ElementRef
 
-  private readonly editor$ = new ReplaySubject<VisualPatchEditor>(1)
+  private editor!: VisualPatchEditor
 
   constructor(
     private readonly projectWorkspace: ProjectWorkspace,
@@ -30,13 +29,16 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
 
   public ngAfterViewInit() {
 
-    const editor = new VisualPatchEditor(this.editorHtmlElement.nativeElement)
-
-    this.editor$.next(editor)
+    this.editor = new VisualPatchEditor(this.editorHtmlElement.nativeElement)
 
     this.projectCodeBaseRepository.getPatchCode(this.file.path)
       .subscribe(code => {
-        editor.loadPatch(code)
+        this.editor.loadPatch(code)
       })
+  }
+
+  public override ngOnDestroy() {
+    super.ngOnDestroy()
+    this.editor.destroy()
   }
 }

@@ -1,5 +1,5 @@
-import {ModuleInstance} from './ModuleInstance'
-import {Connection} from './Connection'
+import {ModuleInstance} from './module-instance'
+import {Connection} from './connection'
 
 export class Patch {
   constructor(

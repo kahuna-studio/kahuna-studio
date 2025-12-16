@@ -1,5 +1,5 @@
-import {Port} from './Port'
-import {PortType} from './PortType'
+import {Port} from './port'
+import {PortType} from './port-type'
 
 export class InputPort extends Port {
   public constructor(

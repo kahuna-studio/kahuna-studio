@@ -1,8 +1,8 @@
-import {StreamType} from './StreamType'
-import {ValueType} from './ValueType'
+import {StreamType} from './stream-type'
+import {ValueType} from './value-type'
 
 export class PortType {
-  
+
   public constructor(
     public readonly streamType: StreamType,
     public readonly valueType: ValueType,

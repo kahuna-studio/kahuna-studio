@@ -1,9 +1,10 @@
-import {InputPort} from '../model/InputPort'
-import {OutputPort} from '../model/OutputPort'
-import {Patch} from '../model/Patch'
-import {ModuleInstance} from '../model/ModuleInstance'
 import {ConnectionTokenizer} from './connections/ConnectionTokenizer'
 import {ConnectionParser} from './connections/ConnectionParser'
+import {InputPort} from '../input-port'
+import {OutputPort} from '../output-port'
+import {Patch} from '../patch'
+import {ModuleInstance} from '../module-instance'
+import {Module} from '../module'
 
 export class PatchCodeParser {
 
@@ -58,7 +59,8 @@ export class PatchCodeParser {
         }
         const [id, type] = line.split(':').map(x => x.trim())
         const ports = this.modulePortFactory(type)
-        return new ModuleInstance(id, type, type, ports.inputs, ports.outputs)
+        const module = new Module(type, ports.inputs, ports.outputs)
+        return new ModuleInstance(id, module)
     })
 
     const connectionTokens = this.connectionTokenizer.tokenize(

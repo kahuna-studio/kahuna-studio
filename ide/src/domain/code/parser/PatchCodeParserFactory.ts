@@ -1,11 +1,11 @@
-import {InputPort} from '../model/InputPort'
-import {OutputPort} from '../model/OutputPort'
 import {ConnectionTokenizer} from './connections/ConnectionTokenizer'
 import {ConnectionParser} from './connections/ConnectionParser'
-import {PortType} from '../model/PortType'
-import {StreamType} from '../model/StreamType'
-import {ValueType} from '../model/ValueType'
 import {PatchCodeParser} from './PatchCodeParser'
+import {OutputPort} from '../output-port'
+import { PortType } from '../port-type'
+import { InputPort } from '../input-port'
+import { StreamType } from '../stream-type'
+import { ValueType } from '../value-type'
 
 export class PatchCodeParserFactory {
 

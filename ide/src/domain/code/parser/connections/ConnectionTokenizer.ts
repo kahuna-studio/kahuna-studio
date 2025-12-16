@@ -1,5 +1,3 @@
-import {Connection} from '../../model/Connection'
-
 export class ConnectionTokenizer {
 
   private baseIndentation = 4
