@@ -9,8 +9,10 @@
         </ng-template>
 
         <ng-template #item let-item>
-            <a pRipple class="flex items-center p-menubar-item-link" (mouseenter)="hoveredTab = item.id"
-               (mouseleave)="hoveredTab = null" [class.active]="item.id === (projectWorkspace.currentFile$ | async)">
+            <a pRipple class="flex items-center p-menubar-item-link"
+               (click)="onClick(item)"
+               (mouseenter)="hoveredTab = item.id"
+               (mouseleave)="hoveredTab = null">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
                           (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="removeTab(item.id)">
                         @if (item.id == hoveredTab) {
@@ -23,7 +25,7 @@
                             <span class="pi pi-file"></span>
                         }
                     </span>
-                <span (click)="onClick(item)">{{ item.label }}</span>
+                <span>{{ item.label }}</span>
             </a>
         </ng-template>
 
