@@ -7,15 +7,11 @@
 }
 
 .p-menubar {
+  height: 60px;
   background: linear-gradient(
     rgba(0, 0, 0, 0.4),
     rgba(0, 0, 0, 0.4)
   );
-}
-
-.p-menubar-item-link.active {
-  background-color: var(--surface-200) !important;
-  border-bottom: 3px solid var(--primary-color) !important;
 }
 
 .closeButtonContainer {

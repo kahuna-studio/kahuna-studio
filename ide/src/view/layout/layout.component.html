@@ -1,12 +1,8 @@
 <div class="layoutWrapper bg-cover">
 
-  <kh-overlay></kh-overlay>
   <kh-topbar></kh-topbar>
-  <kh-editor-area></kh-editor-area>
-
-  <!--div class="bottomBar" style="z-index: 999">
-      <p-breadcrumb [model]="breadcrumbItems" [home]="breadcrumbHome"></p-breadcrumb>
-  </div-->
+  <kh-overlay [ngClass]="{visible: layoutService.isOverlayOpen$ | async, hidden: !(layoutService.isOverlayOpen$ | async)}"></kh-overlay>
+  <kh-editor-area [ngClass]="{visible: !(layoutService.isOverlayOpen$ | async), hidden: layoutService.isOverlayOpen$ | async}"></kh-editor-area>
 
   <div class="layout-mask animate-fadein"></div>
 </div>

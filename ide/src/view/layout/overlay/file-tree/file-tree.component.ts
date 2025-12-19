@@ -42,7 +42,9 @@ export class FileTree {
 
   private createTree(directoryItems: DirectoryItem[], key = '0'): TreeNode[] {
 
-    return directoryItems.map((directoryItem, i) => {
+    return directoryItems
+      .filter(directoryItem => !directoryItem.name.startsWith('.'))
+      .map((directoryItem, i) => {
 
       const thisKey = key + '-' + i.toString()
 

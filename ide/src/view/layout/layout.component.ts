@@ -3,6 +3,7 @@ import {CommonModule} from '@angular/common'
 import {TopbarComponent} from './topbar/topbar.component'
 import {OverlayComponent} from './overlay/overlay.component'
 import {EditorAreaComponent} from './editor-area/editor-area.component'
+import {LayoutService} from './layout.service'
 
 @Component({
   selector: 'kh-layout',
@@ -13,4 +14,9 @@ import {EditorAreaComponent} from './editor-area/editor-area.component'
 })
 export class LayoutComponent {
 
+  public constructor(
+    protected readonly layoutService: LayoutService) {
+
+    layoutService.openOverlay()
+  }
 }

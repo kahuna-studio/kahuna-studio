@@ -37,6 +37,10 @@ export class LayoutService {
   public closeOverlay = () => {
     this._isOverlayOpen$.next(false)
   }
+
+  public openOverlay = () => {
+    this._isOverlayOpen$.next(true)
+  }
 }
 
 export enum Theme {

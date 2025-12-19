@@ -1,57 +1,25 @@
-<p-card class="overlay" [class.visible]="layoutService.isOverlayOpen$ | async">
-    <!-- Top Toolbar -->
-    <div class="overlay-toolbar">
-        <input
-                pInputText
-                type="text"
-                placeholder="Search"
-                autofocus
-                class="search-input"/>
+<p-card class="overlay">
 
-        <p-select
-                [options]="projectActions"
-                [(ngModel)]="selectedProjectAction"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="{{selectedProjectLabel}}"
-                (onChange)="projectActionSelected()"
-                class="project-dropdown"></p-select>
-    </div>
+  <div class="overlay-toolbar">
 
-    <!-- Four Column Split Layout -->
-    <p-splitter [style]="{ height: '100%' }" class="main-splitter" layout="horizontal">
+    <input
+      pInputText
+      #searchInput
+      type="text"
+      placeholder="Search"
+      autofocus
+      class="search-input" />
 
-        <!-- Column 1: File Tree -->
-        <ng-template pTemplate="panel">
-            <div class="settings-col">
-                <kh-file-tree></kh-file-tree>
-            </div>
-        </ng-template>
+    <button
+      class="close-button"
+      (click)="closeProject()">Close Project</button>
 
-        <!-- Column 2: Metadata Form -->
-        <ng-template pTemplate="panel">
-          <div class="manifest-col">
-            <kh-project-manifest-form [initialManifest$]="manifest$"></kh-project-manifest-form>
-          </div>
-        </ng-template>
+  </div>
 
-        <!-- Column 3: Documentation -->
-        <ng-template pTemplate="panel">
-            <div class="settings-col">
-                Kahuna Documentation
-            </div>
-        </ng-template>
+  <p-card class="overlay-content">
+    <p-scroll-panel>
+      <kh-file-tree></kh-file-tree>
+    </p-scroll-panel>
+  </p-card>
 
-        <!-- Column 4: IDE Settings -->
-        <ng-template pTemplate="panel">
-            <div class="settings-col">
-                <label for="theme">Theme:</label><br/>
-                <p-select
-                        [options]="themeOptions"
-                        [(ngModel)]="selectedTheme"
-                        (onChange)="changeTheme()"
-                ></p-select>
-            </div>
-        </ng-template>
-    </p-splitter>
 </p-card>

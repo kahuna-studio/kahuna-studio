@@ -2,44 +2,102 @@
   position: absolute;
   top: 5.5em;
   right: 15px;
-  bottom: 75px;
+  bottom: 15px;
   left: 15px;
-  z-index: 0;
-  opacity: 0;
-}
 
-.overlay.visible {
-  z-index: 999;
-  opacity: 1;
-}
-
-.overlay-container {
-  position: absolute;
-  inset: 0;
-  background: var(--surface-ground);
   display: flex;
   flex-direction: column;
+
+  background-size: cover;
+  background-position: left 0 top 0;
+  background-image:
+    linear-gradient(
+      rgba(0, 0, 0, 0.4),
+      rgba(0, 0, 0, 0.4)),
+    url('../../../../public/load-projects-screen-background.jpg');
+  background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 .overlay-toolbar {
   display: flex;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  background: var(--surface-card);
-  //border-bottom: 1px solid var(--surface-border);
-  margin-top: 1em;
-  margin-bottom: 2em;
+  align-items: center;
+  justify-content: center;
+
+  padding: 10px 0;
+
+  flex-shrink: 0;
 }
 
 .search-input {
- // flex: 1;
+  width: min(600px, 100%);
+  height: 60px;
+  font-size: 1.2rem;
+  padding: 15px 1rem;
+  border: none;
+  background-color: rgba(0,0,0,0);
+  background-image:
+    none,
+    linear-gradient(
+        rgba(30, 0, 100, 0.8),
+        rgba(30, 0, 100, 0.8));
 }
 
-.main-splitter {
-  flex: 1;
+.search-input:focus {
+  border-color: #fff !important;
 }
 
-.manifest-col,
-.settings-col {
-  padding: 1rem;
+.close-button {
+  position: absolute;
+  top: 30px;
+  right: 20px;
+  height: 60px;
+  padding-left: 30px;
+  padding-right: 30px;
+  border-radius: 5px;
+  background-color: rgba(0,0,0,0);
+  background-image:
+    none,
+    linear-gradient(
+        rgba(30, 0, 100, 0.8),
+        rgba(30, 0, 100, 0.8));
+  color: #999;
+  font-weight: normal;
+  font-size: 1.2rem;
+  cursor:pointer;
+}
+
+.close-button:hover {
+  color: #fff;
+}
+
+.overlay-content {
+
+  position: absolute;
+  top: 115px;
+  left: 15px;
+  right: 15px;
+  bottom: 15px;
+
+  background-color: rgba(0,0,0,0);
+  background-image:
+    none,
+    linear-gradient(
+        rgba(30, 0, 100, 0.8),
+        rgba(30, 0, 100, 0.8));
+}
+
+.overlay-content .p-scrollpanel {
+
+  position: absolute;
+  top: 15px;
+  left: 15px;
+  right: 35px;
+  bottom: 15px;
+
+  padding: 1.5rem;
+}
+
+.p-scrollpanel-bar {
+  background-color: #fff !important;
 }
