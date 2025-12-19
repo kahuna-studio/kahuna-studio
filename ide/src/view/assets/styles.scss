@@ -4,11 +4,15 @@
 @use './styles/code';
 
 .topBar .p-menubar-item.active .p-menubar-item-content,
-.topBar .p-menubar-item.active.p-focus .p-menubar-item-content,
+.topBar .p-menubar-item.active.p-focus .p-menubar-item-content {
+  background-color: rgba(255, 255, 255, .7) !important;
+  color: #000 !important;
+}
+
 .topBar .p-menubar-item.inactive .p-menubar-item-content:hover {
-  background-color: #338 !important;
+  background-color: rgba(255, 255, 255, .4) !important;
 }
 
 .topBar .p-menubar-item.p-focus .p-menubar-item-content {
-  background-color: rgb(0,0,0,0) !important;
+  background-color: rgba(255, 255, 255, .1) !important;
 }
