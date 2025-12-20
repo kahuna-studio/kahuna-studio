@@ -27,6 +27,39 @@ pub enum Type {
 }
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub struct PortType {
+    pub stream_type: StreamType,
+    pub value_type: Type,
+    pub range: Option<Range>,
+    pub rate: Option<Rate>,
+    pub default_value: Option<Literal>
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub struct Range {
+    pub min: String,
+    pub max: String
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub enum StreamType {
+    Continuous,
+    Control,
+    Event
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub enum Rate {
+    AudioRate,
+    ControlRate
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+pub enum Literal {
+    Number(String)
+}
+
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct OutputPort {
     pub name: String,
     pub ty: Type
@@ -50,6 +83,7 @@ pub enum BlockOrExpression {
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct Assignment {
+    pub is_local: bool,
     pub name: String,
     pub ty: Option<String>,
     pub value: Expression,
@@ -58,7 +92,7 @@ pub struct Assignment {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub enum Expression {
     Identifier(String),
-    Number(String),
+    Literal(Literal),
     Binary {
         op: String,
         lhs: Box<Expression>,

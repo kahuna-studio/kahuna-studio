@@ -1,6 +1,6 @@
 extern crate lazy_static;
 
-use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File, Type};
+use crate::ast::basics::{Assignment, BlockOrExpression, Expression, File, Literal, PortType, Range, Rate, StreamType, Type};
 use crate::ast::functions::{
     Argument, ConstructorCall, FunctionCall, FunctionDeclaration, Parameter,
 };
@@ -56,8 +56,11 @@ fn parse_module_declaration(pair: Pair<Rule>) -> ModuleDeclaration {
                     output_ports.push(parse_output_port(output_port));
                 }
             }
-            Rule::assignment => {
-                assignments.push(parse_assignment(child));
+            Rule::local_assignment => {
+                assignments.push(parse_assignment(child, true));
+            }
+            Rule::output_port_assignment => {
+                assignments.push(parse_assignment(child, false));
             }
             other => {
                 println!("Unexpected rule in module_declaration: {:?}", other);
@@ -77,13 +80,79 @@ fn parse_output_port(pair: Pair<Rule>) -> OutputPort {
 
     let name = inner.next().unwrap().as_str().to_string();
     let ty_pair = inner.next().unwrap();
-    let ty = parse_type(ty_pair);
+    let port_type = parse_port_type(ty_pair);
 
-    match ty {
-        Type::Named(_) | Type::Parameterized { .. } => OutputPort { name, ty },
-        _ => panic!("Output ports must have class or parametrized class types"),
+    OutputPort { name, port_type }
+}
+
+fn parse_port_type(pair: Pair<Rule>) -> PortType {
+    let mut inner = pair.into_inner();
+
+    // Stream type or alias
+    let first = inner.next().unwrap();
+    let stream_type;
+    let value_type;
+    let mut range: Option<Range> = None;
+    let mut rate: Option<Rate> = None;
+    let mut default_value: Option<Literal> = None;
+
+    match first.as_rule() {
+        Rule::audio_stream_alias => {
+            // alias: ~float(-1.0..1.0) audio_rate
+            stream_type = StreamType::Continuous;
+            value_type = Type::Primitive("float".to_string());
+            range = Some(Range { min: "-1.0".to_string(), max: "1.0".to_string() });
+            rate = Some(Rate::AudioRate);
+            default_value = None;
+        }
+        Rule::control_stream_alias => {
+            // alias: @float(0.0..1.0) control_rate = 0.0
+            stream_type = StreamType::Control;
+            value_type = Type::Primitive("float".to_string());
+            range = Some(Range { min: "0.0".to_string(), max: "1.0".to_string() });
+            rate = Some(Rate::ControlRate);
+            default_value = Some(Literal::Number("0.0".to_string()));
+        }
+        Rule::midi_stream_alias => {
+            // alias: $Midi_Message
+            stream_type = StreamType::Event;
+            value_type = Type::Named("Midi_Message".to_string());
+        }
+        Rule::stream_type => {
+            let s = first.as_str();
+            if s.starts_with("~") {
+                stream_type = StreamType::Continuous;
+            } else if s.starts_with("@") {
+                stream_type = StreamType::Control;
+            } else {
+                stream_type = StreamType::Event;
+            }
+
+            let inner_ty = first.into_inner().next().unwrap();
+            value_type = parse_type(inner_ty);
+        }
+        _ => unreachable!(),
+    }
+
+    // Remaining parts (rate, default_value)
+    for p in inner {
+        match p.as_rule() {
+            Rule::audio_rate => rate = Some(Rate::AudioRate),
+            Rule::control_rate => rate = Some(Rate::ControlRate),
+            Rule::literal => default_value = Some(Literal::Number(p.as_str().to_string())),
+            _ => {}
+        }
+    }
+    
+    PortType {
+        stream_type,
+        value_type,
+        range,
+        rate,
+        default_value
     }
 }
+
 
 fn parse_type(pair: Pair<Rule>) -> Type {
     match pair.as_rule() {
@@ -166,17 +235,23 @@ fn parse_function_declaration(pair: Pair<Rule>) -> FunctionDeclaration {
 
     // parameters
     let mut params = Vec::new();
-    let params_or_paren = sig_inner.next().unwrap();
-    if params_or_paren.as_rule() == Rule::parameter_list {
-        for param_pair in params_or_paren.into_inner() {
-            let mut param_inner = param_pair.into_inner();
-            let pname = param_inner.next().unwrap().as_str().to_string();
-            let pty = param_inner.next().unwrap().as_str().to_string();
-            params.push(Parameter {
-                name: pname,
-                ty: pty,
-            });
-        }
+    let function_declaration_parameters = sig_inner.next().unwrap();
+    let params_or_paren = function_declaration_parameters.into_inner().next();
+    match params_or_paren {
+        Some(params_or_paren) => {
+            if params_or_paren.as_rule() == Rule::parameter_list {
+                for param_pair in params_or_paren.into_inner() {
+                    let mut param_inner = param_pair.into_inner();
+                    let pname = param_inner.next().unwrap().as_str().to_string();
+                    let pty = param_inner.next().unwrap().as_str().to_string();
+                    params.push(Parameter {
+                        name: pname,
+                        ty: pty,
+                    });
+                }
+            }
+        },
+        None => {}
     }
 
     // return type
@@ -228,7 +303,7 @@ fn parse_argument(argument_pair: Pair<Rule>) -> Argument {
 
     let mut name: Option<String> = None;
     let next_pair = argument_inner.next().unwrap();
-    let expr_pair = if next_pair.as_rule() == Rule::cc_identifier {
+    let expr_pair = if next_pair.as_rule() == Rule::sc_identifier {
         name = Some(next_pair.as_str().to_string());
         argument_inner.next().unwrap() // the expression
     } else {
@@ -266,7 +341,7 @@ fn parse_block(block_pair: Pair<Rule>) -> (Vec<Assignment>, Expression) {
 
     for stmt_pair in block_pair.into_inner() {
         match stmt_pair.as_rule() {
-            Rule::assignment => assignments.push(parse_assignment(stmt_pair)),
+            Rule::local_assignment => assignments.push(parse_assignment(stmt_pair, true)),
             Rule::expression => final_expr = Some(parse_expression(stmt_pair)),
             _ => panic!("Unexpected rule in block: {:?}", stmt_pair.as_rule()),
         }
@@ -349,7 +424,7 @@ pub fn parse_if_else(pair: Pair<Rule>) -> Expression {
     }
 }
 
-fn parse_assignment(pair: Pair<Rule>) -> Assignment {
+fn parse_assignment(pair: Pair<Rule>, is_local: bool) -> Assignment {
     let mut inner = pair.into_inner();
 
     // variable name
@@ -367,7 +442,7 @@ fn parse_assignment(pair: Pair<Rule>) -> Assignment {
 
     let value = parse_expression(expr_pair);
 
-    Assignment { name, ty, value }
+    Assignment { name, ty, value, is_local }
 }
 
 fn expect_string(inner: &mut Pairs<Rule>) -> String {

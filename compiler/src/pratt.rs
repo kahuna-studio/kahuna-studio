@@ -2,7 +2,7 @@ use pest::iterators::Pair;
 use pest::pratt_parser::{Assoc, Op, PrattParser};
 
 use crate::parser::{parse_constructor_call, parse_function_call, parse_if_else, parse_pipelined_expression, Rule};
-use crate::ast::basics::Expression;
+use crate::ast::basics::{Expression, Literal};
 
 lazy_static::lazy_static! {
     pub static ref PRATT: PrattParser<Rule> = PrattParser::new()
@@ -31,14 +31,15 @@ lazy_static::lazy_static! {
 pub fn parse_expr(pair: Pair<Rule>) -> Expression {
     PRATT
         .map_primary(|primary| match primary.as_rule() {
-            Rule::cc_identifier => Expression::Identifier(primary.as_str().to_string()),
-            Rule::number => Expression::Number(primary.as_str().parse().unwrap()),
+            Rule::sc_identifier => Expression::Identifier(primary.as_str().to_string()),
+            Rule::literal => Expression::Literal(Literal::Number(primary.as_str().parse().unwrap())),
+            Rule::number => Expression::Literal(Literal::Number(primary.as_str().parse().unwrap())),
 
             Rule::atom => {
                 let inner = primary.into_inner().next().unwrap();
                 match inner.as_rule() {
-                    Rule::cc_identifier => Expression::Identifier(inner.as_str().to_string()),
-                    Rule::number => Expression::Number(inner.as_str().parse().unwrap()),
+                    Rule::sc_identifier => Expression::Identifier(inner.as_str().to_string()),
+                    Rule::literal => Expression::Literal(Literal::Number(inner.as_str().parse().unwrap())),
                     Rule::constructor_call => parse_constructor_call(inner),
                     Rule::function_call => parse_function_call(inner),
                     _ => unreachable!("Unexpected inside term: {:?}", inner),

@@ -33,7 +33,7 @@ pub trait AstVisitor {
 
     fn visit_expression(&mut self, expr: &Expression) {
         match expr {
-            Expression::Identifier(_) | Expression::Number(_) => {}
+            Expression::Identifier(_) | Expression::Literal(_) => {}
             Expression::Binary { lhs, rhs, .. } => {
                 self.visit_expression(lhs);
                 self.visit_expression(rhs);

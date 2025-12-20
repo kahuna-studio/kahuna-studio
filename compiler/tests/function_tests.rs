@@ -1,4 +1,4 @@
-use kahuna_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File};
+use kahuna_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File, Literal};
 use kahuna_compiler::ast::functions::{Argument, FunctionCall, FunctionDeclaration, Parameter};
 use kahuna_compiler::parse_file;
 
@@ -7,7 +7,7 @@ mod common;
 #[test]
 fn parses_simple_binary_function() {
     // Arrange
-    let source = "add = (a: int, b: int): int -> a + b";
+    let source = "let add = (a: int, b: int): int -> a + b";
 
     let expected = File {
         module_declaration: None,
@@ -44,12 +44,12 @@ fn parses_recursive_fibonacci_with_if_else() {
 
     // Arrange
     let source = r#"
-fib = (n: int, b: bool): int ->
+let fib = (n: int, b: bool): int ->
   if n < 2 then
     n
   else
-    a = fib(n - 1)
-    b = fib(n - 2)
+    let a = fib(n - 1)
+    let b = fib(n - 2)
     a + b
 "#;
 
@@ -69,7 +69,7 @@ fib = (n: int, b: bool): int ->
                         condition: Box::new(Expression::Binary {
                             op: "<".to_string(),
                             lhs: Box::new(Expression::Identifier("n".to_string())),
-                            rhs: Box::new(Expression::Number("2".to_string())),
+                            rhs: Box::new(Expression::Literal(Literal::Number("2".to_string()))),
                         }),
                         then: Box::new(BlockOrExpression::Block {
                             assignments: vec![],
@@ -78,6 +78,7 @@ fib = (n: int, b: bool): int ->
                         else_: Box::new(BlockOrExpression::Block {
                             assignments: vec![
                                 Assignment {
+                                    is_local: true,
                                     name: "a".to_string(),
                                     ty: None,
                                     value: Expression::FunctionCall(FunctionCall {
@@ -87,12 +88,13 @@ fib = (n: int, b: bool): int ->
                                             value: Expression::Binary {
                                                 op: "-".to_string(),
                                                 lhs: Box::new(Expression::Identifier("n".to_string())),
-                                                rhs: Box::new(Expression::Number("1".to_string())),
+                                                rhs: Box::new(Expression::Literal(Literal::Number("1".to_string()))),
                                             },
                                         }],
                                     }),
                                 },
                                 Assignment {
+                                    is_local: true,
                                     name: "b".to_string(),
                                     ty: None,
                                     value: Expression::FunctionCall(FunctionCall {
@@ -102,7 +104,7 @@ fib = (n: int, b: bool): int ->
                                             value: Expression::Binary {
                                                 op: "-".to_string(),
                                                 lhs: Box::new(Expression::Identifier("n".to_string())),
-                                                rhs: Box::new(Expression::Number("2".to_string())),
+                                                rhs: Box::new(Expression::Literal(Literal::Number("2".to_string()))),
                                             },
                                         }],
                                     }),

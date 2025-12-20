@@ -4,8 +4,8 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
 
 - **Name:** The variable identifier for the port.
 - **Stream Type:** Continuous (`~`), Control (`@`), or Event (`$`).
-- **Value Type:** The type of values carried by the stream (e.g., `float`, `Midi<NoteOn|NoteOff>[]`).
-- **Rate:** The processing rate of the stream (`audioRate` or `controlRate`).
+- **Value Type:** The type of values carried by the stream (e.g., `float`, `Midi<Note_On|Note_Off>[]`).
+- **Rate:** The processing rate of the stream (`audio_rate` or `control_rate`).
 - **Range** (for numeric types): Minimum and maximum values.
 - **Interpolation** (for control streams; optional): Method for smooth transitions.
 - **Default Value:** (for control streams) Used if no external connection is provided.
@@ -45,7 +45,7 @@ There are built-in port type aliases
 
 Common port types can be defined as **aliases** for reuse:
 
-    type my_frequency_range_stream = @frequency(10Hz..100Hz) audio_rate
+    type @My_Frequency_Range_Stream = @frequency(10Hz..100Hz) audio_rate
 
 You can override parameters of aliases if needed:
 
