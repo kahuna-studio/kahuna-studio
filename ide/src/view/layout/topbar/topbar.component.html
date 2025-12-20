@@ -14,7 +14,7 @@
                (mouseenter)="hoveredTab = item.id"
                (mouseleave)="hoveredTab = null">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
-                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="removeTab(item.id)">
+                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="onCloseClicked(item.id); $event.stopPropagation()">
                         @if (item.id == hoveredTab) {
                             <span class="pi pi-times-circle"></span>
                         } @else if (item.type == 'module') {

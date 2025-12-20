@@ -1,17 +1,14 @@
-import {Component} from '@angular/core';
-import {CommonModule} from '@angular/common';
-import {RouterModule} from '@angular/router';
-import {MenuItem, TreeNode} from 'primeng/api';
+import {Component} from '@angular/core'
+import {CommonModule} from '@angular/common'
+import {RouterModule} from '@angular/router'
+import {TreeNode} from 'primeng/api'
 import {ProjectWorkspace} from '../../../../application/project-workspace'
-import {combineLatest, Observable} from 'rxjs'
+import {Observable, take} from 'rxjs'
 import {map} from 'rxjs/operators'
-import {DirectoryItem} from '../../../../domain/file/directory-item'
-import {Directory} from '../../../../domain/file/directory'
-import {PatchFile} from '../../../../domain/file/patch-file'
-import {ModuleFile} from '../../../../domain/file/module-file'
 import {Tree} from 'primeng/tree'
 import {LayoutService} from '../../layout.service'
 import {ProjectCodeBaseRepository} from '../../../../domain/project/project-code-base-repository'
+import {TreeStore} from './tree-store'
 
 @Component({
   selector: 'kh-file-tree',
@@ -22,85 +19,41 @@ import {ProjectCodeBaseRepository} from '../../../../domain/project/project-code
 })
 export class FileTree {
 
-  public readonly tree$: Observable<MenuItem[]>
   public readonly currentNode$: Observable<TreeNode | null>
 
   public constructor(
     private readonly projectWorkspace: ProjectWorkspace,
     private readonly layoutService: LayoutService,
+    protected readonly treeStore: TreeStore,
     projectCodeBaseRepository: ProjectCodeBaseRepository) {
 
-    this.tree$ = projectCodeBaseRepository.currentCodeBase$.pipe(
-      map(codeBase => codeBase?.content ?? []),
-      map(directoryItems => this.createTree(directoryItems)))
+    projectCodeBaseRepository.currentCodeBase$
+      .pipe(
+        take(1),
+        map(codeBase => codeBase?.content ?? []))
+      .subscribe(directoryItems => {
+        this.treeStore.initialize(directoryItems)
+      })
 
-    this.currentNode$ = combineLatest([this.tree$, projectWorkspace.currentFile$]).pipe(
-      map(([model, currentFile]) => currentFile !== null
-        ? this.findNodeByPath(model, currentFile.path)
+    this.currentNode$ = projectWorkspace.currentFile$.pipe(
+      map(currentFile => currentFile !== null
+        ? this.treeStore.findNodeByPath(currentFile.path)
         : null))
   }
 
-  private createTree(directoryItems: DirectoryItem[], key = '0'): TreeNode[] {
+  public onNodeClick(e: {node: TreeNode}) {
 
-    return directoryItems
-      .filter(directoryItem => !directoryItem.name.startsWith('.'))
-      .map((directoryItem, i) => {
-
-      const thisKey = key + '-' + i.toString()
-
-      if (directoryItem instanceof Directory) {
-        return {
-          key: thisKey,
-          label: directoryItem.label,
-          icon: 'pi pi-fw pi-folder',
-          children: this.createTree(directoryItem.subDirectories!, thisKey),
-          expanded: true
-        } as TreeNode
-      } else if (directoryItem instanceof PatchFile) {
-        return {
-          key: thisKey,
-          label: directoryItem.label,
-          icon: 'pi pi-fw pi-th-large',
-          data: {
-            path: directoryItem.path
-          }
-        } as TreeNode
-      } else if (directoryItem instanceof ModuleFile) {
-        return {
-          key: thisKey,
-          label: directoryItem.label,
-          icon: 'pi pi-fw pi-stop',
-          data: {
-            path: directoryItem.path
-          }
-        } as TreeNode
-      } else {
-        return {
-          label: directoryItem.label,
-          icon: 'pi pi-fw pi-file',
-          state: {
-            path: directoryItem.path
-          }
-        } as TreeNode
-      }
-    })
-  }
-
-  public onNodeClick(e: any) {
-    this.layoutService.closeOverlay();
-    this.projectWorkspace.openFile(e.node.data.path);
-  }
-
-  private findNodeByPath(nodes: TreeNode[], path: string): TreeNode | null {
-    for (const node of nodes) {
-      if (node.data?.path === path) {
-        return node
-      }
-      if (node.children?.length) {
-        const found = this.findNodeByPath(node.children, path)
-        if (found) return found
-      }
+    // Handle click on directories
+    if (e.node.children !== undefined) {
+      this.treeStore.toggleExpanded(e.node.data.path)
+      return
     }
-    return null
+
+    // Won't open unknown files
+    if (!e.node.data.canOpen)
+      return
+
+    this.layoutService.closeOverlay()
+    this.projectWorkspace.openFile(e.node.data.path)
   }
 }

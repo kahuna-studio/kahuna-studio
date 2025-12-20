@@ -5,6 +5,10 @@
   }
 
   @case (FileType.module) {
-    <kh-module-editor [file]="file"></kh-module-editor>
+    <kh-text-editor [file]="file"></kh-text-editor>
+  }
+
+  @case (FileType.projectManifest) {
+    <kh-text-editor [file]="file"></kh-text-editor>
   }
 }

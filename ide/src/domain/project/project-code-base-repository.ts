@@ -1,6 +1,6 @@
 import {Injectable} from '@angular/core'
 import {ProjectCodeBase} from './project-code-base'
-import {ConfigurationFile} from '../file/configuration-file'
+import {ProjectManifestFile} from '../file/project-manifest-file'
 import {Directory} from '../file/directory'
 import {PatchFile} from '../file/patch-file'
 import {ModuleFile} from '../file/module-file'
@@ -92,8 +92,8 @@ export class ProjectCodeBaseRepository {
         return new ModuleFile(path)
       } else if (item.name.endsWith('.patch.kh')) {
         return new PatchFile(path)
-      } else if (item.name.endsWith('.toml')) {
-        return new ConfigurationFile(path)
+      } else if (item.name === 'project.toml' && pathPrefix === '') {
+        return new ProjectManifestFile(path)
       } else {
         return new ExternalFile(path)
       }

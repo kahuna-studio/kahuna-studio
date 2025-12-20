@@ -1,1 +1,7 @@
-<p-tree [value]="tree$ | async" selectionMode="single" [selection]="currentNode$ | async" (onNodeSelect)="onNodeClick($event)" class="w-full md:w-[30rem]" />
+<p-tree
+  [value]="treeStore.tree()"
+  selectionMode="single"
+  [selection]="currentNode$ | async"
+  (onNodeSelect)="onNodeClick($event)"
+  (onNodeUnselect)="onNodeClick($event)"
+  class="w-full md:w-[30rem]"/>

@@ -48,7 +48,7 @@ export class TopbarComponent extends BaseComponent {
     this.projectWorkspace.openFile(item.id!)
   }
 
-  public removeTab(id: string) {
+  public onCloseClicked(id: string) {
     this.projectWorkspace.closeFile(id)
   }
 }

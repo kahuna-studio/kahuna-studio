@@ -21,7 +21,7 @@ import {File} from '../../../domain/file/file'
 import * as monaco from 'monaco-editor'
 
 @Component({
-  selector: 'kh-module-editor',
+  selector: 'kh-text-editor',
   standalone: true,
   imports: [
     CommonModule,
@@ -41,10 +41,10 @@ import * as monaco from 'monaco-editor'
     StepperModule,
     TabsModule
   ],
-  templateUrl: './module-editor.component.html',
-  styleUrls: ['./module-editor.component.scss']
+  templateUrl: './text-editor.component.html',
+  styleUrls: ['./text-editor.component.scss']
 })
-export class ModuleEditor extends BaseComponent implements AfterViewInit {
+export class TextEditorComponent extends BaseComponent implements AfterViewInit {
 
   @Input()
   public file!: File
