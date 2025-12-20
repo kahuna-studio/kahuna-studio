@@ -25,6 +25,7 @@ module White_Noise:
             outputs: vec![
                 OutputPort {
                     name: "~output".to_string(),
+                    stream_type: StreamType::Continuous,
                     port_type: PortType {
                         stream_type: StreamType::Continuous,
                         value_type: Type::Primitive("float".to_string()),

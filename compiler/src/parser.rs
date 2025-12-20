@@ -79,18 +79,25 @@ fn parse_output_port(pair: Pair<Rule>) -> OutputPort {
     let mut inner = pair.into_inner();
 
     let name = inner.next().unwrap().as_str().to_string();
-    let ty_pair = inner.next().unwrap();
-    let port_type = parse_port_type(ty_pair);
 
-    OutputPort { name, port_type }
+    let stream_type = if name.starts_with("~") {
+        StreamType::Continuous
+    } else if name.starts_with("@") {
+        StreamType::Control
+    } else {
+        StreamType::Event
+    };
+    let ty_pair = inner.next().unwrap();
+    let port_type = parse_port_type(ty_pair, stream_type.clone());
+
+    OutputPort { name, stream_type, port_type }
 }
 
-fn parse_port_type(pair: Pair<Rule>) -> PortType {
+fn parse_port_type(pair: Pair<Rule>, stream_type: StreamType) -> PortType {
     let mut inner = pair.into_inner();
 
     // Stream type or alias
     let first = inner.next().unwrap();
-    let stream_type;
     let value_type;
     let mut range: Option<Range> = None;
     let mut rate: Option<Rate> = None;
@@ -98,36 +105,27 @@ fn parse_port_type(pair: Pair<Rule>) -> PortType {
 
     match first.as_rule() {
         Rule::audio_stream_alias => {
-            // alias: ~float(-1.0..1.0) audio_rate
-            stream_type = StreamType::Continuous;
+            // alias: float(-1.0..1.0) audio_rate
             value_type = Type::Primitive("float".to_string());
             range = Some(Range { min: "-1.0".to_string(), max: "1.0".to_string() });
             rate = Some(Rate::AudioRate);
             default_value = None;
         }
         Rule::control_stream_alias => {
-            // alias: @float(0.0..1.0) control_rate = 0.0
-            stream_type = StreamType::Control;
+            // alias: float(0.0..1.0) control_rate = 0.0
             value_type = Type::Primitive("float".to_string());
             range = Some(Range { min: "0.0".to_string(), max: "1.0".to_string() });
             rate = Some(Rate::ControlRate);
             default_value = Some(Literal::Number("0.0".to_string()));
         }
         Rule::midi_stream_alias => {
-            // alias: $Midi_Message
-            stream_type = StreamType::Event;
-            value_type = Type::Named("Midi_Message".to_string());
+            // alias: Midi_Message[]
+            value_type = Type::Array {
+                element: Box::from(Type::Named("Midi_Message".to_string())),
+                size: None
+            };
         }
         Rule::stream_type => {
-            let s = first.as_str();
-            if s.starts_with("~") {
-                stream_type = StreamType::Continuous;
-            } else if s.starts_with("@") {
-                stream_type = StreamType::Control;
-            } else {
-                stream_type = StreamType::Event;
-            }
-
             let inner_ty = first.into_inner().next().unwrap();
             value_type = parse_type(inner_ty);
         }

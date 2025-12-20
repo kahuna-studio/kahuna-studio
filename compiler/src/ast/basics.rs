@@ -41,7 +41,7 @@ pub struct Range {
     pub max: String
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Copy, Clone)]
 pub enum StreamType {
     Continuous,
     Control,

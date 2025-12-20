@@ -26,13 +26,13 @@ Kahuna is an audio programming language and development environment in its very 
     module Sine_Osc:
 
       inputs:
-        @frequency:    @frequency(20Hz..20_000Hz) = 440Hz  # Vars and types prefixed by @ are control streams 
-        @detune:       @frequency(-20Hz..20Hz) = 0Hz
-        @phase_offset: control = 0.0                       # 'control' is a type alias for @float(0.0..1.0, control_rate)
+        @frequency:    frequency(20Hz..20_000Hz) = 440Hz   # Vars prefixed by @ are control streams 
+        @detune:       frequency(-20Hz..20Hz) = 0Hz
+        @phase_offset: control = 0.0                       # 'control' is a type alias for float(0.0..1.0, control_rate)
         @amplitude:    control = 1.0
 
       outputs:
-        ~output: audio                                     # ~ is for continuous streams; 'audio' is an alias for ~float(-1.0..1.0, audio_rate) 
+        ~output: audio                                     # ~ is for continuous streams; 'audio' is an alias for float(-1.0..1.0, audio_rate) 
 
       ~output = Audio_Rate_Phase(frequency + detune)       # Current control stream values can be accessed directly by leaving out the @
         |> phase -> phase + phase_offset                   # |> means 'map'.
@@ -44,11 +44,11 @@ Kahuna is an audio programming language and development environment in its very 
     module Adsr_Envelope:
 
       inputs:
-        @attack:  @time = 10ms
-        @decay:   @time = 100ms
+        @attack:  time = 10ms
+        @decay:   time = 100ms
         @sustain: control = 1.0
-        @release: @time = 200ms
-        @gate:    @boolean = false
+        @release: time = 200ms
+        @gate:    boolean = false
 
       outputs:
         @envelope: control(audio_rate)                  # Rate can be overwritten

@@ -90,7 +90,7 @@ psc_identifier_consecutive_segment = { (ASCII_ALPHA_UPPER | ASCII_DIGIT) ~ (ASCI
 psc_identifier = @{ psc_identifier_first_segment ~ ("_" ~ psc_identifier_consecutive_segment)* }
 
 stream_identifier = @{ ("~" | "@" | "$") ~ sc_identifier }
-stream_type = @{ ("~" | "@" | "$") ~ ty}
+stream_type = @{ ty }
 value_identifier = { sc_identifier | stream_identifier }
 
 // Built-in variables that kahuna provides

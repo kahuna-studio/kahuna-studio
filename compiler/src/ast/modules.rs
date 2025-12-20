@@ -1,4 +1,4 @@
-use crate::ast::basics::{Assignment, PortType};
+use crate::ast::basics::{Assignment, PortType, StreamType};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
@@ -11,6 +11,7 @@ pub struct ModuleDeclaration {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct OutputPort {
     pub name: String,
+    pub stream_type: StreamType,
     pub port_type: PortType
 }
 
