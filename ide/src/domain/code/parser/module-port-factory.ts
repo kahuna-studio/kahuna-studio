@@ -1,15 +1,17 @@
-import {ConnectionTokenizer} from './connections/ConnectionTokenizer'
-import {ConnectionParser} from './connections/ConnectionParser'
-import {PatchCodeParser} from './PatchCodeParser'
 import {OutputPort} from '../output-port'
-import { PortType } from '../port-type'
-import { InputPort } from '../input-port'
-import { StreamType } from '../stream-type'
-import { ValueType } from '../value-type'
+import {PortType} from '../port-type'
+import {InputPort} from '../input-port'
+import {StreamType} from '../stream-type'
+import {ValueType} from '../value-type'
+import {Injectable} from '@angular/core'
 
-export class PatchCodeParserFactory {
 
-  private readonly modulePortFactory: (moduleType: string) => { inputs: InputPort[], outputs: OutputPort[] } = (moduleType: string) => {
+@Injectable({
+  providedIn: 'root'
+})
+export class ModulePortFactory {
+
+  public getPorts(moduleType: string): { inputs: InputPort[], outputs: OutputPort[] } {
 
     switch (moduleType) {
 
@@ -75,13 +77,5 @@ export class PatchCodeParserFactory {
       default:
         throw new Error('Module ' + moduleType + ' type not defined')
     }
-  }
-
-  public create(): PatchCodeParser {
-
-    return new PatchCodeParser(
-      new ConnectionTokenizer(),
-      new ConnectionParser(),
-      this.modulePortFactory)
   }
 }

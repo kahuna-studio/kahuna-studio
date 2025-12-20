@@ -1,8 +1,8 @@
-import {Patch} from '../../domain/code/patch'
-import {ModuleInstance} from '../../domain/code/module-instance'
+import {Patch} from '../domain/code/patch'
+import {ModuleInstance} from '../domain/code/module-instance'
 
 
-export class VisualPatchRenderer {
+export class VisualPatchEditor {
 
   private readonly host: HTMLElement
   private isInitialized = false
@@ -10,13 +10,8 @@ export class VisualPatchRenderer {
   private svg!: SVGSVGElement
   private pathsGroup!: SVGGElement
 
-  private moduleInstances: { id: string, el: HTMLElement }[] = []
-  private connections: {
-    from: { moduleInstanceId: string, portId: string },
-    to:   { moduleInstanceId: string, portId: string },
-    pathEl: SVGPathElement
-  }[] = []
-
+  private moduleInstances: ModuleInstanceElement[] = []
+  private connections: ConnectionElement[] = []
 
   public constructor(host: HTMLElement) {
     this.host = host;
@@ -24,10 +19,10 @@ export class VisualPatchRenderer {
     this.isInitialized = true
   }
 
-  public render(patch: Patch) {
+  public loadPatch(patch: Patch) {
 
     if (!this.isInitialized)
-      throw new Error('Renderer has been destroyed')
+      throw new Error('Editor has been destroyed')
 
     this.resetDom()
     this.drawNodesAndConnections(patch)
@@ -280,4 +275,21 @@ export class VisualPatchRenderer {
     this.createConnection(from.moduleInstanceId, from.portId, to.moduleInstanceId, to.portId)
     this.renderConnections()
   }
+}
+
+
+interface ModuleInstanceElement {
+  id: string,
+  el: HTMLElement
+}
+
+interface ConnectionElement {
+  from: ModuleInstancePort,
+  to: ModuleInstancePort,
+  pathEl: SVGPathElement
+}
+
+interface ModuleInstancePort {
+  moduleInstanceId: string,
+  portId: string
 }

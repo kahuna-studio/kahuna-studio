@@ -1,17 +1,20 @@
-import {ConnectionTokenizer} from './connections/ConnectionTokenizer'
-import {ConnectionParser} from './connections/ConnectionParser'
-import {InputPort} from '../input-port'
-import {OutputPort} from '../output-port'
+import {ConnectionTokenizer} from './connections/connection-tokenizer'
+import {ConnectionParser} from './connections/connection-parser'
 import {Patch} from '../patch'
 import {ModuleInstance} from '../module-instance'
 import {Module} from '../module'
+import {ModulePortFactory} from './module-port-factory'
+import {Injectable} from '@angular/core'
 
+@Injectable({
+  providedIn: 'root'
+})
 export class PatchCodeParser {
 
   constructor(
     private readonly connectionTokenizer: ConnectionTokenizer,
     private readonly connectionParser: ConnectionParser,
-    private readonly modulePortFactory: (moduleType: string) => { inputs: InputPort[], outputs: OutputPort[] }) {
+    private readonly modulePortFactory: ModulePortFactory) {
   }
 
   public parse(code: string): Patch {
@@ -58,7 +61,7 @@ export class PatchCodeParser {
           throw new Error('Invalid module line "' + line + '"')
         }
         const [id, type] = line.split(':').map(x => x.trim())
-        const ports = this.modulePortFactory(type)
+        const ports = this.modulePortFactory.getPorts(type)
         const module = new Module(type, ports.inputs, ports.outputs)
         return new ModuleInstance(id, module)
     })

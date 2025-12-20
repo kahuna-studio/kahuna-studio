@@ -1,9 +1,10 @@
 import {AfterViewInit, Component, ElementRef, Input, ViewChild} from '@angular/core'
-import {VisualPatchEditor} from '../../../visual-patch-editor/VisualPatchEditor'
-import {ProjectWorkspace} from '../../../application/project-workspace'
+import {VisualPatchEditor} from '../../../visual-patch-editor/visual-patch-editor'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
 import {BaseComponent} from '../../BaseComponent'
 import {File} from '../../../domain/file/File'
+import {PatchCodeParser} from '../../../domain/code/parser/patch-code-parser'
+import {map} from 'rxjs/operators'
 
 @Component({
   selector: 'kh-visual-patch-editor',
@@ -22,8 +23,8 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
   private editor!: VisualPatchEditor
 
   constructor(
-    private readonly projectWorkspace: ProjectWorkspace,
-    private readonly projectCodeBaseRepository: ProjectCodeBaseRepository) {
+    private readonly projectCodeBaseRepository: ProjectCodeBaseRepository,
+    private readonly parser: PatchCodeParser) {
     super()
   }
 
@@ -32,8 +33,9 @@ export class VisualPatchEditorComponent extends BaseComponent implements AfterVi
     this.editor = new VisualPatchEditor(this.editorHtmlElement.nativeElement)
 
     this.projectCodeBaseRepository.getPatchCode(this.file.path)
-      .subscribe(code => {
-        this.editor.loadPatch(code)
+      .pipe(map(code => this.parser.parse(code)))
+      .subscribe(patch => {
+        this.editor.loadPatch(patch)
       })
   }
 

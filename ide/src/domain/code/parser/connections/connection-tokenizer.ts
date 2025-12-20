@@ -1,3 +1,8 @@
+import {Injectable} from '@angular/core'
+
+@Injectable({
+  providedIn: 'root'
+})
 export class ConnectionTokenizer {
 
   private baseIndentation = 4

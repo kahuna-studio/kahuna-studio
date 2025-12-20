@@ -1,4 +1,4 @@
-import {ConnectionTokenizer, Line, Token} from './ConnectionTokenizer'
+import {ConnectionTokenizer, Line, Token} from './connection-tokenizer'
 
 describe('ConnectionTokenizer', () => {
 

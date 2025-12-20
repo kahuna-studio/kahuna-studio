@@ -1,7 +1,11 @@
 
-import {Line, Token} from './ConnectionTokenizer'
+import {Line, Token} from './connection-tokenizer'
 import {Connection} from '../../connection'
+import {Injectable} from '@angular/core'
 
+@Injectable({
+  providedIn: 'root'
+})
 export class ConnectionParser {
 
   public parse(tokenLines: Line[]): Connection[] {
