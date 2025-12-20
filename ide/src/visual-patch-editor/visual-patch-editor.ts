@@ -221,7 +221,12 @@ export class VisualPatchEditor {
       const move = (e: PointerEvent) => {
         const start = this.findPort(nodeId, portId)!
         const end = { x: e.clientX - this.stage.getBoundingClientRect().left, y: e.clientY - this.stage.getBoundingClientRect().top }
-        this.drawBezier(pathEl, start, end)
+
+        if (end.x >= start.x) {
+          this.drawBezier(pathEl, start, end)
+        } else {
+          this.drawBezier(pathEl, end, start)
+        }
       }
 
       const up = (e: PointerEvent) => {
