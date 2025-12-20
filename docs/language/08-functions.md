@@ -41,7 +41,7 @@ Is a function called with mandatory parameters missing, then a function is retur
     let add = (a: int, b: int) -> a + b
 
     let add32 = add(32)
-    let result = add32(10)   # -> 42 
+    let result = add_32(10)   # -> 42 
 
     let add32 = add(b = 32)
-    let result = add32(10)   # -> 42 
+    let result = add_32(10)   # -> 42 

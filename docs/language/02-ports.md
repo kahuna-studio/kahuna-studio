@@ -5,28 +5,28 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
 - **Name:** The variable identifier for the port.
 - **Stream Type:** Continuous (`~`), Control (`@`), or Event (`$`).
 - **Value Type:** The type of values carried by the stream (e.g., `float`, `Midi<Note_On|Note_Off>[]`).
-- **Rate:** The processing rate of the stream (`audio_rate` or `control_rate`).
 - **Range** (for numeric types): Minimum and maximum values.
+- **Rate:** The processing rate of the stream (`audio_rate` or `control_rate`).
 - **Interpolation** (for control streams; optional): Method for smooth transitions.
 - **Default Value:** (for control streams) Used if no external connection is provided.
 
 ### Port Declaration Syntax
 
-    <name>: <streamType> [<rate>] [<interpolation>] [= default]
+    <stream_type_symbol><name>: <value_type>[([<range>], [<rate>], [<interpolation>])] [= default]
 
-- **Examples**:
+- **Example**:
 
 
     module Filter:
 
       inputs:
-        @cutoff: @frequency(20Hz..20_000Hz) controlRate linear(maxStep=100.0) = 1000.0
-        @resonance: @float(0.0, 1.0) controlRate = 0.5
-        $NoteEvents: (MidiNoteOn|MidiNoteOff)[]
+        @cutoff:     frequency(20Hz..20_000Hz, control_rate, linear(max_step=100.0)) = 1000.0
+        @resonance:  float(0.0..1.0, control_rate) = 0.5
+        $NoteEvents: (Midi_Note_On|Midi_Note_Off)[]
 
       outputs:
-        ~out: audio
-        $NotesOut: (MidiNoteOn|MidiNoteOff)[]
+        ~out:        audio
+        $NotesOut:   (Midi_Note_On|Midi_Note_Off)[]
 
 ### Notes:
 
@@ -39,18 +39,18 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
 
 There are built-in port type aliases
 
-    type audio = ~float(1.0..1.0) audio_rate
-    type control = @float(0.0..1.0) control_rate    # Default value still required
-    type midi = $Midi_Message[]
+    port_type audio   = float(1.0..1.0, audio_rate)
+    port_type control = float(0.0..1.0, control_rate)
+    port_type midi    = Midi_Message[]
 
 Common port types can be defined as **aliases** for reuse:
 
-    type @My_Frequency_Range_Stream = @frequency(10Hz..100Hz) audio_rate
+    port_type My_Frequency_Range = frequency(10Hz..100Hz, audio_rate)
 
 You can override parameters of aliases if needed:
 
-    @volume: control = 0.8          # Uses default Control range and rate
-    ~sig: audio control_rate = 0.0  # Overrides rate to control_rate
+    @volume: control = 0.8       # Uses default Control range and rate
+    ~sig: audio(control_rate)    # Overrides rate to control_rate
 
 ---
 
@@ -61,9 +61,9 @@ You can override parameters of aliases if needed:
       outputs:
         ~out: audio
 
-      ~out = Audio()
+      ~out = ~()
         |> random(-1.0..1.0)
 
 - `~out` is a continuous audio stream.
-- `Audio()` is a constructor for a continuous stream of zeros at audio rate.
+- `~()` is a constructor for a continuous stream of zeros at audio rate.
 - The `|> random(-1.0..1.0)` operator maps a random value to each frame of the stream.

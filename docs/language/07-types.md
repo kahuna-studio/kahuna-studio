@@ -20,15 +20,15 @@ Types may optionally declare a **range**:
 - Ranges are optional in general but **mandatory** for numeric types of streams of module ports.
 
 ### Frequency
-- `frequency = 440.0Hz`
-- `frequency = 440.0`   # Float representation
-- `frequency = A4`      # Musical note representation
-- `frequency = 69`      # Integer representation (Midi value)
+- `let frequency = 440.0Hz`
+- `let frequency = 440.0`   # Float representation
+- `let frequency = A4`      # Musical note representation
+- `let frequency = 69`      # Integer representation (Midi value)
 
 ### Time
-- `time = 200ms`
-- `time = 200`          # Integer representation (in ms)
-- `time = 1beat`        # Musical timing representation
+- `let time = 200ms`
+- `let time = 200`          # Integer representation (in ms)
+- `let time = 1beat`        # Musical timing representation
 
 ### Unit
 - `unit` is a type with a single value `()`.
@@ -44,7 +44,7 @@ Represents a value that may or may not be present.
 
 Example:
 
-    find_note: (name: string): option<Note> ->
+    let find_note: (name: string): option<Note> ->
       if name == 'A4' then some(A4) else none
 
 ---
@@ -130,7 +130,7 @@ Generic parameters can include **constraints**:
 
 ## Streams
 
-Streams are time-varying values. Declared with a prefix symbol:
+Streams are time-varying values. Declared with a symbol prefixing the **variable name** (not the type):
 
 - **Event streams (`$`)**  
   Discrete events. Accessing them as a value yields `option<T>`.
@@ -143,9 +143,9 @@ Streams are time-varying values. Declared with a prefix symbol:
 
 Examples:
 
-    $midi_in:  $Midi_Message[]
-    @pan:      @float(-1.0..1.0) = 0.0
-    ~audio_in: ~float(-1.0..0.1)
+    $midi_in:  Midi_Message[]
+    @pan:      float(-1.0..1.0) = 0.0
+    ~audio_in: float(-1.0..0.1)
 
 Within modules, the current value of a stream can be accessed via the identifier without the symbol.
 
@@ -156,6 +156,7 @@ Within modules, the current value of a stream can be accessed via the identifier
 ### Numeric
 - Integers: `42`, `-127`, `2048`, `2_048` 
 - Floats: `3.14`, `-2.71`, `20_000.0`
+- Underscores can be omitted or used consistently to group the digits in groups of 3 around the decimal dot.
 
 ### Strings
 - Written with single quotes: `'hello world'`

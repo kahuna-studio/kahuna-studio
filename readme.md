@@ -23,69 +23,69 @@ Kahuna is an audio programming language and development environment in its very 
 
 ## Example code of modules
 
-    module SineOsc:
+    module Sine_Osc:
 
       inputs:
-        @frequency: @frequency(20Hz..20_000Hz) = 440Hz  # Vars and types prefixed by @ are control streams 
-        @detune: @frequency(-20Hz..20Hz) = 0Hz
-        @phaseOffset: control = 0.0                     # 'control' is a type alias for @float(0.0..1.0, controlRate)
-        @amplitude: control = 1.0
+        @frequency:    @frequency(20Hz..20_000Hz) = 440Hz  # Vars and types prefixed by @ are control streams 
+        @detune:       @frequency(-20Hz..20Hz) = 0Hz
+        @phase_offset: control = 0.0                       # 'control' is a type alias for @float(0.0..1.0, control_rate)
+        @amplitude:    control = 1.0
 
       outputs:
-        ~output: audio                                  # ~ is for continuous streams; 'audio' is an alias for ~float(-1.0..1.0, audioRate) 
+        ~output: audio                                     # ~ is for continuous streams; 'audio' is an alias for ~float(-1.0..1.0, audio_rate) 
 
-      ~output = AudioRatePhase(frequency + detune)      # Current control stream values can be accessed directly by leaving out the @
-        |> phase -> phase + phaseOffset                 # |> means 'map'.
+      ~output = Audio_Rate_Phase(frequency + detune)       # Current control stream values can be accessed directly by leaving out the @
+        |> phase -> phase + phase_offset                   # |> means 'map'.
         |> phase -> sin(phase * 2 * PI)
-        |> sineValue -> sineValue * amplitude
+        |> sine_value -> sine_value * amplitude
 
 ---
 
-    module AdsrEnvelope:
+    module Adsr_Envelope:
 
       inputs:
-        @attack: @time = 10ms
-        @decay: @time = 100ms
+        @attack:  @time = 10ms
+        @decay:   @time = 100ms
         @sustain: control = 1.0
         @release: @time = 200ms
-        @gate: @boolean = false
+        @gate:    @boolean = false
 
       outputs:
-        @envelope: control(audioRate)                   # Rate can be overwritten
+        @envelope: control(audio_rate)                  # Rate can be overwritten
 
                                                         # Module body consists only of assignment
 
-      $transitions = @gate                              # $ is for event streams
+      let $transitions = @gate                          # $ is for event streams
         |> buffer(1, false)                             # Buffer size: 1, start value: false; Short for x -> buffer(1, false, x); Stream value becomes a tuple.
         |$ last, current -> last != current             # |$ transforms a continuous or control stream into an event stream, emitting when the condition is met.
         |> _, current -> current                        # Tuple deconstruction with _ for unused values
-        |> transition -> transition ? Transitions.noteOn : Transitions.noteOff
+        |> transition -> transition ? Transitions.note_on : Transitions.note_off
 
-      @envelope = $transitions.toAudioRateControl()     # Transforms an event stream to a control stream at audio rate. Type is now optional<N>
+      @envelope = $transitions.to_audio_rate_control()  # Transforms an event stream to a control stream at audio rate. Type is now optional<Transition>
         |=                                              # Splits up the stream by matching its value or type
-          |? some(noteOn) -> projectAtAudioRate linear(0,0, 1.0, attack) + linear(1.0, sustain, decay)  # Projections calculate future values
-          |? some(noteOff) -> projectAtAudioRate linearTo(0.0, release)
+          |? some(note_on)  -> project_at_audio_rate linear(0,0, 1.0, attack) + linear(1.0, sustain, decay)  # Projections calculate future values
+          |? some(note_off) -> project_at_audio_rate linear_to(0.0, release)
           |? none -> 0.0
 
     enum Transition:
-      noteOn,
-      noteOff
+      note_on,
+      note_off
 
 ---
 
-    module MidiEcho
+    module Midi_Echo
 
       inputs:
-        $midiIn: midi(NoteOn | NoteOff)                 # Plugged in midi stream will be filtered by type
+        $midi_in: midi(Note_On | Note_Off)              # Plugged in midi stream will be filtered by type
 
       outputs:
-        $midiOut: midi(NoteOn | NoteOff)
+        $midi_out: midi(Note_On | Note_Off)
 
-      $midiOut = $midiIn
-        |- midiMessages -> midiMessages                 # Branching out into 4 branches, optionally with a time offset
-        |-3beat midiMessages -> midiMessages.map(midiMessage -> midiMessage{ noteNumber: * 2, velocity: * 0.7  })
-        |-6beat midiMessages -> midiMessages.map(midiMessage -> midiMessage{ noteNumber: * 4, velocity: * 0.5  })
-        |-9beat midiMessages -> midiMessages.map(midiMessage -> midiMessage{ noteNumber: * 8, velocity: * 0.3  })
+      $midi_out = $midi_in
+        |- midi_messages -> midi_messages               # Branching out into 4 branches, optionally with a time offset
+        |-3beat midi_messages -> midi_messages.map(midi_message -> midi_message{ note_number: * 2, velocity: * 0.7  })
+        |-6beat midi_messages -> midi_messages.map(midi_message -> midi_message{ note_number: * 4, velocity: * 0.5  })
+        |-9beat midi_messages -> midi_messages.map(midi_message -> midi_message{ note_number: * 8, velocity: * 0.3  })
         : concat                                        # Function to merge back the branches.  
 
 ---
@@ -95,39 +95,37 @@ Kahuna is an audio programming language and development environment in its very 
 Patches are defined with a visual editor. The editor creates a readable textual representation to be able to analyse 
 diffs and merge branches (see below).
 
-    patch MyPatch
-    
-      description: '....'
+    patch My_Patch
     
       modules:
-        sineOsc0: SineOsc                                     # Creat an instance of the module
-          frequencyShift -> "OSC 1 Shift"                     # Export a control of that instance with a different name
-        sineOsc1: SineOsc
-          frequencyShift = 5Hz -> "OSC 2 Shift"
-        sineOsc2: SineOsc
-          frequencyShift = 10Hz -> "OSC 3 Shift"
-        adsrEnv0: AdsrEnv
-          * -> ""                                             # Export all with their original name (no prefix)
-          sustain = 1.0                                       # Set default value; export and name as defined by the previous line
-        lfo0: Lfo
-        reverb0: Reverb
-          * -> "Reverb "                                      # Export all controls with name "Reverb " + their name defined in the module
-        multiply0: Multiply
+        sine_osc_0: Sine_Osc                                      # Creat an instance of the module
+          frequency_shift -> "OSC 1 Shift"                        # Export a control of that instance with a different name
+        sine_osc_1: Sine_Osc
+          frequency_shift = 5Hz -> "OSC 2 Shift"
+        sine_osc_2: Sine_Osc
+          frequencyS_shift = 10Hz -> "OSC 3 Shift"
+        adsr_env_0: Adsr_Env
+          * -> ""                                                 # Export all with their original name (no prefix)
+          sustain = 1.0                                           # Set default value; export and name as defined by the previous line
+        lfo_0: Lfo
+        reverb_0: Reverb
+          * -> "Reverb "                                          # Export all controls with name "Reverb " + their name defined in the module
+        multiply_0: Multiply
     
       patch:
-        {midiIn} : poly                                       # poly starts polyphony, implicitely copying the following graph for each voice
-          : freq[sineOsc0]out : in.0[multiply0]
-          : freq[sineOsc1]out : in.1[multiply0]
-          : freq[sineOsc2]out : in.2[multiply0]
-          : gate[adsrEnv0]out : in.3[multiply0]
-          : in[midiNoteOn0]velocity : in.4[multiply0]
+        {midi_in} : (poly)                                        # poly starts polyphony, implicitely copying the following graph for each voice
+          : freq[sine_osc_0]out : in.0[multiply_0]
+          : freq[sine_osc_1]out : in.1[multiply_0]
+          : freq[sine_osc_2]out : in.2[multiply_0]
+          : gate[adsr_env_0]out : in.3[multiply_0]
+          : in[midi_note_on_0]velocity : in.4[multiply_0]
           
-        [lfo0]out
-          : fm[sineOsc0]
-          : fm[sineOsc1]
-          : fm[sineOsc2]
+        [lfo_0]out
+          : fm[sine_osc_0]
+          : fm[sine_osc_1]
+          : fm[sine_osc_2]
       
-        [multiply0]out : mix : in[reverb0]out : {audioOut}    # mix merges back the polyphony voices into one voice
+        [multiply_0]out : (mix) : in[reverb_0]out : {audio_out}   # mix merges back the polyphony voices into one voice
     
 
 ---

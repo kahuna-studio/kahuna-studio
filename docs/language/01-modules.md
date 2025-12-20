@@ -19,10 +19,10 @@ Modules are reusable and can be instantiated multiple times in a patch.
     module Osc:
 
       inputs:
-        @frequency:    @frequency = 440.0
+        @frequency:    frequency = 440.0
         @phase_offset: control = 0.0
         @amplitude:    control = 1.0
-        @waveform:     @Waveform = Waveform.sine
+        @waveform:     Waveform = Waveform.sine
 
       outputs:
         ~output: audio

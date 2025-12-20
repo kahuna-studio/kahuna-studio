@@ -16,7 +16,9 @@ control_stream_alias = { "audio" }
 midi_stream_alias = { "midi" }
 audio_rate = { "audio_rate" }
 control_rate = { "control_rate" }
-port_type = { (audio_stream_alias | audio_stream_alias | midi_stream_alias | stream_type) ~ (audio_rate | control_rate)? ~ ( "=" ~ literal )? }
+rate = { audio_rate | control_rate }
+port_attributes = { "(" ~ rate ~ ")" }
+port_type = { (audio_stream_alias | audio_stream_alias | midi_stream_alias | stream_type) ~ port_attributes? ~ ( "=" ~ literal )? }
 
 function_declaration = { "let" ~ function_signature ~ "->" ~ ((expression ~ LINEBREAK) | (LINEBREAK ~ block)) }
 function_declaration_parameters = { "(" ~ parameter_list? ~ ")" }
