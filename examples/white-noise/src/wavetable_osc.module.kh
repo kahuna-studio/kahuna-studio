@@ -1,0 +1,37 @@
+module Wavetable_Osc:
+
+  inputs:
+    @frequency:    @float(0.0..20_000.0) = 440.0
+    @phase_offset: control = 0.0
+    @amplitude:    control = 1.0
+    @tables:       @float[num_tables][table_size]
+    @morph:        control = 0.0
+
+  outputs:
+    ~out: audio
+
+  let phase = Audio_Rate_Phase(frequency)
+    |> + phase_offset
+
+  ~out = phase
+    |> p -> wavetable_sample(tables, morph, p)
+    |> * amplitude
+
+  let wavetable_sample = (
+    tables: float[][],
+    morph: float,
+    phase: float): float ->
+
+      let table_float = morph * (num_tables - 1)
+      let t0 = floor(table_float)
+      let t1 = min(t0 + 1, num_tables - 1)
+      let frac_table = table_float - t0
+      let table0 = tables[t0]
+      let table1 = tables[t1]
+      let index = (phase % 1.0) * (table_size - 1)
+      let i0 = floor(index)
+      let i1 = (i0 + 1) % table_size
+      let frac = index - i0
+      let sample0 = table0[i0] * (1.0 - frac) + table0[i1] * frac
+      let sample1 = table1[i0] * (1.0 - frac) + table1[i1] * frac
+      sample0 * (1.0 - frac_table) + sample1 * frac_table

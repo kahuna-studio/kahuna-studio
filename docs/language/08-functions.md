@@ -2,17 +2,17 @@
 
 Function definitions are assignments to a symbol (function name) within the current scope.
 
-    fib = (n: int, b: bool) -> if n < 2 then n else fib(n - 1) + fib(n - 2)
+    let fib = (n: int, b: bool) -> if n < 2 then n else fib(n - 1) + fib(n - 2)
 
 Function bodies can be blocks: optional sequences of assignments followed by a mandatory expression, which is the
 return value.
 
-    fib = (n: int, b: bool): int ->
+    let fib = (n: int, b: bool): int ->
       if n < 2 then
         n
       else
-        a = fib(n - 1)
-        b = fib(n - 2)
+        let a = fib(n - 1)
+        let b = fib(n - 2)
         a + b
 
 - Return type is optional
@@ -21,12 +21,12 @@ return value.
 
 ## Optional parameters
 
-    doSometing = (a: int, b: int = 42): bool -> ...
+    let do_someting = (a: int, b: int = 42): bool -> ...
 
 - Optional parameters have to be at the end of the parameter list. 
 - Types of optional parameters can be omitted:
 
-    doSomething = (a: int, b = 42): bool -> ...
+    let do_something = (a: int, b = 42): bool -> ...
     
 
 ## Calling functions
@@ -36,20 +36,12 @@ return value.
 
 ## Automatic currying / partial application
 
-Is a function returned with mandatory parameters missing, then a function is returned that expects the missing parameters.
+Is a function called with mandatory parameters missing, then a function is returned that expects the missing parameters.
 
-    add = (a: int, b: int) -> a + b
-    add32 = add(32)
-    result = add32(10) // -> 42 
+    let add = (a: int, b: int) -> a + b
 
-    add = (a: int, b: int) -> a + b
-    add32 = add(b = 32)
-    result = add32(10) // -> 42 
+    let add32 = add(32)
+    let result = add32(10)   # -> 42 
 
-    doSomething = (optional = 10) -> optional
-    get100 = doSomething(100)
-    result = get100() // -> 100
-
-    
-
-
+    let add32 = add(b = 32)
+    let result = add32(10)   # -> 42 

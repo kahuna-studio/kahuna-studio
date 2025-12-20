@@ -1,6 +1,6 @@
 import {Component, Input} from '@angular/core'
 import {CommonModule} from '@angular/common'
-import {File, FileType} from '../../domain/file/File'
+import {File, FileType} from '../../domain/file/file'
 import {VisualPatchEditorComponent} from './visual-patch-editor/visual-patch-editor.component'
 import {ModuleEditor} from './module-editor/module-editor.component'
 

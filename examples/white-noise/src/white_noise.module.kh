@@ -1,0 +1,7 @@
+module White_Noise:
+
+  outputs:
+    ~output: audio
+
+  ~output = ~()
+    |> random(-1.0, 1.0)

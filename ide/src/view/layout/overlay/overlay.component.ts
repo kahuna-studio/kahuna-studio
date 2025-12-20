@@ -9,7 +9,7 @@ import {ApplicationContext} from '../../../application/application-context'
 import {ScrollPanel} from 'primeng/scrollpanel'
 import {LayoutService} from '../layout.service'
 import {delay, filter, takeUntil} from 'rxjs'
-import {BaseComponent} from '../../BaseComponent'
+import {BaseComponent} from '../../base-component'
 
 @Component({
   selector: 'kh-overlay',

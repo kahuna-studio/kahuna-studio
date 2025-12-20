@@ -1,8 +1,8 @@
 import {AfterViewInit, Component, ElementRef, Input, ViewChild} from '@angular/core'
 import {VisualPatchEditor} from '../../../visual-patch-editor/visual-patch-editor'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
-import {BaseComponent} from '../../BaseComponent'
-import {File} from '../../../domain/file/File'
+import {BaseComponent} from '../../base-component'
+import {File} from '../../../domain/file/file'
 import {PatchCodeParser} from '../../../domain/code/parser/patch-code-parser'
 import {map} from 'rxjs/operators'
 

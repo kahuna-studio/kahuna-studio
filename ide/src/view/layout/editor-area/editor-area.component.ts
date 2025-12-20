@@ -2,7 +2,7 @@ import {Component} from '@angular/core'
 import {CommonModule} from '@angular/common'
 import {Observable} from 'rxjs'
 import {ProjectWorkspace} from '../../../application/project-workspace'
-import {File} from '../../../domain/file/File'
+import {File} from '../../../domain/file/file'
 import {EditorComponent} from '../../editor/editor.component'
 
 @Component({

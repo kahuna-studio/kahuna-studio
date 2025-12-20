@@ -1,4 +1,4 @@
-import {DirectoryItem, DirectoryItemType} from './DirectoryItem'
+import {DirectoryItem, DirectoryItemType} from './directory-item'
 
 export class Directory extends DirectoryItem {
 

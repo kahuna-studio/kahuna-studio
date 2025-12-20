@@ -1,5 +1,5 @@
 
-import {DirectoryItem} from '../file/DirectoryItem'
+import {DirectoryItem} from '../file/directory-item'
 
 export class ProjectCodeBase {
   public constructor(

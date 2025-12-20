@@ -1,4 +1,4 @@
-import {File, FileType} from './File'
+import {File, FileType} from './file'
 
 export class ConfigurationFile extends File {
 

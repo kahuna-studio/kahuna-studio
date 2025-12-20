@@ -9,7 +9,7 @@ import {ProjectWorkspace} from '../../../application/project-workspace'
 import {MenuItem} from 'primeng/api'
 import {combineLatestWith, map} from 'rxjs/operators'
 import {Observable} from 'rxjs'
-import {BaseComponent} from '../../BaseComponent'
+import {BaseComponent} from '../../base-component'
 
 @Component({
   selector: 'kh-topbar',

@@ -1,13 +1,13 @@
 # Identifiers
 
-- camelCase for variables, enum values, function and method names
-- PascalCase for types, type aliases, enums, classes
+- snake_case for variables, enum values, function and method names
+- Pascal_Snake_Case for types, type aliases, enums, classes
 - ALL_CAPS for built-in values
 
 # Variables
 
-    x = true
-    y: double = 42.0
+    let x = true
+    let y: double = 42.0
 
 - All variables are immutable
 
@@ -30,7 +30,7 @@ if/else clauses are expressions (they return a value). Thus, the else is mandato
 if or else branches may contain blocks (which are optional sequences of assignments followed by a mandatory expression)
 
     if x == 42 then
-      message = "equals 42"
+      let message = "equals 42"
       message
     else
       "something else"
@@ -38,7 +38,7 @@ if or else branches may contain blocks (which are optional sequences of assignme
 # Comments
 
     # This is a comment
-    a = b # This as well
+    let a = b # This as well
     (* This...
       is a multi-line comment
       an needs to be closed *)

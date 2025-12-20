@@ -4,11 +4,11 @@ A **stream** is a sequence of values that flows through a module. Streams can ca
 behavior depends on their **stream type**. Streams are the primary way to represent **audio signals**,
 **control values**, and **events** (such as MIDI).
 
-| Stream Prefix | Name       | Description                                                                 | Default Rate   |
-|---------------|------------|-----------------------------------------------------------------------------|----------------|
-| `~`           | Continuous | Streams of continuous numeric values (e.g., audio samples).                 | `audioRate`    |
-| `@`           | Control    | Streams of control values (e.g., knobs, automation, LFOs). Buffer holds the last value. | `controlRate` |
-| `$`           | Event      | Streams of discrete events (e.g., MIDI messages, NoteOn/NoteOff).            | n/a            |
+| Stream Prefix | Name       | Description                                                                             | Default Rate   |
+|---------------|------------|-----------------------------------------------------------------------------------------|----------------|
+| `~`           | Continuous | Streams of continuous numeric values (e.g., audio samples).                             | `audio_rate`   |
+| `@`           | Control    | Streams of control values (e.g., knobs, automation, LFOs). Buffer holds the last value. | `control_rate` |
+| `$`           | Event      | Streams of discrete events (e.g., MIDI messages, Note_On/Note_Off).                     | n/a            |
 
 ---
 
@@ -36,7 +36,7 @@ New streams can be created directly inside a module:
 
 ### Special constructors
 
-    AudioRatePhase(frequency)
+    Audio_Rate_Phase(frequency)
 
 ---
 
@@ -67,25 +67,25 @@ Is the same as
 ### `|/` filter
 Filter stream values or events by a predicate.
 
-    $noteOns = $midiIn
-      |/ msg -> msg.type == NoteOn
+    $note_on_events = $midi_in
+      |/ msg -> msg.type == Note_On
 
 Is the same as
 
-    $noteOns = $midiIn
-      |/ $.type == NoteOn
+    $note_on_events = $midi_in
+      |/ $.type == Note_On
 
 A filtered out value on a control stream leads the control stream to keep the previous value.
 
 ---
 
-### `|=` and `|?` match
+### `|=` and `|? ... =>` match
 Pattern match on events or control changes, branching by type or condition.
 
     $out = $midiIn
       |=
-        |? NoteOn  -> ...
-        |? NoteOff -> ...
+        |? NoteOn  => note -> ...
+        |? NoteOff => note -> ...
       |> ...
         
 
@@ -108,6 +108,11 @@ Branches must be recombined using `: ` followed by an expression to combine the 
       |-1beat in -> in * 0.7
       |-2beat in -> in * 0.6
       |-3beat in -> in * 0.5
+      : sum
+
+    ~out = ~in
+      |-      in -> in
+      |-delay in -> in * 0.3
       : sum
 
 ---

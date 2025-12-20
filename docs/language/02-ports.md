@@ -39,24 +39,24 @@ A **port** is a named input or output of a module, connected to a stream. Ports 
 
 There are built-in port type aliases
 
-    type audio = ~float(1.0..1.0) audioRate
-    type control = @float(0.0..1.0) controlRate    # Default value still required
-    type midi = $MidiMessage[]
+    type audio = ~float(1.0..1.0) audio_rate
+    type control = @float(0.0..1.0) control_rate    # Default value still required
+    type midi = $Midi_Message[]
 
 Common port types can be defined as **aliases** for reuse:
 
-    type myFrequencyRangeStream = @frequency(10Hz..100Hz) audioRate
+    type my_frequency_range_stream = @frequency(10Hz..100Hz) audio_rate
 
 You can override parameters of aliases if needed:
 
-    @volume: control = 0.8         # Uses default Control range and rate
-    ~sig: audio controlRate = 0.0  # Overrides rate to controlRate
+    @volume: control = 0.8          # Uses default Control range and rate
+    ~sig: audio control_rate = 0.0  # Overrides rate to control_rate
 
 ---
 
 ## Example: White Noise Module
 
-    module WhiteNoise:
+    module White_Noise:
 
       outputs:
         ~out: audio

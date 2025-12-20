@@ -5,6 +5,7 @@ import {BehaviorSubject} from 'rxjs'
 import {ApplicationContext} from './application/application-context'
 import {LayoutComponent} from './view/layout/layout.component'
 import {StartScreenComponent} from './view/start-screen/start-screen.component'
+import {UserInactivityService} from './view/user-inactivity.service'
 
 
 @Component({
@@ -19,12 +20,17 @@ import {StartScreenComponent} from './view/start-screen/start-screen.component'
 })
 export class AppComponent implements OnInit {
 
+  private readonly AUTO_SAVE_AFTER_SECONDS_INACTIVITY = 1
+
   public readonly view$ = new BehaviorSubject(View.LoadProjectScreen)
 
   public readonly View = View
 
   constructor(
-    private readonly applicationContext: ApplicationContext) {
+    private readonly applicationContext: ApplicationContext,
+    userInactivityService: UserInactivityService) {
+
+    userInactivityService.startWitchingInactivity(this.AUTO_SAVE_AFTER_SECONDS_INACTIVITY)
   }
 
   ngOnInit() {

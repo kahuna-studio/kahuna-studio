@@ -1,10 +1,10 @@
 import {BehaviorSubject, distinctUntilChanged} from 'rxjs'
-import {propagateModification} from '../utils/streamLib'
+import {propagateModification} from '../utils/stream-lib'
 import {Injectable} from '@angular/core'
 import {ApplicationContext} from './application-context'
 import {ProjectCodeBaseRepository} from '../domain/project/project-code-base-repository'
 import {map} from 'rxjs/operators'
-import {File} from '../domain/file/File'
+import {File} from '../domain/file/file'
 
 @Injectable({providedIn: 'root'})
 export class ProjectWorkspace {

@@ -13,11 +13,11 @@ import {InputTextModule} from 'primeng/inputtext'
 import {StepperModule} from 'primeng/stepper'
 import {IconFieldModule} from 'primeng/iconfield'
 import {InputIconModule} from 'primeng/inputicon'
-import {Observable, switchMap, takeUntil} from 'rxjs'
+import {takeUntil} from 'rxjs'
 import {ProjectCodeBaseRepository} from '../../../domain/project/project-code-base-repository'
 import {ApplicationService} from '../../../application/application.service'
-import {BaseComponent} from '../../BaseComponent'
-import {File} from '../../../domain/file/File'
+import {BaseComponent} from '../../base-component'
+import {File} from '../../../domain/file/file'
 import * as monaco from 'monaco-editor'
 
 @Component({
@@ -50,7 +50,7 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
   public file!: File
 
   @ViewChild('editor')
-  editorElement!: ElementRef
+  protected editorElement!: ElementRef
 
   private editor!: monaco.editor.IStandaloneCodeEditor
 
@@ -75,10 +75,10 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
       })
 
     this.applicationService.saveChanges$
-      .pipe(
-        takeUntil(this.onDestroy$),
-        switchMap(() => this.saveCurrentFile()))
-      .subscribe(() => {})
+      .pipe(takeUntil(this.onDestroy$))
+      .subscribe(() => {
+        this.saveCurrentFile().subscribe()
+      })
   }
 
   public override ngOnDestroy() {
@@ -86,6 +86,6 @@ export class ModuleEditor extends BaseComponent implements AfterViewInit {
     super.ngOnDestroy()
   }
 
-  private saveCurrentFile = (): Observable<void> =>
+  private saveCurrentFile = () =>
     this.projectCodeBaseRepository.saveFile(this.file.path, this.editor!.getValue())
 }
