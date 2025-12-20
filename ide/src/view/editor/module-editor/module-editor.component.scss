@@ -1,11 +1,14 @@
 .editor-container {
   position: absolute;
-  top: 5.5em;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  top: 80px;
+  bottom: 15px;
+  left: 15px;
+  right: 15px;
+  background-color: #180E4E;
+  border-radius: 6px;
+  padding: 15px;
 }
 
 .editor {
-  height: calc(100vh - 5.5em);
+  height: 100%;
 }
