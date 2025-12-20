@@ -19,14 +19,14 @@
     },
     "private": true,
     "dependencies": {
-        "@angular/animations": "^20",
-        "@angular/common": "^20",
-        "@angular/compiler": "^20",
-        "@angular/core": "^20",
-        "@angular/elements": "^20.3.9",
-        "@angular/forms": "^20",
-        "@angular/platform-browser": "^20",
-        "@angular/platform-browser-dynamic": "^20",
+        "@angular/animations": "21.0.6",
+        "@angular/common": "21.0.6",
+        "@angular/compiler": "21.0.6",
+        "@angular/core": "21.0.6",
+        "@angular/elements": "21.0.6",
+        "@angular/forms": "21.0.6",
+        "@angular/platform-browser": "21.0.6",
+        "@angular/platform-browser-dynamic": "21.0.6",
         "@primeuix/themes": "^1.2.1",
         "@tailwindcss/postcss": "^4.1.11",
         "@tauri-apps/api": "^2.9.0",
@@ -35,7 +35,7 @@
         "monaco-editor": "^0.55.1",
         "primeclt": "^0.1.5",
         "primeicons": "^7.0.0",
-        "primeng": "^20",
+        "primeng": "21.0.2",
         "rxjs": "~7.8.2",
         "smol-toml": "^1.5.2",
         "tailwindcss-primeui": "^0.6.1",
@@ -44,9 +44,9 @@
         "zone.js": "~0.15.1"
     },
     "devDependencies": {
-        "@angular-devkit/build-angular": "^20",
-        "@angular/cli": "^20",
-        "@angular/compiler-cli": "^20",
+        "@angular-devkit/build-angular": "21.0.4",
+        "@angular/cli": "21.0.4",
+        "@angular/compiler-cli": "21.0.6",
         "@tauri-apps/cli": "^2.9.4",
         "@types/jasmine": "~5.1.0",
         "autoprefixer": "^10.4.20",
@@ -64,6 +64,6 @@
         "postcss": "^8.5.6",
         "prettier": "^3.6.2",
         "tailwindcss": "^4.1.11",
-        "typescript": "~5.8.3"
+        "typescript": "~5.9.3"
     }
 }
