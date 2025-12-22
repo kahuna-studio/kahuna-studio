@@ -1,7 +1,7 @@
-use std::fmt::Write;
 use crate::ast::basics::{Expression, File};
 use crate::ast::functions::ConstructorCall;
 use crate::ast::streams::{StreamExpression, StreamOperation};
+use std::fmt::Write;
 
 pub struct RustCodeGenerator {
     struct_field_code: String,
@@ -26,9 +26,9 @@ impl RustCodeGenerator {
 
         self.sf("use rand::Rng;");
         self.sf("");
-        self.sf(&format!("pub struct Module_{} {{", module.name));
+        self.sf(&format!("pub struct {} {{", self.to_module_struct_name(&module.name)));
 
-        self.nm(&format!("impl Module_{} {{", module.name));
+        self.nm(&format!("impl {} {{", self.to_module_struct_name(&module.name)));
         self.nm("");
 
         self.nm("  pub fn new(max_buffer_size: usize) -> Self {");
@@ -128,7 +128,7 @@ impl RustCodeGenerator {
         let prefix = "  ".repeat(indent);
         self.pm(&format!("{}// map operation: {:?}", prefix, expression));
         self.pm(&format!("{}for i in 0..buffer_size {{", prefix));
-        self.pm(&format!("{}  self.__tmp{}[i] = Module_WhiteNoise::random(-1.0, 1.0);", prefix, self.temporary_field_index));
+        self.pm(&format!("{}  self.__tmp{}[i] = WhiteNoiseModule::random(-1.0, 1.0);", prefix, self.temporary_field_index));
         self.pm(&format!("{}}}", prefix));
         self.pm("");
     }
@@ -147,5 +147,9 @@ impl RustCodeGenerator {
 
     fn to_var_name(&self, identifier: String) -> String {
         identifier.replacen("~", "_", 1)
+    }
+
+    fn to_module_struct_name(&self, module_name: &String) -> String {
+        format!("{}Module", module_name.replace("_", ""))
     }
 }

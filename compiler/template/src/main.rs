@@ -1,8 +1,8 @@
 extern crate anyhow;
 extern crate cpal;
 
-mod module_white_noise_module;
-use module_white_noise_module::Module_WhiteNoise;
+mod white_noise_module;
+use white_noise_module::WhiteNoiseModule;
 
 use anyhow::Result;
 use cpal::{traits::{DeviceTrait, HostTrait, StreamTrait}, Sample, SizedSample, FromSample, BufferSize, StreamConfig, FrameCount};
@@ -49,7 +49,7 @@ where
 {
     let num_channels = config.channels as usize;
 
-    let mut white_noise = Module_WhiteNoise::new(max_buffer_size);
+    let mut white_noise = WhiteNoiseModule::new(max_buffer_size);
     let err_fn = |err| eprintln!("Stream error: {}", err);
 
     let stream = device.build_output_stream(
@@ -67,7 +67,7 @@ where
 fn process<T>(
     output: &mut [T],
     num_channels: usize,
-    white_noise: &mut Module_WhiteNoise,
+    white_noise: &mut WhiteNoiseModule,
 )
 where T: Sample + FromSample<f32>,
 {

@@ -8,7 +8,7 @@ use std::process::Command;
 #[derive(Parser, Debug)]
 #[command(author, version, about)]
 struct Args {
-    /// Path to the input DSL file (.kamo)
+    /// Path to the input file (.module.kh)
     input: PathBuf,
 
     /// Output directory
@@ -19,20 +19,20 @@ struct Args {
 fn main() -> anyhow::Result<()> {
     let args = Args::parse();
 
-    // 1. Read the input file
+    // Read the input file and generate the code for that file
     let source = fs::read_to_string(&args.input)?;
     let generated = generate_code(&source);
 
-    // 2. Create the output directory if it doesn't exist
+    // Create the output directory if it doesn't exist
     if !args.out.exists() {
         fs::create_dir_all(&args.out)?;
     }
 
-    // 3. Hardcoded template directory (relative to main.rs)
+    // Copy the template directory into the target directory
     let template_dir = Path::new("./template");
     copy_dir_all(template_dir, &args.out)?;
 
-    // 4. Determine output file path
+    // Determine output file path
     let module_name = args
         .input
         .file_stem()
@@ -44,15 +44,17 @@ fn main() -> anyhow::Result<()> {
     fs::create_dir_all(&out_src_dir)?;
     let out_file = out_src_dir.join(format!("{module_name}.rs"));
 
-    // 5. Write the generated Rust code
+    // Write the generated Rust code
     fs::write(&out_file, generated)?;
 
     println!("✅ Successfully transpiled:");
     println!("  Input:  {}", args.input.display());
     println!("  Output: {}", out_file.display());
-    println!("  Template copied from: {}", template_dir.display());
+    println!("  Template copied from {} to {}", template_dir.display(), &args.out.as_path().to_str().unwrap());
 
-    
+
+    println!();
+    println!("  Building the target project...");
     let status = Command::new("cargo")
         .arg("build")
         .arg("--release")
@@ -65,7 +67,14 @@ fn main() -> anyhow::Result<()> {
     }
 
     println!("✅ Successfully built the Rust project!");
-    
+
+    println!();
+    println!("  Running the target project...");
+    Command::new("cargo")
+      .arg("run")
+      .current_dir(&args.out)
+      .status()?;
+
     Ok(())
 }
 
