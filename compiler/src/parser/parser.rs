@@ -6,11 +6,12 @@ use crate::ast::functions::{
 };
 use crate::ast::modules::{ModuleDeclaration, OutputPort};
 use crate::ast::streams::{StreamOperation, StreamExpression};
-use crate::pratt;
+
 use pest::Parser;
 use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
 use crate::ast::streams::StreamOperation::Map;
+use crate::parser::pratt;
 
 #[derive(Parser)]
 #[grammar = "grammar/kahuna.pest"]

@@ -1,24 +1,35 @@
-extern crate lazy_static;
-
-pub mod ast;
-mod parser;
-pub mod pratt;
-mod preprocessor;
+mod driver;
 mod codegen;
+mod ast;
+mod parser;
 
-use crate::ast::basics::File;
-use crate::parser::{parse};
-use crate::preprocessor::preprocess_indentation;
- use crate::codegen::rust_codegen::rust_code_generator::RustCodeGenerator;
+use driver::compile_file;
+use std::path::PathBuf;
+use std::process::Command;
 
-pub fn parse_file(input: &str) -> Result<File, String> {
-    let preprocessed = preprocess_indentation(input);
-    parse(preprocessed)
-}
+pub fn compile_and_run(input: PathBuf, output_directory: PathBuf) -> anyhow::Result<()> {
+        
+    println!("Compiling file {}...", input.to_str().unwrap());
+    
+    // Compile the file
+    compile_file(&input, &output_directory).expect("Compilation failed");
+    
+    // Build the created Rust project
+    let status = Command::new("cargo")
+        .arg("build")
+        .arg("--release")
+        .current_dir(&output_directory)
+        .status()?;
 
-pub fn generate_code(input: &str) -> String {
-    let ast = parse_file(&input);
-    let file = ast.expect("No AST generated");
-    let mut generator = RustCodeGenerator::new();
-    generator.generate(&file)
+    if !status.success() {
+        std::process::exit(1);
+    }
+
+    // And run it
+    Command::new("cargo")
+      .arg("run")
+      .current_dir(&output_directory)
+      .status()?;
+
+    Ok(())
 }

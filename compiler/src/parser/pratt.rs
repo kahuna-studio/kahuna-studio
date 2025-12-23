@@ -1,8 +1,8 @@
 use pest::iterators::Pair;
 use pest::pratt_parser::{Assoc, Op, PrattParser};
 
-use crate::parser::{parse_constructor_call, parse_function_call, parse_if_else, parse_pipelined_expression, Rule};
 use crate::ast::basics::{Expression, Literal};
+use crate::parser::parser::{parse_constructor_call, parse_function_call, parse_if_else, parse_pipelined_expression, Rule};
 
 lazy_static::lazy_static! {
     pub static ref PRATT: PrattParser<Rule> = PrattParser::new()

@@ -10,6 +10,7 @@ import {MenuItem} from 'primeng/api'
 import {combineLatestWith, map} from 'rxjs/operators'
 import {Observable} from 'rxjs'
 import {BaseComponent} from '../../base-component'
+import {invoke} from '@tauri-apps/api/core'
 
 @Component({
   selector: 'kh-topbar',
@@ -43,12 +44,17 @@ export class TopbarComponent extends BaseComponent {
         } as MenuItem))))
   }
 
-  public onClick(item: MenuItem) {
+  protected onTabClicked(item: MenuItem) {
     this.layoutService.closeOverlay()
     this.projectWorkspace.openFile(item.id!)
   }
 
-  public onCloseClicked(id: string) {
+  protected onCloseTabClicked(id: string) {
     this.projectWorkspace.closeFile(id)
+  }
+
+  protected async buildAndRun() {
+    console.log('run...')
+    await invoke('build_and_run')
   }
 }

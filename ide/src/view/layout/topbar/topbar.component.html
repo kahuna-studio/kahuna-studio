@@ -10,11 +10,11 @@
 
         <ng-template #item let-item>
             <a pRipple class="flex items-center p-menubar-item-link"
-               (click)="onClick(item)"
+               (click)="onTabClicked(item)"
                (mouseenter)="hoveredTab = item.id"
                (mouseleave)="hoveredTab = null">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
-                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="onCloseClicked(item.id); $event.stopPropagation()">
+                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="onCloseTabClicked(item.id); $event.stopPropagation()">
                         @if (item.id == hoveredTab) {
                             <span class="pi pi-times-circle"></span>
                         } @else if (item.type == 'module') {
@@ -31,7 +31,7 @@
 
         <ng-template #end>
 
-            <button type="button" style="margin-right: 20px;">
+            <button type="button" (click)="buildAndRun()" style="margin-right: 20px;">
                 <i class="pi pi-play"></i> &nbsp;&nbsp;Run
             </button>
 

@@ -1,6 +1,9 @@
 [package]
 name = "kahuna-compiler"
 version = "0.1.0"
+description = "Compiler of the audio programming language Kahuna"
+authors = ["info@bastian-fenske.eu"]
+license = "MIT"
 edition = "2024"
 
 [dependencies]

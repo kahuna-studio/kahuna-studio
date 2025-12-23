@@ -1,1 +1,3 @@
-pub mod rust_code_generator;
+mod rust_code_generator;
+
+pub use rust_code_generator::RustCodeGenerator;

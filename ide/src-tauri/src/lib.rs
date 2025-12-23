@@ -1,3 +1,4 @@
+use std::fmt::format;
 use std::fs;
 use std::path::Path;
 use tauri::command;
@@ -14,7 +15,8 @@ pub fn run() {
             get_file_contents,
             save_file_contents,
             create_directory,
-            get_example_projects_location
+            get_example_projects_location,
+            build_and_run
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -66,7 +68,6 @@ pub fn run() {
       }
     }
 
-
     #[command]
     pub fn get_example_projects_location() -> String {
 
@@ -78,6 +79,14 @@ pub fn run() {
         .expect("Failed to resolve examples directory");
 
       examples_path.to_str().unwrap().to_string()
+    }
+
+    #[command]
+    pub fn build_and_run() {
+      let white_noise_example_project_dir = format!("{}/white-noise", get_example_projects_location());
+      let _ = kahuna_compiler::compile_and_run(
+        format!("{}/src/white_noise.module.kh", white_noise_example_project_dir).into(),
+        format!("{}/.out", white_noise_example_project_dir).into());
     }
 
     fn read_dir_recursive<P: AsRef<Path>>(path: P, ignore: &Vec<String>) -> Vec<DirEntry> {

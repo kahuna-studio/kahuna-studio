@@ -1,14 +1,12 @@
 [package]
-name = "app"
+name = "kahuna-studio-backend"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
+description = "Kahuna Studio backend based on Tauri"
+authors = ["info@bastian-fenske.eu"]
+license = "MIT"
 repository = ""
 edition = "2021"
 rust-version = "1.77.2"
-
-# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [lib]
 name = "app_lib"
@@ -18,6 +16,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.5.2", features = [] }
 
 [dependencies]
+kahuna-compiler = { path = "../../compiler", version = "0.1.0" }
 serde = { version = "1.0.228", features = ["derive"] }
 log = "0.4.28"
 tauri = { version = "2.9.3", features = [] }
