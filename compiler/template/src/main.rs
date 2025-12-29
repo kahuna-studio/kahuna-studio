@@ -11,8 +11,9 @@ fn main() -> Result<()> {
     let stream = setup_stream()?;
     stream.play()?;
 
-    std::thread::sleep(std::time::Duration::from_secs(5));
-    Ok(())
+    loop {
+        std::thread::park();
+    }
 }
 
 fn setup_stream() -> Result<cpal::Stream> {

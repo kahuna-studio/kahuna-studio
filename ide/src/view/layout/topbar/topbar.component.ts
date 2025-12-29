@@ -8,7 +8,7 @@ import {Ripple} from 'primeng/ripple'
 import {ProjectWorkspace} from '../../../application/project-workspace'
 import {MenuItem} from 'primeng/api'
 import {combineLatestWith, map} from 'rxjs/operators'
-import {Observable} from 'rxjs'
+import {BehaviorSubject, filter, Observable, take} from 'rxjs'
 import {BaseComponent} from '../../base-component'
 import {invoke} from '@tauri-apps/api/core'
 
@@ -21,10 +21,16 @@ import {invoke} from '@tauri-apps/api/core'
 })
 export class TopbarComponent extends BaseComponent {
 
-  public hoveredTab: string | null = null
-  public hoveredCloseIcon: string | null = null
+  protected hoveredTab: string | null = null
+  protected hoveredCloseIcon: string | null = null
 
-  public readonly menuItems$: Observable<MenuItem[]>
+  protected readonly menuItems$: Observable<MenuItem[]>
+
+  private jobId$ = new BehaviorSubject<number | null>(null)
+
+  protected RunState = RunState
+
+  protected runState$ = new BehaviorSubject<RunState>(RunState.Stopped)
 
   constructor(
     public readonly layoutService: LayoutService,
@@ -53,8 +59,29 @@ export class TopbarComponent extends BaseComponent {
     this.projectWorkspace.closeFile(id)
   }
 
-  protected async buildAndRun() {
-    console.log('run...')
-    await invoke('build_and_run')
+  protected async runClicked() {
+    this.runState$.next(RunState.Loading)
+    const jobId = (await invoke('build_and_run')) as number
+    this.jobId$.next(jobId)
+    this.runState$.next(RunState.Running)
   }
+
+  protected stopClicked() {
+    this.jobId$
+      .pipe(
+        take(1),
+        filter(jobId => jobId !== null))
+      .subscribe(jobId => {
+        invoke('stop', {jobId}).then(() => {
+          this.jobId$.next(null)
+          this.runState$.next(RunState.Stopped)
+        })
+      })
+  }
+}
+
+enum RunState {
+  Stopped,
+  Loading,
+  Running
 }

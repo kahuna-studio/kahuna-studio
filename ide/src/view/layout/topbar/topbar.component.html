@@ -31,10 +31,29 @@
 
         <ng-template #end>
 
-            <button type="button" (click)="buildAndRun()" style="margin-right: 20px;">
-                <i class="pi pi-play"></i> &nbsp;&nbsp;Run
-            </button>
+          <div class="runButton">
 
+
+          @switch (runState$ | async) {
+
+            @case (RunState.Stopped) {
+              <button type="button" (click)="runClicked()">
+                  <i class="pi pi-play"></i><span>Run</span>
+              </button>
+            }
+            @case (RunState.Loading) {
+              <button type="button" class="deactivated">
+                <i class="pi pi-spin pi-spinner"></i><span>Run</span>
+              </button>
+            }
+            @case (RunState.Running) {
+              <button type="button" (click)="stopClicked()">
+                <i class="pi pi-pause"></i><span>Stop</span>
+              </button>
+            }
+          }
+
+          </div>
         </ng-template>
     </p-menubar>
 </div>

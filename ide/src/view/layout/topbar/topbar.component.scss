@@ -4,6 +4,22 @@
   right: 15px;
   left: 15px;
   z-index: 999;
+
+  .runButton {
+    margin-right: 20px;
+    button {
+      cursor: pointer;
+      span {
+        display: block;
+        float: right;
+        width: 3em;
+        text-align: right;
+      }
+    }
+    button.deactivated {
+      cursor: auto;
+    }
+  }
 }
 
 .p-menubar {
