@@ -34,7 +34,7 @@ impl RustCodeGenerator {
         self.nm("  pub fn new(max_buffer_size: usize) -> Self {");
         self.nm("    Self {");
 
-        self.pm("  pub fn process(&mut self, buffer_size: usize, _output: &mut Vec<f32>) {");
+        self.pm("  pub fn process(&mut self, buffer_size: usize, _output: &mut [f32]) {");
 
         for assignment in &module.assignments {
 
