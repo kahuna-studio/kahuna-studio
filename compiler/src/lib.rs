@@ -1,7 +1,5 @@
-mod ast;
-mod codegen;
-mod driver;
-mod parser;
+pub mod driver;
+pub mod module_compiler;
 
 use driver::{compile_file, get_temp_dir};
 
@@ -22,11 +20,16 @@ static JOBS: Lazy<Mutex<HashMap<u64, Child>>> =
 static NEXT_JOB_ID: AtomicU64 = AtomicU64::new(1);
 
 pub type JobId = u64;
-pub fn compile_and_run(input: PathBuf, project_directory: PathBuf) -> Result<JobId> {
+
+pub fn compile(input: PathBuf, project_directory: PathBuf) -> Result<()> {
     println!("Compiling file {}...", input.to_str().unwrap());
+    compile_file(&input, &project_directory)
+}
+
+pub fn compile_and_run(input: PathBuf, project_directory: PathBuf) -> Result<JobId> {
 
     // Compile the file
-    compile_file(&input, &project_directory).expect("Compilation failed");
+    compile(input, project_directory.clone()).expect("Compilation failed");
 
     let temp_dir = get_temp_dir(&project_directory);
 

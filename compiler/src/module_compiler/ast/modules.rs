@@ -1,4 +1,4 @@
-use crate::ast::basics::{Assignment, PortType, StreamType};
+use crate::module_compiler::ast::basics::{Assignment, PortType, StreamType};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]

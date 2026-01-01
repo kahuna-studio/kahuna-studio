@@ -1,7 +1,7 @@
+use crate::module_compiler::ast::functions::{ConstructorCall, FunctionCall, FunctionDeclaration};
+use crate::module_compiler::ast::modules::ModuleDeclaration;
+use crate::module_compiler::ast::streams::StreamExpression;
 use serde::{Deserialize, Serialize};
-use crate::ast::functions::{ConstructorCall, FunctionCall, FunctionDeclaration};
-use crate::ast::modules::ModuleDeclaration;
-use crate::ast::streams::StreamExpression;
 
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]

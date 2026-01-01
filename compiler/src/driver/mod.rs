@@ -1,7 +1,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
-use crate::codegen::generate_code;
-use crate::parser::parse;
+use crate::module_compiler::{parse, generate_code};
 
 pub fn compile_file(input: &Path, project_dir: &Path) -> anyhow::Result<()> {
     

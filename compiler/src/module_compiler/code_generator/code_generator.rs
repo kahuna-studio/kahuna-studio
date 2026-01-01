@@ -1,16 +1,16 @@
-use crate::ast::basics::{Expression, File};
-use crate::ast::functions::ConstructorCall;
-use crate::ast::streams::{StreamExpression, StreamOperation};
+use crate::module_compiler::ast::basics::{Expression, File};
+use crate::module_compiler::ast::functions::ConstructorCall;
+use crate::module_compiler::ast::streams::{StreamExpression, StreamOperation};
 use std::fmt::Write;
 
-pub struct RustCodeGenerator {
+pub struct CodeGenerator {
     struct_field_code: String,
     new_method_code: String,
     process_method_code: String,
     temporary_field_index: u16
 }
 
-impl RustCodeGenerator {
+impl CodeGenerator {
     pub fn new() -> Self {
         Self {
             struct_field_code: String::new(),

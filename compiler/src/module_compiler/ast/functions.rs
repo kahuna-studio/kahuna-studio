@@ -1,5 +1,5 @@
 use serde::{Deserialize, Serialize};
-use crate::ast::basics::{BlockOrExpression, Expression, Type};
+use crate::module_compiler::ast::basics::{BlockOrExpression, Expression, Type};
 
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 pub struct FunctionDeclaration {
