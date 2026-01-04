@@ -1,12 +1,7 @@
-mod driver;
-mod codegen;
-mod ast;
-mod parser;
-
 use clap::Parser;
-use driver::compile_file;
 use std::path::PathBuf;
 use std::process::Command;
+use kahuna_compiler::compile;
 
 /// Kahuna Compiler CLI
 #[derive(Parser, Debug)]
@@ -25,7 +20,7 @@ fn main() -> anyhow::Result<()> {
     let args = Args::parse();
     
     // Compile the file
-    let _ = compile_file(&args.input, &args.out);
+    let _ = compile(args.input, args.out.clone())?;
     println!("✅ Successfully transpiled:");
     
     // Build the created Rust project
