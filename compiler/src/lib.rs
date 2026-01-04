@@ -1,5 +1,6 @@
-pub mod driver;
-pub mod module_compiler;
+mod driver;
+mod module_compiler;
+mod patch_compiler;
 
 use driver::{compile_file, get_temp_dir};
 

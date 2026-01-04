@@ -2,7 +2,6 @@ use kahuna_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, Fi
 use kahuna_compiler::ast::functions::{Argument, FunctionCall, FunctionDeclaration, Parameter};
 use kahuna_compiler::parse_file;
 
-mod common;
 
 #[test]
 fn parses_simple_binary_function() {

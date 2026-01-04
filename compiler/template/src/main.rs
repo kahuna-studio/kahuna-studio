@@ -3,10 +3,10 @@ extern crate cpal;
 extern crate midir;
 
 mod patch;
-mod white_noise_module;
-mod sine_wave_module;
+mod sine_osc_module;
 mod reverb_module;
 mod adsr_module;
+mod multiply_module;
 
 use anyhow::Result;
 use cpal::{
@@ -18,7 +18,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::patch::Patch;
 
-#[derive(Debug)]
+#[derive(Debug, Copy, Clone)]
 pub struct MidiState {
     pub gate: f32,
     pub frequency: f32,
@@ -68,7 +68,7 @@ fn setup_midi(midi_state: Arc<Mutex<MidiState>>) -> Result<midir::MidiInputConne
 
     let in_port_name = midi_in.port_name(port)?;
     println!("Using MIDI input: {}", in_port_name);
-
+    
     let conn_id = midi_in.connect(
         port,
         "midir-read-input",
@@ -145,15 +145,16 @@ where
     let stream = device.build_output_stream(
         config,
         move |output: &mut [T], _: &cpal::OutputCallbackInfo| {
+
             let buffer_size = output.len() / num_channels;
 
-            let (gate, frequency, velocity) = {
+            let midi_state_copy = {
                 let state = midi_state.lock().unwrap();
-                (state.gate, state.frequency, state.velocity)
+                state.clone()
             };
 
             let mut tmp_buffer = vec![0.0f32; buffer_size];
-            patch.process(gate, frequency, velocity, &mut tmp_buffer);
+            patch.process(midi_state_copy, &mut tmp_buffer);
 
             for (i, frame) in output.chunks_mut(num_channels).enumerate() {
                 let value: T = T::from_sample(tmp_buffer[i]);

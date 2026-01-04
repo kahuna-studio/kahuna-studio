@@ -1,12 +1,12 @@
 use std::f32::consts::TAU;
 
-pub struct SineWaveModule {
+pub struct SineOscModule {
   __tmp1: Vec<f32>,
   phase: f32,
   sample_rate: f32,
 }
 
-impl SineWaveModule {
+impl SineOscModule {
 
   pub fn new(max_buffer_size: usize, sample_rate: f32) -> Self {
     Self {
@@ -16,8 +16,10 @@ impl SineWaveModule {
     }
   }
 
-  pub fn process(&mut self, buffer_size: usize, frequency: f32, output: &mut [f32]) {
+  pub fn process(&mut self, frequency: f32, output: &mut [f32]) {
 
+    let buffer_size = output.len();
+    
     let phase_increment = frequency * TAU / self.sample_rate;
 
     for i in 0..buffer_size {

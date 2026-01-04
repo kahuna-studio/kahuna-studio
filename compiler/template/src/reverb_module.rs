@@ -14,29 +14,22 @@ impl ReverbModule {
     }
   }
   
-  pub fn process(&mut self, input: &[f32], output: &mut [f32], reverb_len: usize) {
+  pub fn process(&mut self, input: &[f32], length: usize, output: &mut [f32]) {
     
     let buffer_size = output.len();
 
     let max_delay = self.delay_buffer.len();
-    let use_len = reverb_len.min(max_delay);
+    let use_len = length.min(max_delay);
     if use_len == 0 {
       // no reverb: copy available input samples, zero the rest
-      let n = buffer_size.min(input.len());
-      output[..n].copy_from_slice(&input[..n]);
-      if n < buffer_size {
-        for v in &mut output[n..] { *v = 0.0; }
-      }
+      output.copy_from_slice(&input);
       return;
     }
 
-    // ensure index is inside the active reverb window
-    if self.delay_index >= use_len {
-      self.delay_index %= use_len;   
-    }
+    self.delay_index %= use_len;
 
-    let n = buffer_size.min(input.len());
-    for i in 0..n {
+    for i in 0..buffer_size {
+      
       let idx = self.delay_index;
       let delayed = self.delay_buffer[idx];
       let input_sample = input[i];
@@ -50,10 +43,6 @@ impl ReverbModule {
       if self.delay_index >= use_len {
         self.delay_index = 0;
       }
-    }
-
-    if n < buffer_size {
-      for v in &mut output[n..] { *v = 0.0; }
     }
   }
 }
