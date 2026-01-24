@@ -2,7 +2,7 @@ mod driver;
 mod module_compiler;
 mod patch_compiler;
 
-use driver::{compile_file, get_temp_dir};
+use driver::{compile_patch_file, compile_module_file, get_temp_dir};
 
 use anyhow::Result;
 use std::{
@@ -24,7 +24,8 @@ pub type JobId = u64;
 
 pub fn compile(input: PathBuf, project_directory: PathBuf) -> Result<()> {
     println!("Compiling file {}...", input.to_str().unwrap());
-    compile_file(&input, &project_directory)
+    //compile_module_file(&input, &project_directory)
+    compile_patch_file(&input, &project_directory)
 }
 
 pub fn compile_and_run(input: PathBuf, project_directory: PathBuf) -> Result<JobId> {

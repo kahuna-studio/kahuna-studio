@@ -1,136 +1,130 @@
-use std::collections::HashMap;
+use std::collections::HashSet;
+use crate::patch_compiler::connection_parser::{Connection, ConnectionParser, Endpoint};
+use crate::patch_compiler::connection_tokenizer::ConnectionTokenizer;
 
 #[derive(Debug, Clone)]
-pub struct Patch {
-    pub modules: Vec<ModuleInstance>,
-    pub connections: Vec<Connection>,
+pub struct Module {
+  pub name: String,
 }
 
 #[derive(Debug, Clone)]
 pub struct ModuleInstance {
-    pub id: String,
-    pub module: Module,
+  pub id: String,
+  pub module: Module,
 }
 
-#[derive(Debug, Clone)]
-pub struct Module {
-    pub module_type: String,
-    // You can add input/output port info here if needed
-}
-
-#[derive(Debug, Clone)]
-pub struct Connection {
-    pub from_module: String,
-    pub from_port: String,
-    pub to_module: String,
-    pub to_port: String,
+#[derive(Debug, Clone, Eq, PartialEq, Hash)]
+pub enum Interface {
+  Audio,
+  Midi,
 }
 
 #[derive(Debug)]
+pub struct Patch {
+  pub input_interfaces: HashSet<Interface>,
+  pub output_interfaces: HashSet<Interface>,
+  pub modules: Vec<ModuleInstance>,
+  pub connections: Vec<Connection>,
+}
+
+pub struct PatchCodeParser {
+  tokenizer: ConnectionTokenizer,
+  parser: ConnectionParser,
+}
+#[derive(Debug)]
 pub enum PatchParseError {
-    InvalidStart,
-    MissingSection(&'static str),
-    InvalidModuleLine(String),
-    InvalidConnectionLine(String),
-    Other(String),
+  InvalidStart,
+  MissingSection(&'static str),
+  InvalidModuleLine(String),
+  InvalidConnectionLine(String),
+  Other(String),
 }
 
-impl std::fmt::Display for PatchParseError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            PatchParseError::InvalidStart => write!(f, "Patch must start with 'patch <name>'"),
-            PatchParseError::MissingSection(s) => write!(f, "Missing section: {}", s),
-            PatchParseError::InvalidModuleLine(l) => write!(f, "Invalid module line: {}", l),
-            PatchParseError::InvalidConnectionLine(l) => write!(f, "Invalid connection line: {}", l),
-            PatchParseError::Other(msg) => write!(f, "{}", msg),
-        }
+impl PatchCodeParser {
+  pub fn new(tokenizer: ConnectionTokenizer, parser: ConnectionParser) -> Self {
+    Self { tokenizer, parser }
+  }
+
+  pub fn parse(&self, code: &str) -> Result<Patch, PatchParseError> {
+    let lines: Vec<String> = code.lines().map(|l| l.to_string()).collect();
+
+    if !lines[0].starts_with("patch ") {
+      panic!("Patch must start with 'patch <name>'");
     }
+
+    let mut section = None;
+    let mut section_lines = std::collections::HashMap::new();
+    let mut section_numbers = std::collections::HashMap::new();
+
+    for (i, line) in lines.iter().enumerate() {
+      let trimmed = line.trim_end();
+      if trimmed == "  modules:" {
+        section = Some("modules");
+        section_lines.insert("modules", Vec::new());
+        section_numbers.insert("modules", i + 1);
+        continue;
+      }
+      if trimmed == "  patch:" {
+        section = Some("patch");
+        section_lines.insert("patch", Vec::new());
+        section_numbers.insert("patch", i + 1);
+        continue;
+      }
+
+      if let Some(s) = section {
+        section_lines.get_mut(s).unwrap().push(trimmed.to_string());
+      }
+    }
+
+    let modules = section_lines["modules"]
+      .iter()
+      .filter(|l| !l.trim().is_empty())
+      .map(|l| {
+        if !regex::Regex::new(r"^ {4}[a-z][a-z0-9]*(_[a-z0-9]+)*: [A-Z][a-zA-Z0-9]*$")
+          .unwrap()
+          .is_match(l)
+        {
+          panic!("Invalid module line \"{}\"", l);
+        }
+        let parts: Vec<_> = l.trim().split(':').collect();
+        ModuleInstance {
+          id: parts[0].trim().to_string(),
+          module: Module {
+            name: parts[1].trim().to_string(),
+          },
+        }
+      })
+      .collect();
+
+    let token_lines = self
+      .tokenizer
+      .tokenize(&section_lines["patch"], section_numbers["patch"]);
+
+    println!("Tokens: {:#?}", token_lines);
+
+    let connections = self.parser.parse(&token_lines);
+
+    let input_interfaces = connections
+      .iter()
+      .filter_map(|c| match &c.source {
+        Endpoint::Interface(i) => Some(i.clone()),
+        _ => None,
+      })
+      .collect::<HashSet<_>>();
+
+    let output_interfaces = connections
+      .iter()
+      .filter_map(|c| match &c.target {
+        Endpoint::Interface(i) => Some(i.clone()),
+        _ => None,
+      })
+      .collect::<HashSet<_>>();
+
+    Ok(Patch {
+      modules,
+      connections,
+      input_interfaces,
+      output_interfaces,
+    })
+  }
 }
-
-impl std::error::Error for PatchParseError {}
-
-pub fn parse_patch_code(code: &str) -> Result<Patch, PatchParseError> {
-    let lines: Vec<&str> = code.lines().collect();
-    if lines.is_empty() || !lines[0].trim_start().starts_with("patch ") {
-        return Err(PatchParseError::InvalidStart);
-    }
-
-    // Find section headers and collect lines
-    let mut section_lines: HashMap<&str, Vec<&str>> = HashMap::new();
-    let mut section: Option<&str> = None;
-    for line in lines.iter().skip(1) {
-        let trimmed = line.trim_end();
-        if trimmed == "  modules:" {
-            section = Some("modules");
-            section_lines.insert("modules", Vec::new());
-            continue;
-        } else if trimmed == "  patch:" {
-            section = Some("patch");
-            section_lines.insert("patch", Vec::new());
-            continue;
-        }
-        if let Some(sec) = section {
-            section_lines.get_mut(sec).unwrap().push(trimmed);
-        }
-    }
-    let module_lines = section_lines.get("modules").ok_or(PatchParseError::MissingSection("modules"))?;
-    let patch_lines = section_lines.get("patch").ok_or(PatchParseError::MissingSection("patch"))?;
-
-    // Parse modules
-    let mut modules = Vec::new();
-    for line in module_lines {
-        let line = line.trim();
-        if line.is_empty() { continue; }
-        if !line.starts_with("    ") {
-            return Err(PatchParseError::InvalidModuleLine(line.to_string()));
-        }
-        let parts: Vec<&str> = line.trim().split(':').map(|s| s.trim()).collect();
-        if parts.len() != 2 {
-            return Err(PatchParseError::InvalidModuleLine(line.to_string()));
-        }
-        let id = parts[0].to_string();
-        let module_type = parts[1].to_string();
-        modules.push(ModuleInstance {
-            id,
-            module: Module { module_type },
-        });
-    }
-
-    // Parse connections (simple: [from_module].[from_port] : [to_module].[to_port])
-    let mut connections = Vec::new();
-    for line in patch_lines {
-        let line = line.trim();
-        if line.is_empty() || line.starts_with('#') { continue; }
-        // Example: [osc].out : [filter].in
-        let parts: Vec<&str> = line.split(':').collect();
-        if parts.len() != 2 {
-            return Err(PatchParseError::InvalidConnectionLine(line.to_string()));
-        }
-        let from = parts[0].trim();
-        let to = parts[1].trim();
-        let (from_module, from_port) = parse_endpoint(from)?;
-        let (to_module, to_port) = parse_endpoint(to)?;
-        connections.push(Connection {
-            from_module,
-            from_port,
-            to_module,
-            to_port,
-        });
-    }
-
-    Ok(Patch { modules, connections })
-}
-
-fn parse_endpoint(s: &str) -> Result<(String, String), PatchParseError> {
-    // Accepts [module].port or [module] . port
-    let s = s.trim();
-    if let Some(idx) = s.find('.') {
-        let (module, port) = s.split_at(idx);
-        let module = module.trim().trim_start_matches('[').trim_end_matches(']');
-        let port = port[1..].trim();
-        Ok((module.to_string(), port.to_string()))
-    } else {
-        Err(PatchParseError::Other(format!("Invalid endpoint: {}", s)))
-    }
-}
-

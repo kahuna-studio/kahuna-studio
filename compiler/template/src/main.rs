@@ -23,6 +23,7 @@ pub struct MidiState {
     pub gate: f32,
     pub frequency: f32,
     pub velocity: f32,
+    pub cc14: f32,
 }
 
 impl MidiState {
@@ -31,6 +32,7 @@ impl MidiState {
             gate: 0.0,
             frequency: 440.0,
             velocity: 0.0,
+            cc14: 0.0,
         }
     }
 }
@@ -98,6 +100,11 @@ fn setup_midi(midi_state: Arc<Mutex<MidiState>>) -> Result<midir::MidiInputConne
                 }
                 0x80 => { // Note Off
                     state.gate = 0.0;
+                }
+                0xB0 => { // Control Change
+                    if note == 14 {
+                        state.cc14 = velocity as f32 / 127.0;
+                    }
                 }
                 _ => {}
             }
