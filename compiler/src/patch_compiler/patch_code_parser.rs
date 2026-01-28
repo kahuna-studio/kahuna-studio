@@ -1,36 +1,76 @@
 use std::collections::HashSet;
-use crate::patch_compiler::connection_parser::{Connection, ConnectionParser, Endpoint};
+use crate::patch_compiler::connection_parser::{ConnectionParser};
 use crate::patch_compiler::connection_tokenizer::ConnectionTokenizer;
 
-#[derive(Debug, Clone)]
-pub struct Module {
-  pub name: String,
+#[derive(Debug)]
+pub struct Patch {
+  pub connections: Vec<Connection>
+}
+
+impl Patch {
+
+  pub fn get_input_interfaces(&self) -> HashSet<Interface> {
+    self.connections
+      .iter()
+      .filter_map(|c| match &c.source {
+        Node::Interface(i) => Some(i.clone()),
+        _ => None,
+      })
+      .collect::<HashSet<_>>()
+  }
+
+  pub fn get_output_interfaces(&self) -> HashSet<Interface> {
+    self.connections
+      .iter()
+      .filter_map(|c| match &c.target {
+        Node::Interface(i) => Some(i.clone()),
+        _ => None,
+      })
+      .collect::<HashSet<_>>()
+  }
 }
 
 #[derive(Debug, Clone)]
-pub struct ModuleInstance {
-  pub id: String,
-  pub module: Module,
+pub struct Connection {
+  pub source: Node,
+  pub source_port: String,
+  pub source_port_index: Option<u16>,
+  pub target: Node,
+  pub target_port: String,
+  pub target_port_index: Option<u16>,
+  pub type_conversion: Option<String>,
+}
+
+#[derive(Debug, Clone)]
+pub enum Node {
+  Interface(Interface),
+  ModuleInstance(ModuleInstance),
+  PolyAllocator(u16),
+  PolyMerger(u16)
 }
 
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
 pub enum Interface {
   Audio,
-  Midi,
+  Midi
 }
 
-#[derive(Debug)]
-pub struct Patch {
-  pub input_interfaces: HashSet<Interface>,
-  pub output_interfaces: HashSet<Interface>,
-  pub modules: Vec<ModuleInstance>,
-  pub connections: Vec<Connection>,
+#[derive(Debug, Clone)]
+pub struct ModuleInstance {
+  pub id: u16,
+  pub module: Module
+}
+
+#[derive(Debug, Clone)]
+pub struct Module {
+  pub name: String
 }
 
 pub struct PatchCodeParser {
-  tokenizer: ConnectionTokenizer,
-  parser: ConnectionParser,
+  connection_tokenizer: ConnectionTokenizer,
+  connection_parser: ConnectionParser,
 }
+
 #[derive(Debug)]
 pub enum PatchParseError {
   InvalidStart,
@@ -41,8 +81,8 @@ pub enum PatchParseError {
 }
 
 impl PatchCodeParser {
-  pub fn new(tokenizer: ConnectionTokenizer, parser: ConnectionParser) -> Self {
-    Self { tokenizer, parser }
+  pub fn new(connection_tokenizer: ConnectionTokenizer, connection_parser: ConnectionParser) -> Self {
+    Self { connection_tokenizer, connection_parser }
   }
 
   pub fn parse(&self, code: &str) -> Result<Patch, PatchParseError> {
@@ -54,20 +94,14 @@ impl PatchCodeParser {
 
     let mut section = None;
     let mut section_lines = std::collections::HashMap::new();
-    let mut section_numbers = std::collections::HashMap::new();
+    let mut section_line_number = std::collections::HashMap::new();
 
     for (i, line) in lines.iter().enumerate() {
       let trimmed = line.trim_end();
-      if trimmed == "  modules:" {
-        section = Some("modules");
-        section_lines.insert("modules", Vec::new());
-        section_numbers.insert("modules", i + 1);
-        continue;
-      }
       if trimmed == "  patch:" {
         section = Some("patch");
         section_lines.insert("patch", Vec::new());
-        section_numbers.insert("patch", i + 1);
+        section_line_number.insert("patch", i + 1);
         continue;
       }
 
@@ -76,55 +110,15 @@ impl PatchCodeParser {
       }
     }
 
-    let modules = section_lines["modules"]
-      .iter()
-      .filter(|l| !l.trim().is_empty())
-      .map(|l| {
-        if !regex::Regex::new(r"^ {4}[a-z][a-z0-9]*(_[a-z0-9]+)*: [A-Z][a-zA-Z0-9]*$")
-          .unwrap()
-          .is_match(l)
-        {
-          panic!("Invalid module line \"{}\"", l);
-        }
-        let parts: Vec<_> = l.trim().split(':').collect();
-        ModuleInstance {
-          id: parts[0].trim().to_string(),
-          module: Module {
-            name: parts[1].trim().to_string(),
-          },
-        }
-      })
-      .collect();
-
-    let token_lines = self
-      .tokenizer
-      .tokenize(&section_lines["patch"], section_numbers["patch"]);
+    let token_lines = self.connection_tokenizer
+      .tokenize(&section_lines["patch"], section_line_number["patch"]);
 
     println!("Tokens: {:#?}", token_lines);
 
-    let connections = self.parser.parse(&token_lines);
-
-    let input_interfaces = connections
-      .iter()
-      .filter_map(|c| match &c.source {
-        Endpoint::Interface(i) => Some(i.clone()),
-        _ => None,
-      })
-      .collect::<HashSet<_>>();
-
-    let output_interfaces = connections
-      .iter()
-      .filter_map(|c| match &c.target {
-        Endpoint::Interface(i) => Some(i.clone()),
-        _ => None,
-      })
-      .collect::<HashSet<_>>();
+    let connections = self.connection_parser.parse(&token_lines);
 
     Ok(Patch {
-      modules,
-      connections,
-      input_interfaces,
-      output_interfaces,
+      connections
     })
   }
 }

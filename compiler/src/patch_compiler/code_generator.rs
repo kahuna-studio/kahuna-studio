@@ -1,5 +1,4 @@
 use std::collections::{HashMap, HashSet};
-use crate::patch_compiler::connection_parser::{Connection, Endpoint};
 use crate::patch_compiler::patch_code_parser::{ModuleInstance, Patch};
 
 type ModuleId = String;

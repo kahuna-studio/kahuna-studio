@@ -1,22 +1,13 @@
-patch SimpleSynth:
-
-  modules:
-
-    sine_osc_0: SineOsc
-    adsr_envelope_0: AdsrEnvelope
-    multiply_0: Multiply
-    multiply_1: Multiply
-    reverb_0: Reverb
+patch Simple_Synth:
 
   patch:
 
-    (midi).frequency : frequency.[sine_osc_0]
-    [sine_osc_0].output : input_0.[multiply_0]
-    (midi).gate : gate.[adsr_envelope_0]
-    [adsr_envelope_0].envelope : input_1.[multiply_0]
-
-    [multiply_0].output : input_0.[multiply_1]
-    (midi).velocity : input_1.[multiply_1]
-
-    [multiply_1].output : input.[reverb_0]
-    [reverb_0].output : input.(audio)
+    (midi).note_event -> in.{poly:0}
+    {poly:0}.out -> note_on_to_freq -> freq.[Sine_Osc:0]
+    [Sine_Osc:0].out -> in.0.[Multiply:0]
+    {poly:0}.out -> note_to_gate -> gate.[Adsr_Envelope:0]
+    [Adsr_Envelope:0].env -> in.1.[Multiply:0]
+    (midi).velocity -> in.2.[Multiply:0]
+    [Multiply:1].out -> in.{merge:0}
+    {merge:0}.out -> in.[Reverb:0]
+    [Reverb:0].out -> in.(audio)

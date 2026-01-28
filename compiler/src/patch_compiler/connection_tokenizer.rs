@@ -3,8 +3,8 @@ use regex::Regex;
 #[derive(Debug, Clone)]
 pub struct Line {
   pub line_number: usize,
-  pub indentation: usize,
   pub tokens: Vec<Token>,
+  pub length: u16
 }
 
 #[derive(Debug, Clone)]
@@ -13,6 +13,7 @@ pub struct Token {
   pub position: usize,
   pub token_type: TokenType,
   pub identifier: Option<String>,
+  pub index: Option<u16>
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -23,18 +24,19 @@ pub enum TokenType {
   InputPort,
   OutputPort,
   ConnectOperator,
+  TypeConverter,
+  PolyAllocator,
+  PolyMerger,
 }
 
 pub struct ConnectionTokenizer {
-  base_indentation: usize,
-  spaces_per_indentation: usize,
+  indentation: usize,
 }
 
 impl ConnectionTokenizer {
   pub fn new() -> Self {
     Self {
-      base_indentation: 4,
-      spaces_per_indentation: 2,
+      indentation: 4,
     }
   }
 
@@ -54,20 +56,13 @@ impl ConnectionTokenizer {
         continue;
       }
 
-      let indent_match = Regex::new(r"^( +)").unwrap().captures(line);
-      let indent = match indent_match {
-        Some(m) if m[1].len() >= self.base_indentation => m[1].len(),
-        _ => panic!("Wrong indentation in line {}", line_number),
+      let indent_match = Regex::new(r"^ {4}[^ ]").unwrap().is_match(line);
+      if !indent_match {
+        panic!("Wrong indentation in line {}", line_number);
       };
 
-      let indentation = (indent - self.base_indentation) / self.spaces_per_indentation;
-      if (indent - self.base_indentation) % self.spaces_per_indentation != 0 {
-        panic!("Wrong indentation in line {}", line_number);
-      }
-
       let mut l = line.trim().to_string();
-      let mut position =
-        self.base_indentation + indentation * self.spaces_per_indentation + 1;
+      let mut position = self.indentation + 1;
 
       let mut tokens = Vec::new();
 
@@ -84,9 +79,10 @@ impl ConnectionTokenizer {
         {
           tokens.push(Token {
             line_number,
-            position: position + 1,
+            position,
             token_type: TokenType::Audio,
             identifier: None,
+            index: None
           });
           let consume = 7;
           l = l[consume..].to_string();
@@ -99,9 +95,10 @@ impl ConnectionTokenizer {
         {
           tokens.push(Token {
             line_number,
-            position: position + 1,
+            position,
             token_type: TokenType::Midi,
             identifier: None,
+            index: None
           });
           let consume = 6;
           l = l[consume..].to_string();
@@ -109,72 +106,130 @@ impl ConnectionTokenizer {
           continue;
         }
 
-        // Module instance [my_module_instance]
-        if let Some(caps) =
-          Regex::new(r"^\[([a-z][a-z0-9]*(?:_[a-z0-9]+)*)]").unwrap().captures(&l)
+        // Module instance [My_Module:42]
+        if let Some(captures) = Regex::new(r"^\[([A-Z][a-z0-9]*(?:_[A-Z][a-z0-9]*)*):([0-9]|[1-9][0-9]+)]").unwrap().captures(&l)
         {
-          let id = caps[1].to_string();
+          let module_name = captures[1].to_string();
+          let module_instance: u16 = captures[2].parse().unwrap();
           tokens.push(Token {
             line_number,
             position: position + 1,
             token_type: TokenType::ModuleInstance,
-            identifier: Some(id.clone()),
+            identifier: Some(module_name),
+            index: Some(module_instance)
           });
-          let consume = id.len() + 2;
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
         }
 
-        // Input ports my_input_port.[my_module_instance]
-        if let Some(caps) =
-          Regex::new(r"^([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.").unwrap().captures(&l)
+        // Input ports my_input_port.[My_Module:42] or my_input_port.5.[My_Module:42]
+        if let Some(captures) = Regex::new(r"^([a-z][a-z0-9]*(?:_[a-z0-9]+)*)\.(?:([0-9]|[1-9][0-9]+)\.)?").unwrap().captures(&l)
         {
-          let id = caps[1].to_string();
           tokens.push(Token {
             line_number,
             position,
             token_type: TokenType::InputPort,
-            identifier: Some(id.clone()),
+            identifier: Some(captures[1].to_string()),
+            index: if captures.get(2).is_some() {
+              Some(captures[2].parse().unwrap())
+            } else {
+              None
+            }
           });
-          let consume = id.len() + 1;
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
         }
 
-        // Output ports [my_module_instance].my_output_port
-        if let Some(caps) =
-          Regex::new(r"^\.([a-z][a-z0-9]*(?:_[a-z0-9]+)*)").unwrap().captures(&l)
+        // Output ports [My_Module:42].my_output_port or [My_Module:42].my_output_port.5
+        if let Some(captures) = Regex::new(r"^\.([a-z][a-z0-9]*(?:_[a-z0-9]+)*)(\.(?:[0-9]|[1-9][0-9]+))?").unwrap().captures(&l)
         {
-          let id = caps[1].to_string();
           tokens.push(Token {
             line_number,
             position: position + 1,
             token_type: TokenType::OutputPort,
-            identifier: Some(id.clone()),
+            identifier: Some(captures[1].to_string()),
+            index: if captures.get(2).is_some() {
+              Some(captures[2].parse().unwrap())
+            } else {
+              None
+            }
           });
-          let consume = id.len() + 1;
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
         }
 
         // Connect operator
-        let (regex, offset) = if tokens.is_empty() {
-          (Regex::new(r"^(: )").unwrap(), 0)
-        } else {
-          (Regex::new(r"^( : )").unwrap(), 1)
-        };
-
-        if let Some(m) = regex.captures(&l) {
+        if let Some(captures) = Regex::new(r"^( -> )").unwrap().captures(&l) {
           tokens.push(Token {
             line_number,
-            position: position + offset,
+            position: position + 1,
             token_type: TokenType::ConnectOperator,
             identifier: None,
+            index: None
           });
-          let consume = m[1].len();
+          let consume = captures[0].len();
+          l = l[consume..].to_string();
+          position += consume;
+          continue;
+        }
+
+        // Type converter note_to_frequency
+        if let Some(captures) = Regex::new(r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*").unwrap().captures(&l)
+        {
+          tokens.push(Token {
+            line_number,
+            position,
+            token_type: TokenType::TypeConverter,
+            identifier: Some(captures[0].to_string()),
+            index: None
+          });
+          let consume = captures[0].len();
+          l = l[consume..].to_string();
+          position += consume;
+          continue;
+        }
+
+        // Poly allocator
+        if let Some(captures) = Regex::new(r"^\{poly:([0-9]|[1-9][0-9]?)}").unwrap().captures(&l)
+        {
+          tokens.push(Token {
+            line_number,
+            position,
+            token_type: TokenType::PolyAllocator,
+            identifier: None,
+            index: if captures.get(1).is_some() {
+              Some(captures[1].parse().unwrap())
+            } else {
+              None
+            }
+          });
+          let consume = captures[0].len();
+          l = l[consume..].to_string();
+          position += consume;
+          continue;
+        }
+
+        // Poly merger
+        if let Some(captures) = Regex::new(r"^\{merge:([0-9]|[1-9][0-9]?)}").unwrap().captures(&l)
+        {
+          tokens.push(Token {
+            line_number,
+            position,
+            token_type: TokenType::PolyMerger,
+            identifier: None,
+            index: if captures.get(1).is_some() {
+              Some(captures[1].parse().unwrap())
+            } else {
+              None
+            }
+          });
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
@@ -188,8 +243,8 @@ impl ConnectionTokenizer {
 
       result.push(Line {
         line_number,
-        indentation,
         tokens,
+        length: (line.trim().len() + self.indentation) as u16
       });
 
       i += 1;

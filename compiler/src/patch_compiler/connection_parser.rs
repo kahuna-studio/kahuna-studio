@@ -1,19 +1,5 @@
 use crate::patch_compiler::connection_tokenizer::{Line, Token, TokenType};
-use crate::patch_compiler::patch_code_parser::Interface;
-
-#[derive(Debug, Clone)]
-pub struct Connection {
-  pub source: Endpoint,
-  pub source_port: String,
-  pub target: Endpoint,
-  pub target_port: String,
-}
-
-#[derive(Debug, Clone, Eq, PartialEq, Hash)]
-pub enum Endpoint {
-  Interface(Interface),
-  ModuleInstance(String),
-}
+use crate::patch_compiler::patch_code_parser::{Connection, Interface, Module, ModuleInstance, Node};
 
 pub struct ConnectionParser;
 
@@ -27,151 +13,127 @@ impl ConnectionParser {
   pub fn parse(&self, token_lines: &[Line]) -> Vec<Connection> {
 
     let mut connections = Vec::new();
-    let mut contexts: Vec<(Option<Token>, Option<Token>)> = Vec::new();
 
     let mut line_index = 0;
     while line_index < token_lines.len() {
-
       let line = &token_lines[line_index];
-      let prev_line = if line_index > 0 {
-        Some(&token_lines[line_index - 1])
-      } else {
-        None
-      };
+      let tokens = &line.tokens;
 
-      if !Self::is_indentation_valid(line.indentation, prev_line.map(|l| l.indentation)) {
-        panic!("Invalid indentation in line {}", line.line_number);
-      }
+      let mut source_node_token = Option::<Token>::None;
+      let mut source_node_port_token = Option::<Token>::None;
+      let mut target_node_token = Option::<Token>::None;
+      let mut target_node_port_token = Option::<Token>::None;
+      let mut type_conversion_token = Option::<Token>::None;
 
-      let mut token_index = 0;
-      while token_index < line.tokens.len() {
-        let token = &line.tokens[token_index];
-        let prev_token = if token_index > 0 {
-          Some(&line.tokens[token_index - 1])
-        } else {
-          None
-        };
-
-        match token.token_type {
-
-          TokenType::ModuleInstance | TokenType::Audio | TokenType::Midi => {
-            if token_index == 0 {
-              if line.indentation != 0 {
-                panic!(
-                  "Only lines without extra indentation can start with a module instance. Line {}, position {}",
-                  token.line_number, token.position
-                );
-              }
-            } else {
-              if prev_token.unwrap().token_type != TokenType::InputPort {
-                panic!(
-                  "Invalid position for module instance. Line {}, position {}",
-                  token.line_number, token.position
-                );
-              }
-
-              let source = line.tokens.get(token_index - 4)
-                .cloned()
-                .or_else(|| contexts[line.indentation - 1].0.clone())
-                .unwrap();
-
-              let source_port = line.tokens.get(token_index - 3)
-                .cloned()
-                .or_else(|| contexts[line.indentation - 1].1.clone())
-                .unwrap();
-
-              connections.push(Connection {
-                source: match source.token_type {
-                  TokenType::Audio => Endpoint::Interface(Interface::Audio),
-                  TokenType::Midi => Endpoint::Interface(Interface::Midi),
-                  TokenType::ModuleInstance => Endpoint::ModuleInstance(source.identifier.unwrap()),
-                  _ => panic!("Invalid source token type")
-                },
-                source_port: source_port.identifier.unwrap(),
-                target: match token.token_type {
-                  TokenType::Audio => Endpoint::Interface(Interface::Audio),
-                  TokenType::Midi => Endpoint::Interface(Interface::Midi),
-                  TokenType::ModuleInstance => Endpoint::ModuleInstance(token.identifier.clone().unwrap()),
-                  _ => panic!("Invalid target token type")
-                },
-                target_port: prev_token.unwrap().identifier.clone().unwrap(),
-              });
-            }
-          }
-
-          TokenType::OutputPort => {
-            if token_index == 0 && line.indentation == 0 {
-              panic!(
-                "Only lines with extra indentation can start with an output port declaration. Line {}, position {}",
-                token.line_number, token.position
-              );
-            }
-            if let Some(prev) = prev_token {
-              if ![TokenType::Audio, TokenType::Midi, TokenType::ModuleInstance].contains(&prev.token_type) {
-                panic!(
-                  "Invalid position for output port declaration. Line {}, position {}",
-                  token.line_number, token.position
-                );
-              }
-            }
-          }
-
-          TokenType::ConnectOperator => {
-            if token_index == 0 && line_index == 0 {
-              panic!(
-                "Patch cannot start with a connection operator. Line {}, position {}",
-                token.line_number, token.position
-              );
-            }
-          }
-
-          TokenType::InputPort => {
-            if token_index == 0 {
-              panic!(
-                "Line cannot start with an input port declaration. Line {}, position {}",
-                token.line_number, token.position
-              );
-            }
-            if prev_token.unwrap().token_type != TokenType::ConnectOperator {
-              panic!(
-                "Invalid position for input port declaration. Line {}, position {}",
-                token.line_number, token.position
-              );
-            }
-          }
-        }
-
-        token_index += 1;
-      }
-
-      let last = line.tokens.last().unwrap();
-      if contexts.len() <= line.indentation {
-        contexts.resize(line.indentation + 1, (None, None));
-      }
-
-      match last.token_type {
-        TokenType::ModuleInstance => {
-          contexts[line.indentation] = (Some(last.clone()), None);
-        }
-        TokenType::OutputPort => {
-          let module = line.tokens[line.tokens.len() - 2].clone();
-          contexts[line.indentation] = (Some(module), Some(last.clone()));
+      match tokens[0].token_type {
+        TokenType::Audio | TokenType::Midi | TokenType::ModuleInstance | TokenType::PolyAllocator | TokenType::PolyMerger => {
+          source_node_token = Some(tokens[0].clone());
         }
         _ => {
-          contexts[line.indentation] = (None, None);
+          panic!("Invalid token in line {}, position {}. Source node token expected.", line.line_number, tokens[0].position);
         }
       }
+
+      if tokens.len() < 2 {
+        panic!("Missing output port in line {}, position {}", line.line_number, line.length + 1);
+      }
+
+      match tokens[1].token_type {
+        TokenType::OutputPort => {
+          source_node_port_token = Some(tokens[1].clone());
+        }
+        _ => {
+          panic!("Invalid token in line {}, position {}. Output port expected.", line.line_number, tokens[1].position);
+        }
+      }
+
+      if tokens.len() < 3 {
+        panic!("Missing connection token in line {}, position {}", line.line_number, line.length + 1);
+      }
+      if tokens[2].token_type != TokenType::ConnectOperator {
+        panic!("Invalid token in line {}, position {}. Connection token '->' expected.", line.line_number, tokens[2].position);
+      }
+
+      if tokens.len() < 4 {
+        panic!("Missing type conversion or input port token in line {}, position {}", line.line_number, line.length + 1);
+      }
+      if tokens[3].token_type != TokenType::TypeConverter && tokens[3].token_type != TokenType::InputPort {
+        panic!("Invalid token in line {}, position {}. Type converter or input port expected.", line.line_number, tokens[3].position);
+      }
+
+      let mut i = 3;
+      if tokens[3].token_type == TokenType::TypeConverter {
+        type_conversion_token = Some(tokens[3].clone());
+        if tokens.len() < 5 {
+          panic!("Missing connection token in line {}, position {}", line.line_number, line.length + 1);
+        }
+        if tokens[4].token_type != TokenType::ConnectOperator {
+          panic!("Invalid token in line {}, position {}. Connection token '->' expected.", line.line_number, tokens[4].position);
+        }
+        i = 5;
+      }
+
+      match tokens[i].token_type {
+        TokenType::InputPort => {
+          target_node_port_token = Some(tokens[i].clone());
+        },
+        _ => {
+          panic!("Invalid token in line {}, position {}. Input port expected.", line.line_number, tokens[i].position);
+        }
+      }
+
+      if tokens.len() < i + 1 {
+        panic!("Missing target node token in line {}, position {}", line.line_number, line.length + 1);
+      }
+      match tokens[i + 1].token_type {
+        TokenType::Audio | TokenType::Midi | TokenType::ModuleInstance | TokenType::PolyAllocator | TokenType::PolyMerger => {
+          target_node_token = Some(tokens[i + 1].clone());
+        },
+        _ => {
+          panic!("Invalid token in line {}, position {}. Target node token expected.", line.line_number, tokens[i + 1].position);
+        }
+      }
+
+      if tokens.len() != i + 2 {
+        panic!("Unexpected token in line {}, position {}. Newline expected.", line.line_number, tokens[i + 2].position);
+      }
+
+      connections.push(Connection {
+        source: match source_node_token.clone().unwrap().token_type {
+          TokenType::Audio => Node::Interface(Interface::Audio),
+          TokenType::Midi => Node::Interface(Interface::Midi),
+          TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
+            module: Module {
+              name: source_node_token.clone().unwrap().identifier.unwrap()
+            },
+            id: source_node_token.unwrap().index.unwrap()
+          }),
+          TokenType::PolyAllocator => Node::PolyAllocator(source_node_token.unwrap().index.unwrap()),
+          TokenType::PolyMerger => Node::PolyMerger(source_node_token.unwrap().index.unwrap()),
+          _ => panic!("Invalid source token type")
+        },
+        source_port: source_node_port_token.clone().unwrap().identifier.unwrap(),
+        source_port_index: source_node_port_token.unwrap().index,
+        target: match target_node_token.clone().unwrap().token_type {
+          TokenType::Audio => Node::Interface(Interface::Audio),
+          TokenType::Midi => Node::Interface(Interface::Midi),
+          TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
+            module: Module {
+              name: target_node_token.clone().unwrap().identifier.unwrap()
+            },
+            id: target_node_token.unwrap().index.unwrap()
+          }),
+          TokenType::PolyAllocator => Node::PolyAllocator(target_node_token.unwrap().index.unwrap()),
+          TokenType::PolyMerger => Node::PolyMerger(target_node_token.unwrap().index.unwrap()),
+          _ => panic!("Invalid source token type")
+        },
+        target_port: target_node_port_token.clone().unwrap().identifier.unwrap(),
+        target_port_index: target_node_port_token.unwrap().index,
+        type_conversion: type_conversion_token.map(|t| t.identifier.unwrap()),
+      });
 
       line_index += 1;
     }
-
     connections
-  }
-
-  fn is_indentation_valid(indentation: usize, last: Option<usize>) -> bool {
-    match last {
-      None => indentation == 0,
-      Some(last) => indentation <= last + 1,
-    }
   }
 }
