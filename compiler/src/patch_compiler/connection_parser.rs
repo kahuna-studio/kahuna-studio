@@ -1,18 +1,39 @@
 use crate::patch_compiler::connection_tokenizer::{Line, Token, TokenType};
-use crate::patch_compiler::patch_code_parser::{Connection, Interface, Module, ModuleInstance, Node};
+use crate::patch_compiler::patch_code_parser::{
+  Connection, Interface, Module, ModuleInstance, Node,
+};
+
+#[derive(Debug)]
+pub struct PatchParseError {
+  pub line: usize,
+  pub pos: usize,
+  pub message: String,
+}
+
+pub struct ConnectionParseResult {
+  pub connections: Vec<Connection>,
+  pub errors: Vec<PatchParseError>,
+}
 
 pub struct ConnectionParser;
 
 impl ConnectionParser {
-
-  pub fn parse(&self, token_lines: &[Line]) -> Vec<Connection> {
-
-    token_lines.iter().map(|line| {
-      Self::parse_line(&line)
-    }).collect()
+  pub fn parse(&self, token_lines: &[Line]) -> ConnectionParseResult {
+    let mut connections = Vec::new();
+    let mut errors = Vec::new();
+    for line in token_lines.iter().filter(|l| !l.tokens.is_empty()) {
+      match Self::parse_line(line) {
+        Ok(conn) => connections.push(conn),
+        Err(err) => errors.push(err),
+      }
+    }
+    ConnectionParseResult {
+      connections,
+      errors,
+    }
   }
 
-  fn parse_line(line: &Line) -> Connection {
+  fn parse_line(line: &Line) -> Result<Connection, PatchParseError> {
     let source_node_token: Option<Token>;
     let source_node_port_token: Option<Token>;
     let target_node_token: Option<Token>;
@@ -22,16 +43,28 @@ impl ConnectionParser {
     let tokens = &line.tokens;
 
     match tokens[0].token_type {
-      TokenType::Audio | TokenType::Midi | TokenType::ModuleInstance | TokenType::PolyAllocator | TokenType::PolyMerger => {
+      TokenType::Audio
+      | TokenType::Midi
+      | TokenType::ModuleInstance
+      | TokenType::PolyAllocator
+      | TokenType::PolyMerger => {
         source_node_token = Some(tokens[0].clone());
       }
       _ => {
-        panic!("Invalid token in line {}, position {}. Source node token expected.", line.line_number, tokens[0].position);
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: tokens[0].position,
+          message: "A line has to start with a node.".to_string()
+        });
       }
     }
 
     if tokens.len() < 2 {
-      panic!("Missing output port in line {}, position {}", line.line_number, line.length + 1);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: line.length + 1,
+        message: "Missing output port.".to_string()
+      });
     }
 
     match tokens[1].token_type {
@@ -39,70 +72,143 @@ impl ConnectionParser {
         source_node_port_token = Some(tokens[1].clone());
       }
       _ => {
-        panic!("Invalid token in line {}, position {}. Output port expected.", line.line_number, tokens[1].position);
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: tokens[1].position,
+          message: "Output port expected.".to_string()
+        });
       }
     }
 
     if tokens.len() < 3 {
-      panic!("Missing connection token in line {}, position {}", line.line_number, line.length + 1);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: line.length + 1,
+        message: "Missing connection token.".to_string(),
+      });
     }
     if tokens[2].token_type != TokenType::ConnectOperator {
-      panic!("Invalid token in line {}, position {}. Connection token '->' expected.", line.line_number, tokens[2].position);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: tokens[2].position,
+        message: "Connection token expected.".to_string()
+      });
     }
 
     if tokens.len() < 4 {
-      panic!("Missing type conversion or input port token in line {}, position {}", line.line_number, line.length + 1);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: line.length + 1,
+        message: "Missing type converter or input port.".to_string()
+      });
     }
-    if tokens[3].token_type != TokenType::TypeConverter && tokens[3].token_type != TokenType::InputPort {
-      panic!("Invalid token in line {}, position {}. Type converter or input port expected.", line.line_number, tokens[3].position);
+    if tokens[3].token_type != TokenType::TypeConverter
+      && tokens[3].token_type != TokenType::InputPort
+    {
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: tokens[3].position,
+        message: "Type converter or input port expected.".to_string()
+      });
     }
 
     let mut i = 3;
     if tokens[3].token_type == TokenType::TypeConverter {
       type_conversion_token = Some(tokens[3].clone());
       if tokens.len() < 5 {
-        panic!("Missing connection token in line {}, position {}", line.line_number, line.length + 1);
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: line.length + 1,
+          message: "Missing connection token".to_string()
+        });
       }
       if tokens[4].token_type != TokenType::ConnectOperator {
-        panic!("Invalid token in line {}, position {}. Connection token '->' expected.", line.line_number, tokens[4].position);
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: tokens[4].position,
+          message: "Connection token expected.".to_string()
+        });
       }
       i = 5;
     }
 
-    match tokens[i].token_type {
-      TokenType::InputPort => {
-        target_node_port_token = Some(tokens[i].clone());
-      },
-      _ => {
-        panic!("Invalid token in line {}, position {}. Input port expected.", line.line_number, tokens[i].position);
+    match tokens.get(i) {
+      Some(token) if token.token_type == TokenType::InputPort => {
+        target_node_port_token = Some(token.clone());
+      }
+      Some(token) => {
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: token.position,
+          message: "Input port expected.".to_string()
+        });
+      }
+      None => {
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: line.length + 1,
+          message: "Missing input port.".to_string()
+        });
       }
     }
 
     if tokens.len() < i + 1 {
-      panic!("Missing target node token in line {}, position {}", line.line_number, line.length + 1);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: line.length + 1,
+        message: "Missing target node.".to_string()
+      });
     }
-    match tokens[i + 1].token_type {
-      TokenType::Audio | TokenType::Midi | TokenType::ModuleInstance | TokenType::PolyAllocator | TokenType::PolyMerger => {
-        target_node_token = Some(tokens[i + 1].clone());
-      },
-      _ => {
-        panic!("Invalid token in line {}, position {}. Target node token expected.", line.line_number, tokens[i + 1].position);
+    match tokens.get(i + 1) {
+      Some(token)
+        if token.token_type == TokenType::Audio
+          || token.token_type == TokenType::Midi
+          || token.token_type == TokenType::ModuleInstance
+          || token.token_type == TokenType::PolyAllocator
+          || token.token_type == TokenType::PolyMerger =>
+      {
+        target_node_token = Some(token.clone());
+      }
+      Some(token) => {
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: token.position,
+          message: "Target node token expected.".to_string()
+        });
+      }
+      None => {
+        return Err(PatchParseError {
+          line: line.line_number,
+          pos: line.length + 1,
+          message: "Missing target node.".to_string()
+        });
       }
     }
 
     if tokens.len() != i + 2 {
-      panic!("Unexpected token in line {}, position {}. Newline expected.", line.line_number, tokens[i + 2].position);
+      return Err(PatchParseError {
+        line: line.line_number,
+        pos: line.length + 1,
+        message: "Newline expected.".to_string()
+      });
     }
 
-    Self::create_connection(
+    Ok(Self::create_connection(
       source_node_token.unwrap(),
       source_node_port_token.unwrap(),
       target_node_token.unwrap(),
       target_node_port_token.unwrap(),
-      type_conversion_token)
+      type_conversion_token,
+    ))
   }
 
-  fn create_connection(source_node_token: Token, source_node_port_token: Token, target_node_token: Token, target_node_port_token: Token, type_conversion_token: Option<Token>) -> Connection {
+  fn create_connection(
+    source_node_token: Token,
+    source_node_port_token: Token,
+    target_node_token: Token,
+    target_node_port_token: Token,
+    type_conversion_token: Option<Token>,
+  ) -> Connection {
     Connection {
       source: Self::create_node(source_node_token),
       source_port: source_node_port_token.clone().identifier.unwrap(),
@@ -120,13 +226,13 @@ impl ConnectionParser {
       TokenType::Midi => Node::Interface(Interface::Midi(token.index.unwrap())),
       TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
         module: Module {
-          name: token.clone().identifier.unwrap()
+          name: token.clone().identifier.unwrap(),
         },
-        id: token.index.unwrap()
+        id: token.index.unwrap(),
       }),
       TokenType::PolyAllocator => Node::PolyAllocator(token.index.unwrap()),
       TokenType::PolyMerger => Node::PolyMerger(token.index.unwrap()),
-      _ => panic!("Invalid token type")
+      _ => panic!("Invalid token type"),
     }
   }
 }

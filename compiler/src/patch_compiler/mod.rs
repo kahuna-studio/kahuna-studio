@@ -4,9 +4,9 @@ mod connection_tokenizer;
 mod connection_parser;
 
 use patch_code_parser::PatchCodeParser;
-use patch_code_parser::PatchParseError;
+use crate::patch_compiler::connection_parser::PatchParseError;
 
-pub fn parse_patch_code(code: &str) -> Result<patch_code_parser::Patch, PatchParseError> {
+pub fn parse_patch_code(code: &str) -> Result<patch_code_parser::Patch, Vec<PatchParseError>> {
   
   let patch_code_parser = PatchCodeParser::new(
     connection_tokenizer::ConnectionTokenizer::new(),

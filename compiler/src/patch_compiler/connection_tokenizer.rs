@@ -4,7 +4,7 @@ use regex::Regex;
 pub struct Line {
   pub line_number: usize,
   pub tokens: Vec<Token>,
-  pub length: u16
+  pub length: usize
 }
 
 #[derive(Debug, Clone)]
@@ -244,7 +244,7 @@ impl ConnectionTokenizer {
       result.push(Line {
         line_number,
         tokens,
-        length: (line.trim().len() + self.indentation) as u16
+        length: line.trim().len() + self.indentation
       });
 
       i += 1;

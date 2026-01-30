@@ -1,5 +1,5 @@
 use std::collections::HashSet;
-use crate::patch_compiler::connection_parser::{ConnectionParser};
+use crate::patch_compiler::connection_parser::{ConnectionParser, PatchParseError};
 use crate::patch_compiler::connection_tokenizer::ConnectionTokenizer;
 
 #[derive(Debug)]
@@ -71,21 +71,12 @@ pub struct PatchCodeParser {
   connection_parser: ConnectionParser,
 }
 
-#[derive(Debug)]
-pub enum PatchParseError {
-  InvalidStart,
-  MissingSection(&'static str),
-  InvalidModuleLine(String),
-  InvalidConnectionLine(String),
-  Other(String),
-}
-
 impl PatchCodeParser {
   pub fn new(connection_tokenizer: ConnectionTokenizer, connection_parser: ConnectionParser) -> Self {
     Self { connection_tokenizer, connection_parser }
   }
 
-  pub fn parse(&self, code: &str) -> Result<Patch, PatchParseError> {
+  pub fn parse(&self, code: &str) -> Result<Patch, Vec<PatchParseError>> {
     let lines: Vec<String> = code.lines().map(|l| l.to_string()).collect();
 
     if !lines[0].starts_with("patch ") {
@@ -115,10 +106,12 @@ impl PatchCodeParser {
 
     println!("Tokens: {:#?}", token_lines);
 
-    let connections = self.connection_parser.parse(&token_lines);
+    let result = self.connection_parser.parse(&token_lines);
 
-    Ok(Patch {
-      connections
-    })
+    if result.errors.len() > 0 {
+      Err(result.errors)
+    } else {
+      Ok(Patch { connections: result.connections })
+    }
   }
 }
