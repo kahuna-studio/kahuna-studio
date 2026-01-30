@@ -5,11 +5,6 @@ pub struct ConnectionParser;
 
 impl ConnectionParser {
 
-  pub fn new() -> Self {
-    Self {
-    }
-  }
-
   pub fn parse(&self, token_lines: &[Line]) -> Vec<Connection> {
 
     let mut connections = Vec::new();
@@ -19,10 +14,10 @@ impl ConnectionParser {
       let line = &token_lines[line_index];
       let tokens = &line.tokens;
 
-      let mut source_node_token = Option::<Token>::None;
-      let mut source_node_port_token = Option::<Token>::None;
-      let mut target_node_token = Option::<Token>::None;
-      let mut target_node_port_token = Option::<Token>::None;
+      let source_node_token: Option<Token>;
+      let source_node_port_token: Option::<Token>;
+      let target_node_token: Option::<Token>;
+      let target_node_port_token: Option::<Token>;
       let mut type_conversion_token = Option::<Token>::None;
 
       match tokens[0].token_type {
@@ -98,42 +93,43 @@ impl ConnectionParser {
         panic!("Unexpected token in line {}, position {}. Newline expected.", line.line_number, tokens[i + 2].position);
       }
 
-      connections.push(Connection {
-        source: match source_node_token.clone().unwrap().token_type {
-          TokenType::Audio => Node::Interface(Interface::Audio),
-          TokenType::Midi => Node::Interface(Interface::Midi),
-          TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
-            module: Module {
-              name: source_node_token.clone().unwrap().identifier.unwrap()
-            },
-            id: source_node_token.unwrap().index.unwrap()
-          }),
-          TokenType::PolyAllocator => Node::PolyAllocator(source_node_token.unwrap().index.unwrap()),
-          TokenType::PolyMerger => Node::PolyMerger(source_node_token.unwrap().index.unwrap()),
-          _ => panic!("Invalid source token type")
-        },
-        source_port: source_node_port_token.clone().unwrap().identifier.unwrap(),
-        source_port_index: source_node_port_token.unwrap().index,
-        target: match target_node_token.clone().unwrap().token_type {
-          TokenType::Audio => Node::Interface(Interface::Audio),
-          TokenType::Midi => Node::Interface(Interface::Midi),
-          TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
-            module: Module {
-              name: target_node_token.clone().unwrap().identifier.unwrap()
-            },
-            id: target_node_token.unwrap().index.unwrap()
-          }),
-          TokenType::PolyAllocator => Node::PolyAllocator(target_node_token.unwrap().index.unwrap()),
-          TokenType::PolyMerger => Node::PolyMerger(target_node_token.unwrap().index.unwrap()),
-          _ => panic!("Invalid source token type")
-        },
-        target_port: target_node_port_token.clone().unwrap().identifier.unwrap(),
-        target_port_index: target_node_port_token.unwrap().index,
-        type_conversion: type_conversion_token.map(|t| t.identifier.unwrap()),
-      });
+      connections.push(Self::create_connection(
+        source_node_token.unwrap(),
+        source_node_port_token.unwrap(),
+        target_node_token.unwrap(),
+        target_node_port_token.unwrap(),
+        type_conversion_token));
 
       line_index += 1;
     }
     connections
+  }
+
+  fn create_connection(source_node_token: Token, source_node_port_token: Token, target_node_token: Token, target_node_port_token: Token, type_conversion_token: Option<Token>) -> Connection {
+    Connection {
+      source: Self::create_node(source_node_token),
+      source_port: source_node_port_token.clone().identifier.unwrap(),
+      source_port_index: source_node_port_token.index,
+      target: Self::create_node(target_node_token),
+      target_port: target_node_port_token.clone().identifier.unwrap(),
+      target_port_index: target_node_port_token.index,
+      type_conversion: type_conversion_token.map(|t| t.identifier.unwrap()),
+    }
+  }
+
+  fn create_node(token: Token) -> Node {
+    match token.clone().token_type {
+      TokenType::Audio => Node::Interface(Interface::Audio(token.index.unwrap())),
+      TokenType::Midi => Node::Interface(Interface::Midi(token.index.unwrap())),
+      TokenType::ModuleInstance => Node::ModuleInstance(ModuleInstance {
+        module: Module {
+          name: token.clone().identifier.unwrap()
+        },
+        id: token.index.unwrap()
+      }),
+      TokenType::PolyAllocator => Node::PolyAllocator(token.index.unwrap()),
+      TokenType::PolyMerger => Node::PolyMerger(token.index.unwrap()),
+      _ => panic!("Invalid token type")
+    }
   }
 }

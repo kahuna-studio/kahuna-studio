@@ -10,7 +10,7 @@ pub fn parse_patch_code(code: &str) -> Result<patch_code_parser::Patch, PatchPar
   
   let patch_code_parser = PatchCodeParser::new(
     connection_tokenizer::ConnectionTokenizer::new(),
-    connection_parser::ConnectionParser::new(),
+    connection_parser::ConnectionParser {},
   );
   
   patch_code_parser.parse(code)

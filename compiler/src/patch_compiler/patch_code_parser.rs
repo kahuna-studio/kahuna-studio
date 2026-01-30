@@ -51,8 +51,8 @@ pub enum Node {
 
 #[derive(Debug, Clone, Eq, PartialEq, Hash)]
 pub enum Interface {
-  Audio,
-  Midi
+  Audio(u16),
+  Midi(u16)
 }
 
 #[derive(Debug, Clone)]

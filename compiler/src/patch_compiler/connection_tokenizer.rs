@@ -30,7 +30,7 @@ pub enum TokenType {
 }
 
 pub struct ConnectionTokenizer {
-  indentation: usize,
+  indentation: usize
 }
 
 impl ConnectionTokenizer {
@@ -75,32 +75,32 @@ impl ConnectionTokenizer {
         }
 
         // Audio
-        if Regex::new(r"^\(audio\)").unwrap().captures(&l).is_some()
+        if let Some(captures) = Regex::new(r"^\(audio:([0-9]|[1-9][0-9]+)\)").unwrap().captures(&l)
         {
           tokens.push(Token {
             line_number,
             position,
             token_type: TokenType::Audio,
             identifier: None,
-            index: None
+            index: Some(captures[1].parse().unwrap())
           });
-          let consume = 7;
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
         }
 
         // MIDI
-        if Regex::new(r"^\(midi\)").unwrap().captures(&l).is_some()
+        if let Some(captures) = Regex::new(r"^\(midi:([0-9]|[1-9][0-9]+)\)").unwrap().captures(&l)
         {
           tokens.push(Token {
             line_number,
             position,
             token_type: TokenType::Midi,
             identifier: None,
-            index: None
+            index: Some(captures[1].parse().unwrap())
           });
-          let consume = 6;
+          let consume = captures[0].len();
           l = l[consume..].to_string();
           position += consume;
           continue;
