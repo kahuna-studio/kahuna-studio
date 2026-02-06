@@ -31,7 +31,7 @@ export class ProjectCodeBaseRepository {
       invoke(
         'get_directory_contents',
         {
-          path: path,
+          path,
           ignoreDirectories: ['.git']
         }
       )).pipe(

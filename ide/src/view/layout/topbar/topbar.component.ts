@@ -11,6 +11,7 @@ import {combineLatestWith, map} from 'rxjs/operators'
 import {BehaviorSubject, filter, Observable, take} from 'rxjs'
 import {BaseComponent} from '../../base-component'
 import {invoke} from '@tauri-apps/api/core'
+import {ApplicationContext} from '../../../application/application-context'
 
 @Component({
   selector: 'kh-topbar',
@@ -33,8 +34,9 @@ export class TopbarComponent extends BaseComponent {
   protected runState$ = new BehaviorSubject<RunState>(RunState.Stopped)
 
   constructor(
-    public readonly layoutService: LayoutService,
-    public readonly projectWorkspace: ProjectWorkspace) {
+    protected readonly layoutService: LayoutService,
+    private readonly projectWorkspace: ProjectWorkspace,
+    private readonly applicationContext: ApplicationContext) {
 
     super()
 
@@ -61,9 +63,15 @@ export class TopbarComponent extends BaseComponent {
 
   protected async runClicked() {
     this.runState$.next(RunState.Loading)
-    const jobId = (await invoke('build_and_run')) as number
-    this.jobId$.next(jobId)
-    this.runState$.next(RunState.Running)
+    this.applicationContext.project$
+      .pipe(
+        take(1),
+        map(project => project!.path))
+      .subscribe(async projectPath => {
+        const jobId = (await invoke('build_and_run', {projectPath})) as number
+        this.jobId$.next(jobId)
+        this.runState$.next(RunState.Running)
+      })
   }
 
   protected stopClicked() {
