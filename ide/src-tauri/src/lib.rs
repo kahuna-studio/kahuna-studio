@@ -85,14 +85,10 @@ pub fn run() {
   #[command]
   pub async fn build_and_run() -> Result<JobId, String> {
 
-
-    let white_noise_example_project_dir =
-      format!("{}/basic_synth", get_example_projects_location());
+    let project_dir = format!("{}/basic_synth", get_example_projects_location());
 
     tauri::async_runtime::spawn_blocking(move || {
-      kahuna_compiler::compile_and_run(
-        format!("{}/src/basic_synth.patch.kh", white_noise_example_project_dir).into(),
-        white_noise_example_project_dir.into())
+      kahuna_compiler::compile_and_run(project_dir.into())
     })
       .await
       .map_err(|e| e.to_string())?          // JoinError
