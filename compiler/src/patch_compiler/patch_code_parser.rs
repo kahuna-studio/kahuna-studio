@@ -1,6 +1,6 @@
-use std::collections::HashSet;
-use crate::patch_compiler::connection_parser::{ConnectionParser, PatchParseError};
+use crate::patch_compiler::connection_parser::ConnectionParser;
 use crate::patch_compiler::connection_tokenizer::ConnectionTokenizer;
+use std::collections::HashSet;
 
 #[derive(Debug)]
 pub struct Patch {
@@ -64,6 +64,13 @@ pub struct ModuleInstance {
 #[derive(Debug, Clone)]
 pub struct Module {
   pub name: String
+}
+
+#[derive(Debug)]
+pub struct PatchParseError {
+  pub line: usize,
+  pub pos: usize,
+  pub message: String,
 }
 
 pub struct PatchCodeParser {

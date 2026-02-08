@@ -1,14 +1,5 @@
 use crate::patch_compiler::connection_tokenizer::{Line, Token, TokenType};
-use crate::patch_compiler::patch_code_parser::{
-  Connection, Interface, Module, ModuleInstance, Node,
-};
-
-#[derive(Debug)]
-pub struct PatchParseError {
-  pub line: usize,
-  pub pos: usize,
-  pub message: String,
-}
+use crate::patch_compiler::patch_code_parser::{Connection, Interface, Module, ModuleInstance, Node, PatchParseError};
 
 pub struct ConnectionParseResult {
   pub connections: Vec<Connection>,

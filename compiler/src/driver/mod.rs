@@ -1,10 +1,12 @@
 mod collector;
 
+use colored::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 use crate::driver::collector::collect_project_layout;
-use crate::module_compiler::{generate_module_code, parse_module};
-use crate::patch_compiler::parse_patch_code;
+use crate::module_compiler::parse_module;
+use crate::module_compiler::basics::File;
+use crate::patch_compiler::{parse_patch_code, Patch, PatchParseError};
 
 
 
@@ -27,49 +29,98 @@ pub struct SourceFile {
 
 pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
 
-  println!("[Compiler] Compiling project in {} ...", project_dir.display());
-  println!("[Compiler]");
-  println!("[Compiler] Collecting project layout ...");
+  println!();
+  println!("{}", "=======================================================================".cyan().bold());
+  println!("{}{}", "  Compiling project ".cyan().bold(),  project_dir.display().to_string());
+  println!("{}", "=======================================================================".cyan().bold());
+  println!("{}", "  Collecting".cyan().bold());
+  println!("{}", "=======================================================================".cyan().bold());
   let result = collect_project_layout(project_dir);
 
   if !result.diagnostics.is_empty() {
-    println!("[Compiler] Errors:");
+    println!("{}", "❌ Error".red().bold());
     for d in &result.diagnostics {
       println!("{}: {}", d.id, d.message);
     }
+  } else {
+    println!("{}", "✅ Success".green().bold());
   }
-
-  println!("[Compiler] Project layout:");
+  println!();
   println!("{:#?}", result.layout);
 
+
+  println!();
+  println!("{}", "=======================================================================".cyan().bold());
+  println!("{}", "  Compiling modules".cyan().bold());
+  println!("{}", "=======================================================================".cyan().bold());
+
   for module in &result.layout.source_files.modules {
-    let result = compile_module_file(&*module.path, project_dir);
-    println!("[Compiler] Module parser result: {:#?}", result);
+    let result = compile_module_file(&*module.path);
+    match result {
+      Err(error) => {
+        println!("{}{}", "❌ Error compiling module ".red().bold(), module.path.display());
+        println!();
+        println!("{:?}", error);
+        println!();
+      }
+      Ok(file) => {
+        println!("{}{}", "✅ Successfully compiled ".green().bold(), module.path.display());
+        println!();
+        println!("{:?}", file);
+        println!();
+      }
+    }
   }
+
+  println!();
+  println!("{}", "=======================================================================".cyan().bold());
+  println!("{}", "  Compiling patches".cyan().bold());
+  println!("{}", "=======================================================================".cyan().bold());
 
   for patch in &result.layout.source_files.patches {
-    let result = compile_patch_file(&*patch.path, project_dir);
-    println!("[Compiler] Patch parser result: {:#?}", result);
+
+    let result = compile_patch_file(&*patch.path);
+
+    match result {
+      Err(error) => {
+        println!("{}{}", "❌ Error compiling patch ".red().bold(), patch.path.display());
+        println!();
+        println!("{:?}", error);
+        println!();
+      }
+      Ok(p) => {
+        println!("{}{}", "✅ Successfully compiled ".green().bold(), patch.path.display());
+        println!();
+        println!("{:?}", p);
+        println!();
+      }
+    }
   }
 
   Ok(())
 }
 
-pub fn compile_patch_file(input: &Path, project_dir: &Path) -> anyhow::Result<()> {
-  println!("[Compiler] Compiling patch file: {}", input.display());
-
-  let source = fs::read_to_string(input)?;
-  let patch = parse_patch_code(&source).map_err(|e| anyhow::anyhow!("Parsing error: {:?}", e))?;
-
-  println!("[Compiler] Parsed patch: {:?}", patch);
-
+pub fn compile_patch_file(path: &Path) -> Result<Patch, Vec<PatchParseError>> {
+  println!("{}{}", "  Compiling patch ".cyan().bold(), path.display().to_string().bold());
+  println!("{}", "-----------------------------------------------------------------------".cyan().bold());
+  let source = fs::read_to_string(path);
+  parse_patch_code(&source.unwrap())
   //let generated = generate_patch_code(&patch);
+}
+
+pub fn compile_module_file(path: &Path) -> Result<File, String> {
+  println!("{}{}", "  Compiling module ".cyan().bold(), path.display().to_string().bold());
+  println!("{}", "-----------------------------------------------------------------------".cyan().bold());
+  let source = fs::read_to_string(path);
+  parse_module(&source.unwrap())
+
+  //let generated = generate_module_code(&ast);
 
   // Create the temporary directory if it doesn't exist
-  let tmp_dir = get_temp_dir(&project_dir);
-  if !tmp_dir.exists() {
-    fs::create_dir_all(&tmp_dir)?;
-  }
+  //let tmp_dir = get_temp_dir(&project_dir);
+  //if !tmp_dir.exists() {
+  //  fs::create_dir_all(&tmp_dir)?;
+  //}
 
   // Copy the template directory into the target directory
   //let project_root = env!("CARGO_MANIFEST_DIR");
@@ -77,57 +128,20 @@ pub fn compile_patch_file(input: &Path, project_dir: &Path) -> anyhow::Result<()
   //copy_dir_all(template_dir, &tmp_dir)?;
 
   // Determine output file path
-  let patch_name = input
-    .file_stem()
-    .unwrap()
-    .to_string_lossy()
-    .replace('.', "_");
+  //let module_name = input
+  //  .file_stem()
+  //  .unwrap()
+  //  .to_string_lossy()
+  //  .replace('.', "_");
 
-  let out_src_dir = tmp_dir.join("src");
-  fs::create_dir_all(&out_src_dir)?;
-  let out_file = out_src_dir.join(format!("{patch_name}.rs"));
+  //let out_src_dir = tmp_dir.join("src");
+  //fs::create_dir_all(&out_src_dir)?;
+  //let out_file = out_src_dir.join(format!("{module_name}.rs"));
 
   // Write the generated Rust code
-  println!(
-    "[Compiler] Writing generated code to: {}",
-    out_file.display()
-  );
   //fs::write(&out_file, generated)?;
 
-  Ok(())
-}
-
-pub fn compile_module_file(input: &Path, project_dir: &Path) -> anyhow::Result<()> {
-  let source = fs::read_to_string(input)?;
-  let ast = parse_module(&source).map_err(|e| anyhow::anyhow!("Parsing error: {}", e))?;
-  let generated = generate_module_code(&ast);
-
-  // Create the temporary directory if it doesn't exist
-  let tmp_dir = get_temp_dir(&project_dir);
-  if !tmp_dir.exists() {
-    fs::create_dir_all(&tmp_dir)?;
-  }
-
-  // Copy the template directory into the target directory
-  //let project_root = env!("CARGO_MANIFEST_DIR");
-  //let template_dir = Path::new(project_root).join("template");
-  //copy_dir_all(template_dir, &tmp_dir)?;
-
-  // Determine output file path
-  let module_name = input
-    .file_stem()
-    .unwrap()
-    .to_string_lossy()
-    .replace('.', "_");
-
-  let out_src_dir = tmp_dir.join("src");
-  fs::create_dir_all(&out_src_dir)?;
-  let out_file = out_src_dir.join(format!("{module_name}.rs"));
-
-  // Write the generated Rust code
-  fs::write(&out_file, generated)?;
-
-  Ok(())
+  //Ok(())
 }
 
 pub fn get_temp_dir(project_dir: &Path) -> PathBuf {

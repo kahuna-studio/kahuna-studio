@@ -4,7 +4,9 @@ mod connection_tokenizer;
 mod connection_parser;
 
 use patch_code_parser::PatchCodeParser;
-use crate::patch_compiler::connection_parser::PatchParseError;
+
+pub use patch_code_parser::Patch;
+pub use patch_code_parser::PatchParseError;
 
 pub fn parse_patch_code(code: &str) -> Result<patch_code_parser::Patch, Vec<PatchParseError>> {
   
