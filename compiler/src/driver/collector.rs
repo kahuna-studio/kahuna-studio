@@ -12,6 +12,7 @@ pub struct ProjectLayout {
 pub struct SourceFiles {
   pub patches: Vec<SourceFile>,
   pub modules: Vec<SourceFile>,
+  pub libs: Vec<SourceFile>,
 }
 
 #[derive(Debug, Clone)]
@@ -108,7 +109,7 @@ pub fn collect_project_layout(root: &Path) -> CollectResult {
   let project_toml_path = root.join("project.toml");
 
   let project_toml = if project_toml_path.exists() {
-    Some(project_toml_path)
+    Some(project_toml_path.strip_prefix(root).unwrap().to_path_buf())
   } else {
     semantic_errors.push(CollectorError::ProjectTomlMissing);
     None
@@ -118,7 +119,7 @@ pub fn collect_project_layout(root: &Path) -> CollectResult {
   let src_dir = root.join("src");
 
   if src_dir.exists() {
-    collect_src_recursive(&src_dir, &mut source_files, &mut semantic_errors);
+    collect_src_recursive(&src_dir, root, &mut source_files, &mut semantic_errors);
   } else {
     semantic_errors.push(CollectorError::SourceDirMissing);
   }
@@ -141,6 +142,7 @@ pub fn collect_project_layout(root: &Path) -> CollectResult {
 
 fn collect_src_recursive(
   dir: &Path,
+  root: &Path,
   out: &mut SourceFiles,
   errors: &mut Vec<CollectorError>,
 ) {
@@ -170,9 +172,9 @@ fn collect_src_recursive(
     let path = entry.path();
 
     if path.is_dir() {
-      collect_src_recursive(&path, out, errors);
+      collect_src_recursive(&path, root, out, errors);
     } else {
-      classify_file(&path, out, errors);
+      classify_file(&path, root, out, errors);
     }
   }
 }
@@ -181,6 +183,7 @@ fn collect_src_recursive(
 
 fn classify_file(
   path: &Path,
+  root: &Path,
   out: &mut SourceFiles,
   errors: &mut Vec<CollectorError>,
 ) {
@@ -188,17 +191,23 @@ fn classify_file(
     return;
   };
 
+  let relative_path = path.strip_prefix(root).unwrap().to_path_buf();
+
   if name.ends_with(".patch.kh") {
     out.patches.push(SourceFile {
-      path: path.to_path_buf(),
+      path: relative_path,
     });
   } else if name.ends_with(".module.kh") {
     out.modules.push(SourceFile {
-      path: path.to_path_buf(),
+      path: relative_path,
+    });
+  } else if name.ends_with(".lib.kh") {
+    out.libs.push(SourceFile {
+      path: relative_path,
     });
   } else if name.ends_with(".kh") {
     errors.push(CollectorError::UnknownKhFileType {
-      path: path.to_path_buf(),
+      path: relative_path,
     });
   }
 }

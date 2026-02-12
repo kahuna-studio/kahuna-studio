@@ -1,17 +1,17 @@
 extern crate lazy_static;
 
-use crate::module_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File, Literal, PortType, Range, Rate, StreamType, Type};
-use crate::module_compiler::ast::functions::{
+use crate::source_code_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File, Literal, PortType, Range, Rate, StreamType, Type};
+use crate::source_code_compiler::ast::functions::{
     Argument, ConstructorCall, FunctionCall, FunctionDeclaration, Parameter,
 };
-use crate::module_compiler::ast::modules::{ModuleDeclaration, OutputPort};
-use crate::module_compiler::ast::streams::{StreamOperation, StreamExpression};
+use crate::source_code_compiler::ast::modules::{ModuleDeclaration, OutputPort};
+use crate::source_code_compiler::ast::streams::{StreamOperation, StreamExpression};
 
 use pest::Parser;
 use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
-use crate::module_compiler::ast::streams::StreamOperation::Map;
-use crate::module_compiler::parser::pratt;
+use crate::source_code_compiler::ast::streams::StreamOperation::Map;
+use crate::source_code_compiler::parser::pratt;
 
 #[derive(Parser)]
 #[grammar = "grammar/kahuna.pest"]

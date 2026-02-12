@@ -1,6 +1,6 @@
-use crate::module_compiler::ast::functions::{ConstructorCall, FunctionCall, FunctionDeclaration};
-use crate::module_compiler::ast::modules::ModuleDeclaration;
-use crate::module_compiler::ast::streams::StreamExpression;
+use crate::source_code_compiler::ast::functions::{ConstructorCall, FunctionCall, FunctionDeclaration};
+use crate::source_code_compiler::ast::modules::ModuleDeclaration;
+use crate::source_code_compiler::ast::streams::StreamExpression;
 use serde::{Deserialize, Serialize};
 
 

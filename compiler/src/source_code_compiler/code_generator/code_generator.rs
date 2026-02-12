@@ -1,6 +1,6 @@
-use crate::module_compiler::ast::basics::{Expression, File};
-use crate::module_compiler::ast::functions::ConstructorCall;
-use crate::module_compiler::ast::streams::{StreamExpression, StreamOperation};
+use crate::source_code_compiler::ast::basics::{Expression, File};
+use crate::source_code_compiler::ast::functions::ConstructorCall;
+use crate::source_code_compiler::ast::streams::{StreamExpression, StreamOperation};
 use std::fmt::Write;
 
 pub struct CodeGenerator {

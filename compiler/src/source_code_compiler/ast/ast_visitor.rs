@@ -1,5 +1,5 @@
-use crate::module_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File};
-use crate::module_compiler::ast::functions::{Argument, FunctionDeclaration, Parameter};
+use crate::source_code_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File};
+use crate::source_code_compiler::ast::functions::{Argument, FunctionDeclaration, Parameter};
 
 pub trait AstVisitor {
     fn visit_file(&mut self, file: &File) {

@@ -4,10 +4,10 @@ use colored::*;
 use std::fs;
 use std::path::{Path, PathBuf};
 use crate::driver::collector::collect_project_layout;
-use crate::module_compiler::parse_module;
-use crate::module_compiler::basics::File;
+use crate::source_code_compiler::parse_source_code;
+use crate::source_code_compiler::basics::File;
 use crate::patch_compiler::{parse_patch_code, Patch, PatchParseError};
-
+use std::time::Instant;
 
 
 #[derive(Debug)]
@@ -29,90 +29,151 @@ pub struct SourceFile {
 
 pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
 
+  let start_time = Instant::now();
+  let mut error_count = 0;
+
   println!();
   println!("{}", "=======================================================================".cyan().bold());
-  println!("{}{}", "  Compiling project ".cyan().bold(),  project_dir.display().to_string());
+  println!("{} {}", "  Compiling project".yellow().bold(),  project_dir.display().to_string());
   println!("{}", "=======================================================================".cyan().bold());
-  println!("{}", "  Collecting".cyan().bold());
+  println!("{}", "  Collecting files".yellow().bold());
   println!("{}", "=======================================================================".cyan().bold());
   let result = collect_project_layout(project_dir);
 
+  if let Some(ref project_toml) = result.layout.project_toml {
+    println!("{}{}", "  Project file   ".cyan(), project_toml.display());
+  }
+  for patch in &result.layout.source_files.patches {
+    println!("{}{}", "  Patch          ".cyan(), patch.path.display());
+  }
+  for module in &result.layout.source_files.modules {
+    println!("{}{}", "  Module         ".cyan(), module.path.display());
+  }
+  for lib in &result.layout.source_files.libs {
+    println!("{}{}", "  Library        ".cyan(), lib.path.display());
+  }
+
   if !result.diagnostics.is_empty() {
-    println!("{}", "❌ Error".red().bold());
+    println!();
+    println!("{}", "❌ Errors:".red().bold());
     for d in &result.diagnostics {
       println!("{}: {}", d.id, d.message);
+      error_count += 1;
     }
+  }
+
+  if !result.layout.source_files.libs.is_empty() {
+
+    println!();
+    println!("{}", "=======================================================================".cyan().bold());
+    println!("{}", "  Compiling libraries".yellow().bold());
+    println!("{}", "=======================================================================".cyan().bold());
+
+    for lib in &result.layout.source_files.libs {
+      let result = compile_source_code_file(project_dir, &*lib.path);
+      match result {
+        Err(error) => {
+          println!("{} {}", "❌ Error compiling file".red().bold(), lib.path.display());
+          println!();
+          println!("{:?}", error);
+          println!();
+          error_count += 1;
+        }
+        Ok(file) => {
+          println!("{} {}", "✅ Successfully compiled".green().bold(), lib.path.display());
+          println!();
+          println!("{:?}", file);
+          println!();
+        }
+      }
+    }
+  }
+
+  if !result.layout.source_files.modules.is_empty() {
+
+    println!();
+    println!("{}", "=======================================================================".cyan().bold());
+    println!("{}", "  Compiling modules".yellow().bold());
+    println!("{}", "=======================================================================".cyan().bold());
+
+    for module in &result.layout.source_files.modules {
+      let result = compile_source_code_file(project_dir, &*module.path);
+      match result {
+        Err(error) => {
+          println!("{} {}", "❌ Error compiling file".red().bold(), module.path.display());
+          println!();
+          println!("{:?}", error);
+          println!();
+          error_count += 1;
+        }
+        Ok(file) => {
+          println!("{} {}", "✅ Successfully compiled".green().bold(), module.path.display());
+          println!();
+          println!("{:?}", file);
+          println!();
+        }
+      }
+    }
+  }
+
+  if !result.layout.source_files.patches.is_empty() {
+
+    println!();
+    println!("{}", "=======================================================================".cyan().bold());
+    println!("{}", "  Compiling patches".yellow().bold());
+    println!("{}", "=======================================================================".cyan().bold());
+
+    for patch in &result.layout.source_files.patches {
+
+      let result = compile_patch_file(project_dir, &*patch.path);
+
+      match result {
+        Err(error) => {
+          println!("{}{}", "❌ Error compiling patch ".red().bold(), patch.path.display());
+          println!();
+          println!("{:?}", error);
+          println!();
+          error_count += 1;
+        }
+        Ok(p) => {
+          println!("{}{}", "✅ Successfully compiled ".green().bold(), patch.path.display());
+          println!();
+          println!("{:?}", p);
+          println!();
+        }
+      }
+    }
+  }
+
+  let elapsed = start_time.elapsed();
+  if error_count == 0 {
+    println!("{}", "=======================================================================".green().bold());
+    println!("{}", "✅ Compilation finished".green().bold());
+    println!("  {} {:.2?}", "Duration:".green().bold(), elapsed);
+    println!("{}", "=======================================================================".green().bold());
   } else {
-    println!("{}", "✅ Success".green().bold());
-  }
-  println!();
-  println!("{:#?}", result.layout);
-
-
-  println!();
-  println!("{}", "=======================================================================".cyan().bold());
-  println!("{}", "  Compiling modules".cyan().bold());
-  println!("{}", "=======================================================================".cyan().bold());
-
-  for module in &result.layout.source_files.modules {
-    let result = compile_module_file(&*module.path);
-    match result {
-      Err(error) => {
-        println!("{}{}", "❌ Error compiling module ".red().bold(), module.path.display());
-        println!();
-        println!("{:?}", error);
-        println!();
-      }
-      Ok(file) => {
-        println!("{}{}", "✅ Successfully compiled ".green().bold(), module.path.display());
-        println!();
-        println!("{:?}", file);
-        println!();
-      }
-    }
-  }
-
-  println!();
-  println!("{}", "=======================================================================".cyan().bold());
-  println!("{}", "  Compiling patches".cyan().bold());
-  println!("{}", "=======================================================================".cyan().bold());
-
-  for patch in &result.layout.source_files.patches {
-
-    let result = compile_patch_file(&*patch.path);
-
-    match result {
-      Err(error) => {
-        println!("{}{}", "❌ Error compiling patch ".red().bold(), patch.path.display());
-        println!();
-        println!("{:?}", error);
-        println!();
-      }
-      Ok(p) => {
-        println!("{}{}", "✅ Successfully compiled ".green().bold(), patch.path.display());
-        println!();
-        println!("{:?}", p);
-        println!();
-      }
-    }
+    println!("{}", "=======================================================================".red().bold());
+    println!("{} {} {}", "❌ Compilation failed.".red().bold(), error_count, "errors found.".red().bold());
+    println!("  {} {:.2?}", "Duration:".red().bold(), elapsed);
+    println!("{}", "=======================================================================".red().bold());
   }
 
   Ok(())
 }
 
-pub fn compile_patch_file(path: &Path) -> Result<Patch, Vec<PatchParseError>> {
-  println!("{}{}", "  Compiling patch ".cyan().bold(), path.display().to_string().bold());
+pub fn compile_patch_file(project_root: &Path, path: &Path) -> Result<Patch, Vec<PatchParseError>> {
+  println!("{} {}", "  Compiling patch".cyan().bold(), path.display().to_string().bold());
   println!("{}", "-----------------------------------------------------------------------".cyan().bold());
-  let source = fs::read_to_string(path);
+  let source = fs::read_to_string(project_root.join(path));
   parse_patch_code(&source.unwrap())
   //let generated = generate_patch_code(&patch);
 }
 
-pub fn compile_module_file(path: &Path) -> Result<File, String> {
-  println!("{}{}", "  Compiling module ".cyan().bold(), path.display().to_string().bold());
+pub fn compile_source_code_file(project_root: &Path, path: &Path) -> Result<File, String> {
+  println!("{} {}", "  Compiling source code file".cyan().bold(), path.display().to_string().bold());
   println!("{}", "-----------------------------------------------------------------------".cyan().bold());
-  let source = fs::read_to_string(path);
-  parse_module(&source.unwrap())
+  let source = fs::read_to_string(project_root.join(path));
+  parse_source_code(&source.unwrap())
 
   //let generated = generate_module_code(&ast);
 
