@@ -49,7 +49,7 @@ impl ConnectionTokenizer {
       let line = &lines[i];
       let line_number = line_offset + 1 + i;
 
-      print!("Tokenizing line {}: '{}'\n", line_number, line);
+      // print!("Tokenizing line {}: '{}'\n", line_number, line);
 
       if Regex::new(r"^ *$").unwrap().is_match(line) || Regex::new(r"^ *#").unwrap().is_match(line) {
         i += 1;
@@ -68,7 +68,7 @@ impl ConnectionTokenizer {
 
       while !l.is_empty() {
 
-        print!("Tokenizing '{}'\n", l);
+        //print!("Tokenizing '{}'\n", l);
 
         if Regex::new(r"^ *#").unwrap().is_match(&l) {
           break;

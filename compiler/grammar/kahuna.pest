@@ -7,18 +7,20 @@ DEDENT     = _{ "{{DEDENT}}" }
 file = { SOI ~ module_declaration? ~ function_declaration* ~ LINEBREAK* ~ EOI }
 
 module_declaration = { "module" ~ psc_identifier ~ ":" ~ LINEBREAK ~ INDENT ~ module_body ~ DEDENT ~ LINEBREAK }
-module_body = _{ ("outputs:" ~ LINEBREAK ~ INDENT ~ module_outputs ~ DEDENT)? ~ (local_assignment | output_port_assignment)* }
+module_body = _{ ("inputs:" ~ LINEBREAK ~ INDENT ~ module_inputs ~ DEDENT)? ~ ("outputs:" ~ LINEBREAK ~ INDENT ~ module_outputs ~ DEDENT)? ~ (local_assignment | output_port_assignment)* }
+module_inputs = { (input_port ~ LINEBREAK)+ }
 module_outputs = { (output_port ~ LINEBREAK)+ }
+input_port = { stream_identifier ~ ":" ~ port_type }
 output_port = { stream_identifier ~ ":" ~ port_type }
 
 audio_stream_alias = { "audio" }
-control_stream_alias = { "audio" }
+control_stream_alias = { "control" }
 midi_stream_alias = { "midi" }
 audio_rate = { "audio_rate" }
 control_rate = { "control_rate" }
 rate = { audio_rate | control_rate }
 port_attributes = { "(" ~ rate ~ ")" }
-port_type = { (audio_stream_alias | audio_stream_alias | midi_stream_alias | stream_type) ~ port_attributes? ~ ( "=" ~ literal )? }
+port_type = { (audio_stream_alias | midi_stream_alias | stream_type) ~ port_attributes? ~ ( "=" ~ literal )? }
 
 function_declaration = { "let" ~ function_signature ~ "->" ~ ((expression ~ LINEBREAK) | (LINEBREAK ~ block)) }
 function_declaration_parameters = { "(" ~ parameter_list? ~ ")" }

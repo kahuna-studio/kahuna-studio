@@ -4,7 +4,7 @@ use crate::source_code_compiler::ast::streams::StreamExpression;
 use serde::{Deserialize, Serialize};
 
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Clone)]
 pub enum Type {
     Primitive(String),
     Named(String),
@@ -26,7 +26,7 @@ pub enum Type {
     }
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Clone)]
 pub struct PortType {
     pub stream_type: StreamType,
     pub value_type: Type,
@@ -35,7 +35,7 @@ pub struct PortType {
     pub default_value: Option<Literal>
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Clone)]
 pub struct Range {
     pub min: String,
     pub max: String
@@ -48,13 +48,13 @@ pub enum StreamType {
     Event
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Clone)]
 pub enum Rate {
     AudioRate,
     ControlRate
 }
 
-#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, PartialEq, Serialize, Deserialize, Clone)]
 pub enum Literal {
     Number(String)
 }

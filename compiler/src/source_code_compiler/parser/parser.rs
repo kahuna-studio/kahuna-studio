@@ -1,24 +1,28 @@
 extern crate lazy_static;
 
-use crate::source_code_compiler::ast::basics::{Assignment, BlockOrExpression, Expression, File, Literal, PortType, Range, Rate, StreamType, Type};
+use crate::source_code_compiler::ast::basics::{
+    Assignment, BlockOrExpression, Expression, File, Literal, PortType, Range, Rate, StreamType,
+    Type,
+};
 use crate::source_code_compiler::ast::functions::{
     Argument, ConstructorCall, FunctionCall, FunctionDeclaration, Parameter,
 };
 use crate::source_code_compiler::ast::modules::{ModuleDeclaration, OutputPort};
-use crate::source_code_compiler::ast::streams::{StreamOperation, StreamExpression};
+use crate::source_code_compiler::ast::streams::{StreamExpression, StreamOperation};
 
+use crate::source_code_compiler::ast::streams::StreamOperation::Map;
+use crate::source_code_compiler::parser::pratt;
 use pest::Parser;
 use pest::iterators::{Pair, Pairs};
 use pest_derive::Parser;
-use crate::source_code_compiler::ast::streams::StreamOperation::Map;
-use crate::source_code_compiler::parser::pratt;
+use crate::source_code_compiler::modules::InputPort;
 
 #[derive(Parser)]
 #[grammar = "grammar/kahuna.pest"]
 struct KahunaParser;
 
 pub fn parse(preprocessed: String) -> Result<File, String> {
-    println!("{}", preprocessed);
+    // println!("{}", preprocessed);
 
     let mut parsed = KahunaParser::parse(Rule::file, &preprocessed).map_err(|e| e.to_string())?;
     let file_pair = parsed.next().unwrap();
@@ -46,12 +50,18 @@ fn parse_module_declaration(pair: Pair<Rule>) -> ModuleDeclaration {
     let mut inner = pair.into_inner();
 
     let name = expect_string(&mut inner);
+    let mut input_ports = Vec::new();
     let mut output_ports = Vec::new();
     let mut assignments = Vec::new();
 
     for child in inner {
         let rule = child.as_rule();
         match rule {
+            Rule::module_inputs => {
+                for input_port in child.into_inner() {
+                    input_ports.push(parse_input_port(input_port));
+                }
+            }
             Rule::module_outputs => {
                 for output_port in child.into_inner() {
                     output_ports.push(parse_output_port(output_port));
@@ -71,27 +81,55 @@ fn parse_module_declaration(pair: Pair<Rule>) -> ModuleDeclaration {
 
     ModuleDeclaration {
         name,
+        inputs: input_ports,
         outputs: output_ports,
         assignments,
     }
 }
 
+fn parse_input_port(pair: Pair<Rule>) -> InputPort {
+  let mut inner = pair.into_inner();
+
+  let name = inner.next().unwrap().as_str().to_string();
+
+  let stream_type = if name.starts_with("~") {
+    StreamType::Continuous
+  } else if name.starts_with("@") {
+    StreamType::Control
+  } else {
+    StreamType::Event
+  };
+  let ty_pair = inner.next().unwrap();
+  let port_type = parse_port_type(ty_pair, stream_type.clone());
+
+  InputPort {
+    name,
+    stream_type,
+    port_type,
+    default_value: None //@todo: support default values
+  }
+}
+
 fn parse_output_port(pair: Pair<Rule>) -> OutputPort {
-    let mut inner = pair.into_inner();
+  let mut inner = pair.into_inner();
 
-    let name = inner.next().unwrap().as_str().to_string();
+  let name = inner.next().unwrap().as_str().to_string();
 
-    let stream_type = if name.starts_with("~") {
-        StreamType::Continuous
-    } else if name.starts_with("@") {
-        StreamType::Control
-    } else {
-        StreamType::Event
-    };
-    let ty_pair = inner.next().unwrap();
-    let port_type = parse_port_type(ty_pair, stream_type.clone());
+  let stream_type = if name.starts_with("~") {
+    StreamType::Continuous
+  } else if name.starts_with("@") {
+    StreamType::Control
+  } else {
+    StreamType::Event
+  };
+  let ty_pair = inner.next().unwrap();
+  let port_type = parse_port_type(ty_pair, stream_type.clone());
 
-    OutputPort { name, stream_type, port_type }
+  OutputPort {
+    name,
+    stream_type,
+    port_type,
+  }
 }
 
 fn parse_port_type(pair: Pair<Rule>, stream_type: StreamType) -> PortType {
@@ -108,14 +146,20 @@ fn parse_port_type(pair: Pair<Rule>, stream_type: StreamType) -> PortType {
         Rule::audio_stream_alias => {
             // alias: float(-1.0..1.0) audio_rate
             value_type = Type::Primitive("float".to_string());
-            range = Some(Range { min: "-1.0".to_string(), max: "1.0".to_string() });
+            range = Some(Range {
+                min: "-1.0".to_string(),
+                max: "1.0".to_string(),
+            });
             rate = Some(Rate::AudioRate);
             default_value = None;
         }
         Rule::control_stream_alias => {
             // alias: float(0.0..1.0) control_rate = 0.0
             value_type = Type::Primitive("float".to_string());
-            range = Some(Range { min: "0.0".to_string(), max: "1.0".to_string() });
+            range = Some(Range {
+                min: "0.0".to_string(),
+                max: "1.0".to_string(),
+            });
             rate = Some(Rate::ControlRate);
             default_value = Some(Literal::Number("0.0".to_string()));
         }
@@ -123,7 +167,7 @@ fn parse_port_type(pair: Pair<Rule>, stream_type: StreamType) -> PortType {
             // alias: Midi_Message[]
             value_type = Type::Array {
                 element: Box::from(Type::Named("Midi_Message".to_string())),
-                size: None
+                size: None,
             };
         }
         Rule::stream_type => {
@@ -142,16 +186,15 @@ fn parse_port_type(pair: Pair<Rule>, stream_type: StreamType) -> PortType {
             _ => {}
         }
     }
-    
+
     PortType {
         stream_type,
         value_type,
         range,
         rate,
-        default_value
+        default_value,
     }
 }
-
 
 fn parse_type(pair: Pair<Rule>) -> Type {
     match pair.as_rule() {
@@ -179,12 +222,9 @@ fn parse_type(pair: Pair<Rule>) -> Type {
     }
 }
 
-
 fn parse_base_type(pair: Pair<Rule>) -> Type {
     match pair.as_rule() {
-        Rule::numeric_type => {
-            Type::Primitive(pair.as_str().to_string())
-        }
+        Rule::numeric_type => Type::Primitive(pair.as_str().to_string()),
         Rule::option_type => {
             let mut inner = pair.into_inner();
             let element_ty = parse_type(inner.next().unwrap());
@@ -249,7 +289,7 @@ fn parse_function_declaration(pair: Pair<Rule>) -> FunctionDeclaration {
                     });
                 }
             }
-        },
+        }
         None => {}
     }
 
@@ -441,7 +481,12 @@ fn parse_assignment(pair: Pair<Rule>, is_local: bool) -> Assignment {
 
     let value = parse_expression(expr_pair);
 
-    Assignment { name, ty, value, is_local }
+    Assignment {
+        name,
+        ty,
+        value,
+        is_local,
+    }
 }
 
 fn expect_string(inner: &mut Pairs<Rule>) -> String {

@@ -111,7 +111,7 @@ impl PatchCodeParser {
     let token_lines = self.connection_tokenizer
       .tokenize(&section_lines["patch"], section_line_number["patch"]);
 
-    println!("Tokens: {:#?}", token_lines);
+    //println!("Tokens: {:#?}", token_lines);
 
     let result = self.connection_parser.parse(&token_lines);
 

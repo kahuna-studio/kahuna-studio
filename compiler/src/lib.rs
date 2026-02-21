@@ -1,6 +1,7 @@
 mod driver;
 mod source_code_compiler;
 mod patch_compiler;
+pub mod semantic_analysis;
 
 use driver::get_temp_dir;
 
