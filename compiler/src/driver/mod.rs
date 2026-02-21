@@ -8,6 +8,8 @@ use crate::source_code_compiler::parse_source_code;
 use crate::source_code_compiler::basics::File;
 use crate::patch_compiler::{parse_patch_code, Patch, PatchParseError};
 use std::time::Instant;
+use crate::source_code_compiler::modules::ModuleDeclaration;
+use crate::source_code_compiler::basics::{PortType, Literal};
 
 
 #[derive(Debug)]
@@ -25,6 +27,43 @@ pub struct SourceFiles {
 #[derive(Debug, Clone)]
 pub struct SourceFile {
   pub path: PathBuf
+}
+
+#[derive(Debug, Clone)]
+pub struct InputPort {
+    pub name: String,
+    pub port_type: PortType,
+    pub default_value: Option<Literal>,
+}
+
+#[derive(Debug, Clone)]
+pub struct OutputPort {
+    pub name: String,
+    pub port_type: PortType,
+}
+
+#[derive(Debug, Clone)]
+pub struct ModuleInterface {
+    pub name: String,
+    pub inputs: Vec<InputPort>,
+    pub outputs: Vec<OutputPort>,
+}
+
+impl ModuleInterface {
+    pub fn from_declaration(decl: &ModuleDeclaration) -> Self {
+        ModuleInterface {
+            name: decl.name.clone(),
+            inputs: decl.inputs.iter().map(|input| InputPort {
+                name: input.name.clone(),
+                port_type: input.port_type.clone(),
+                default_value: input.default_value.as_ref().map(|_| input.port_type.default_value.clone()).flatten(),
+            }).collect(),
+            outputs: decl.outputs.iter().map(|output| OutputPort {
+                name: output.name.clone(),
+                port_type: output.port_type.clone(),
+            }).collect(),
+        }
+    }
 }
 
 pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
@@ -82,12 +121,14 @@ pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
         Ok(file) => {
           println!("{} {}", "✅ Successfully compiled".green().bold(), lib.path.display());
           println!();
-          println!("{:?}", file);
-          println!();
+          //println!("{:?}", file);
+          //println!();
         }
       }
     }
   }
+
+  let mut module_interfaces = Vec::new();
 
   if !result.layout.source_files.modules.is_empty() {
 
@@ -109,8 +150,10 @@ pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
         Ok(file) => {
           println!("{} {}", "✅ Successfully compiled".green().bold(), module.path.display());
           println!();
-          println!("{:?}", file);
-          println!();
+          if let Some(ref decl) = file.module_declaration {
+            let interface = ModuleInterface::from_declaration(decl);
+            module_interfaces.push(interface);
+          }
         }
       }
     }
@@ -125,9 +168,10 @@ pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
 
     for patch in &result.layout.source_files.patches {
 
-      let result = compile_patch_file(project_dir, &*patch.path);
+      let source = std::fs::read_to_string(project_dir.join(&patch.path)).unwrap();
+      let parse_result = parse_patch_code(&source);
 
-      match result {
+      match parse_result {
         Err(error) => {
           println!("{}{}", "❌ Error compiling patch ".red().bold(), patch.path.display());
           println!();
@@ -135,11 +179,20 @@ pub fn compile_project(project_dir: &Path) -> anyhow::Result<()> {
           println!();
           error_count += 1;
         }
-        Ok(p) => {
-          println!("{}{}", "✅ Successfully compiled ".green().bold(), patch.path.display());
-          println!();
-          println!("{:?}", p);
-          println!();
+        Ok(patch_ir) => {
+          match crate::semantic_analysis::analyze_patch_semantics(&patch_ir, &module_interfaces) {
+            Err(sem_errors) => {
+              println!("{}{}", "❌ Semantic errors in patch ".red().bold(), patch.path.display());
+              for err in sem_errors {
+                println!("{:?}", err);
+              }
+              error_count += 1;
+            }
+            Ok(()) => {
+              println!("{}{}", "✅ Successfully compiled ".green().bold(), patch.path.display());
+              println!();
+            }
+          }
         }
       }
     }
