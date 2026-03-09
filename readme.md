@@ -90,43 +90,9 @@ Kahuna is an audio programming language and development environment in its very 
 
 ---
 
-## Example of a textual representation of a patch
+## Example of a patch
 
-Patches are defined with a visual editor. The editor creates a readable textual representation to be able to analyse 
-diffs and merge branches (see below).
-
-    patch My_Patch
-    
-      modules:
-        sine_osc_0: Sine_Osc                                      # Creat an instance of the module
-          frequency_shift -> "OSC 1 Shift"                        # Export a control of that instance with a different name
-        sine_osc_1: Sine_Osc
-          frequency_shift = 5Hz -> "OSC 2 Shift"
-        sine_osc_2: Sine_Osc
-          frequencyS_shift = 10Hz -> "OSC 3 Shift"
-        adsr_env_0: Adsr_Env
-          * -> ""                                                 # Export all with their original name (no prefix)
-          sustain = 1.0                                           # Set default value; export and name as defined by the previous line
-        lfo_0: Lfo
-        reverb_0: Reverb
-          * -> "Reverb "                                          # Export all controls with name "Reverb " + their name defined in the module
-        multiply_0: Multiply
-    
-      patch:
-        {midi_in} : (poly)                                        # poly starts polyphony, implicitely copying the following graph for each voice
-          : freq[sine_osc_0]out : in.0[multiply_0]
-          : freq[sine_osc_1]out : in.1[multiply_0]
-          : freq[sine_osc_2]out : in.2[multiply_0]
-          : gate[adsr_env_0]out : in.3[multiply_0]
-          : in[midi_note_on_0]velocity : in.4[multiply_0]
-          
-        [lfo_0]out
-          : fm[sine_osc_0]
-          : fm[sine_osc_1]
-          : fm[sine_osc_2]
-      
-        [multiply_0]out : (mix) : in[reverb_0]out : {audio_out}   # mix merges back the polyphony voices into one voice
-    
+![Visual Patch Editor](./docs/images/visual-patch-editor-screenshot.png)
 
 ---
 
@@ -140,7 +106,7 @@ Focus means putting energy into what truly matters and avoiding distractions tha
 expression.
 
 - I want irrelevant or nonsensical options to be removed.
-- I want commonly needed choices to be streamlined.
+- I want commonly necessary choices to be streamlined.
 - I want full control when necessary.
 
 #### Concrete applications:
@@ -148,7 +114,7 @@ expression.
   configure extra components.
 - I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup 
   if desired.
-- I want to start patching modules visually, without learning a new programming language.
+- I want to start patching modules visually without learning a new programming language.
 - I want to be able to dive into code and program my own modules when needed.
 - I want my code to be minimal and free of unnecessary noise, without sacrificing expressiveness.
 - I want type inference to reduce boilerplate while keeping the system safe and predictable.
@@ -158,7 +124,7 @@ expression.
 
 The system is designed around established software engineering principles and practices, such as functional programming,
 reactive streams, type safety, and composable abstractions.  
-I want these principles to provide a robust foundation, so that users can experiment freely while knowing that the
+I want these principles to provide a robust foundation so that users can experiment freely while knowing that the
 system enforces correctness and consistency.
 
 #### Concrete applications:
@@ -187,7 +153,7 @@ part of the tool’s philosophy.
 
 ## Technology
 
-- The Kahuna compiler is written in Rust and compiles (transpiles) Kahuna code to Rust code.
+- The Kahuna compiler is written in Rust and compiles Kahuna code to Rust code.
 - The Kahuna IDE consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The IDE
   backend is written in Rust.
 
@@ -196,7 +162,7 @@ part of the tool’s philosophy.
 ## Current state
 
 Karuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the 
-IDE works, but compilation, and execution are still minimal. 
+IDE works, but compilation and execution are still minimal. 
 
 The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing
 each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to

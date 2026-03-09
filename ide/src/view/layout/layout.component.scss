@@ -5,13 +5,19 @@
   bottom: 0;
   left: 0;
   background-size: cover;
-  background-position: left 0 top 0;
-  background-image:
-    linear-gradient(
-        rgba(30, 0, 100, 0.8),
-        rgba(30, 0, 100, 0.8)),
-    url('../../../public/load-projects-screen-background.jpg');
-  background-attachment: fixed
+  background:
+
+    radial-gradient(
+        circle at 20% 20%,
+        rgba(80,0,180,0.4),
+        transparent 40%),
+
+    radial-gradient(
+        circle at 70% 90%,
+        rgba(0,60,255,0.15),
+        transparent 60%),
+
+    #070b13;
 }
 
 .visible {

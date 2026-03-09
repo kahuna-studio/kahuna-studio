@@ -1,5 +1,6 @@
 import {Patch} from '../domain/code/patch'
 import {ModuleInstance} from '../domain/code/module-instance'
+import {Port} from '../domain/code/port'
 
 
 export class VisualPatchEditor {
@@ -53,6 +54,20 @@ export class VisualPatchEditor {
     this.pathsGroup.setAttribute('id', 'paths')
     this.svg.appendChild(this.pathsGroup)
     this.stage.appendChild(this.svg)
+
+    const defs = document.createElementNS('http://www.w3.org/2000/svg','defs')
+
+    const filter = document.createElementNS('http://www.w3.org/2000/svg','filter')
+    filter.setAttribute('id','glow')
+
+    const blur = document.createElementNS('http://www.w3.org/2000/svg','feGaussianBlur')
+    blur.setAttribute('stdDeviation','1')
+    blur.setAttribute('result','coloredBlur')
+
+    filter.appendChild(blur)
+    defs.appendChild(filter)
+
+    this.svg.appendChild(defs)
   }
 
   private resizeSVG() {
@@ -99,19 +114,25 @@ export class VisualPatchEditor {
       <div class='title'>${moduleInstance.module.name}</div>
       <div class='ports'>
         <div class='port-list inports'>
-          ${moduleInstance.module.inputPorts.map((p) =>
-      `     <div class='port-wrapper left'>
-              <span class='port' data-port-id='${p.id}' data-side='left'></span>
-              <span class='port-label left'>${p.id}</span>
-            </div>`).join('')}
+          ${moduleInstance.module.inputPorts.map((p) => {
+            const isConnectedClass = this.isConnected(moduleInstance, p) ? ' connected' : ''
+            return `
+              <div class='port-wrapper left'>
+                <span class='port${isConnectedClass}' data-port-id='${p.id}' data-side='left'></span>
+                <span class='port-label left'>${p.id}</span>
+              </div>`
+          }).join('')}
         </div>
         <div class='content'></div>
         <div class='port-list outports'>
-          ${moduleInstance.module.outputPorts.map((p) =>
-      `     <div class='port-wrapper right'>
-              <span class='port-label right'>${p.id}</span>
-              <span class='port' data-port-id='${p.id}' data-side='right'></span>
-            </div>`).join('')}
+          ${moduleInstance.module.outputPorts.map((p) => {
+      const isConnectedClass = this.isConnected(moduleInstance, p) ? ' connected' : ''
+      return `
+              <div class='port-wrapper right'>
+                <span class='port-label right'>${p.id}</span>
+                <span class='port${isConnectedClass}' data-port-id='${p.id}' data-side='right'></span>
+              </div>`
+          }).join('')}
         </div>
       </div>
     `
@@ -129,8 +150,10 @@ export class VisualPatchEditor {
 
   private createConnection(fromNode: string, fromPort: string, toNode: string, toPort: string) {
     const pathEl = document.createElementNS('http://www.w3.org/2000/svg','path')
-    pathEl.setAttribute('stroke', 'rgba(0,150,255,0.9)')
-    pathEl.setAttribute('stroke-width','3')
+    pathEl.setAttribute('stroke', '#4cc3ff')
+    pathEl.setAttribute('stroke-width','1')
+    pathEl.setAttribute('filter','url(#glow)')
+
     pathEl.setAttribute('fill','none')
     pathEl.setAttribute('pointer-events', 'stroke')
     this.pathsGroup.appendChild(pathEl)
@@ -169,9 +192,9 @@ export class VisualPatchEditor {
 
   private drawBezier(pathEl: SVGPathElement, p1:{x:number,y:number}, p2:{x:number,y:number}) {
     const dx = Math.abs(p2.x - p1.x)
-    const offset = Math.max(40, dx * 0.5)
-    const c1x = p1.x + offset
-    const c2x = p2.x - offset
+    const curve = Math.max(60, dx * 0.6)
+    const c1x = p1.x + curve
+    const c2x = p2.x - curve
     pathEl.setAttribute('d', `M ${p1.x} ${p1.y} C ${c1x} ${p1.y} ${c2x} ${p2.y} ${p2.x} ${p2.y}`)
   }
 
@@ -279,6 +302,11 @@ export class VisualPatchEditor {
     // Create new connection
     this.createConnection(from.moduleInstanceId, from.portId, to.moduleInstanceId, to.portId)
     this.renderConnections()
+  }
+
+  private isConnected(moduleInstance: ModuleInstance, port: Port) {
+    return this.connections.some(connection => connection.to.moduleInstanceId === moduleInstance.id && connection.to.portId === port.id)
+      || this.connections.some(connection => connection.from.moduleInstanceId === moduleInstance.id && connection.from.portId === port.id)
   }
 }
 
