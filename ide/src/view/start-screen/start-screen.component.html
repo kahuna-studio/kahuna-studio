@@ -3,7 +3,7 @@
   style="background-image: url('/load-projects-screen-background.jpg'); height: 100vh;">
 
   <div
-    class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl bg-blue-800/60 border border-white/30 rounded-2xl">
+    class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl border border-white/30 rounded-2xl">
 
     <div class="flex flex-col items-center gap-3 py-6">
       <img ngSrc="/logo.svg" height="50" width="50" alt="Kahuna">
@@ -16,18 +16,11 @@
 
         @case (View.DEFAULT) {
 
-          <button
-            (click)="onNewProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
-            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            New Project &hellip;
-          </button>
-
           @for (project of recentProjects$ | async; track $index) {
             <ng-container>
               <button
                 (click)="onOpenProjectClicked(project)"
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer flex flex-col">
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col">
                 <span class="text-lg"
                       style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
                 <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
@@ -35,16 +28,27 @@
             </ng-container>
           }
 
+          @if ((recentProjects$ | async)?.length ?? 0 > 0) {
+            <div style="padding-top: 10px;"></div>
+          }
+
+          <button
+            (click)="onNewProjectClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            New Instrument &hellip;
+          </button>
+
           <button
             (click)="onLoadProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            Load Project &hellip;
+            Load Instrument &hellip;
           </button>
 
           <button
             (click)="onShowExamplesViewClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             Examples &hellip;
           </button>
@@ -52,17 +56,10 @@
         }
         @case (View.EXAMPLES) {
 
-          <button
-            (click)="onBackClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer"
-            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            Back &hellip;
-          </button>
-
           @for (project of exampleProjects$ | async; track $index) {
             <ng-container>
               <button
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-blue-800/60 border border-white/20 rounded-md backdrop-blur hover:bg-blue-800 transition-transform duration-200 cursor-pointer flex flex-col"
+                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col"
                 (click)="onOpenProjectClicked(project)">
                 <span class="text-lg"
                       style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
@@ -70,6 +67,13 @@
               </button>
             </ng-container>
           }
+
+          <button
+            (click)="onBackClicked()"
+            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+            Back &hellip;
+          </button>
         }
         @case (View.NEW_PROJECT) {
 
@@ -85,12 +89,12 @@
                 <input
                   (click)="onSelectPathClicked()"
                   type="text"
-                  class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none cursor-pointer"
+                  class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none cursor-pointer"
                   formControlName="path"
                   readonly/>
                 <button
                   (click)="onSelectPathClicked()"
-                  class="px-4 py-3 text-white bg-blue-800/60 hover:bg-white/15 border border-white/20 rounded-md transition cursor-pointer">
+                  class="px-4 py-3 text-white bg-gray-900/60 hover:bg-white/15 border border-white/20 rounded-md transition cursor-pointer">
                   Select…
                 </button>
               </div>
@@ -112,7 +116,7 @@
               <label class="text-white text-base">Project Name</label>
               <input
                 type="text"
-                class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
                 formControlName="projectName"/>
               @if ((formSubmitAttempted$ | async) && projectName.invalid) {
                 <div class="error">
@@ -136,7 +140,7 @@
                   <label class="text-white text-base">Creator Handle</label>
                   <input
                     type="text"
-                    class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                    class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
                     [formControlName]="'creatorHandle'"/>
 
                   @if ((formSubmitAttempted$ | async) && creatorHandle.invalid) {
@@ -169,7 +173,7 @@
                   <label class="text-white text-base">Project Handle</label>
                   <input
                     type="text"
-                    class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                    class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
                     [formControlName]="'projectHandle'"/>
 
                   @if ((formSubmitAttempted$ | async) && projectHandle.invalid) {
@@ -203,7 +207,7 @@
               <label class="text-white text-base">Version</label>
               <input
                 type="text"
-                class="w-full py-3 px-4 text-lg bg-blue-800/60 hover:bg-blue-800 text-white border border-white/20 rounded-md focus:outline-none"
+                class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
                 formControlName="version"/>
 
               @if ((formSubmitAttempted$ | async) && version.invalid) {
@@ -222,13 +226,13 @@
             <div class="flex gap-4 w-full pt-6">
               <button
                 (click)="onCancelClicked()"
-                class="w-full h-16 py-3 px-10 text-lg text-white bg-blue-800/60 hover:bg-white/15 border border-white/20 rounded-md backdrop-blur  transition-transform duration-200 cursor-pointer">
+                class="w-full h-16 py-3 px-10 text-lg text-white bg-gray-900/60 hover:bg-white/15 border border-white/20 rounded-md backdrop-blur  transition-transform duration-200 cursor-pointer">
                 Cancel
               </button>
 
               <button
                 (click)="onCreateProjectClicked()"
-                class="w-full h-16 py-3 px-10 text-lg text-white bg-blue-800/60 border hover:bg-white/15 border-white/20 rounded-md backdrop-blur transition-transform duration-200"
+                class="w-full h-16 py-3 px-10 text-lg text-white bg-gray-900/60 border hover:bg-white/15 border-white/20 rounded-md backdrop-blur transition-transform duration-200"
                 [disabled]="(formSubmitAttempted$ | async) && !newProjectForm.valid"
                 [ngClass]="{
                   'opacity-40 cursor-not-allowed': (formSubmitAttempted$ | async) && !newProjectForm.valid,
