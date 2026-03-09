@@ -1,59 +1,60 @@
 <div class="topBar">
-    <p-menubar [model]="(menuItems$ | async) ?? []">
+  <p-menubar [model]="(menuItems$ | async) ?? []" class="backdrop-blur-2xl border border-white/30 rounded-2xl">
 
-        <ng-template #start>
-            <button style="padding-left: 20px; padding-right: 10px; cursor: pointer;"
-                    (click)="layoutService.toggleOverlay()">
-                <i class="pi pi-bars"></i>
-            </button>
-        </ng-template>
+    <ng-template #start>
+      <button style="padding-left: 20px; padding-right: 10px; cursor: pointer;"
+              (click)="layoutService.toggleOverlay()">
+        <i class="pi pi-bars"></i>
+      </button>
+    </ng-template>
 
-        <ng-template #item let-item>
-            <a pRipple class="flex items-center p-menubar-item-link"
-               (click)="onTabClicked(item)"
-               (mouseenter)="hoveredTab = item.id"
-               (mouseleave)="hoveredTab = null">
+    <ng-template #item let-item>
+      <a pRipple class="flex items-center p-menubar-item-link"
+         (click)="onTabClicked(item)"
+         (mouseenter)="hoveredTab = item.id"
+         (mouseleave)="hoveredTab = null">
                     <span class="closeButtonContainer" [class.hovered]="hoveredCloseIcon == item.id"
-                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null" (click)="onCloseTabClicked(item.id); $event.stopPropagation()">
+                          (mouseenter)="hoveredCloseIcon = item.id" (mouseleave)="hoveredCloseIcon = null"
+                          (click)="onCloseTabClicked(item.id); $event.stopPropagation()">
                         @if (item.id == hoveredTab) {
-                            <span class="pi pi-times-circle"></span>
+                          <span class="pi pi-times-circle"></span>
                         } @else if (item.type == 'module') {
-                            <span class="pi pi-stop"></span>
+                          <span class="pi pi-stop"></span>
                         } @else if (item.type == 'patch') {
-                            <span class="pi pi-th-large"></span>
+                          <span class="pi pi-th-large"></span>
                         } @else {
-                            <span class="pi pi-file"></span>
+                          <span class="pi pi-file"></span>
                         }
                     </span>
-                <span>{{ item.label }}</span>
-            </a>
-        </ng-template>
+        <span>{{ item.label }}</span>
+      </a>
+    </ng-template>
 
-        <ng-template #end>
+    <ng-template #end>
 
-          <div class="runButton">
+      <div class="runButton">
 
 
-          @switch (runState$ | async) {
+        @switch (runState$ | async) {
 
-            @case (RunState.Stopped) {
-              <button type="button" (click)="runClicked()">
-                  <i class="pi pi-play"></i><span>Run</span>
-              </button>
-            }
-            @case (RunState.Loading) {
-              <button type="button" class="deactivated">
-                <i class="pi pi-spin pi-spinner"></i><span>Run</span>
-              </button>
-            }
-            @case (RunState.Running) {
-              <button type="button" (click)="stopClicked()">
-                <i class="pi pi-pause"></i><span>Stop</span>
-              </button>
-            }
+          @case (RunState.Stopped) {
+            <button type="button" (click)="runClicked()">
+              <i class="pi pi-play"></i><span>Run</span>
+            </button>
           }
+          @case (RunState.Loading) {
+            <button type="button" class="deactivated">
+              <i class="pi pi-spin pi-spinner"></i><span>Run</span>
+            </button>
+          }
+          @case (RunState.Running) {
+            <button type="button" (click)="stopClicked()">
+              <i class="pi pi-pause"></i><span>Stop</span>
+            </button>
+          }
+        }
 
-          </div>
-        </ng-template>
-    </p-menubar>
+      </div>
+    </ng-template>
+  </p-menubar>
 </div>

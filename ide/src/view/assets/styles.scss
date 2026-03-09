@@ -3,6 +3,10 @@
 @use 'primeicons/primeicons.css';
 @use './styles/code';
 
+.topBar .p-menubar {
+  background: none;
+}
+
 .topBar .p-menubar-item.active .p-menubar-item-content,
 .topBar .p-menubar-item.active.p-focus .p-menubar-item-content {
   background-color: rgba(255, 255, 255, .7) !important;

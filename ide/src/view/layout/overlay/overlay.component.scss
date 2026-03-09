@@ -1,100 +1,57 @@
 .overlay {
   position: absolute;
-  top: 5.5em;
+  top: 90px;
   right: 15px;
   bottom: 15px;
   left: 15px;
-
+  border-radius: 7px;
+  background-color: rgba(20, 15, 20, 0.98);
   display: flex;
   flex-direction: column;
+}
 
-  background-size: cover;
-  background-position: left 0 top 0;
-  background-image:
-    linear-gradient(
-      rgba(0, 0, 0, 0.4),
-      rgba(0, 0, 0, 0.4)),
-    url('../../../../public/load-projects-screen-background.jpg');
-  background-attachment: fixed;
-  background-repeat: no-repeat;
+.search {
+  width: 300px;
 }
 
 .overlay-toolbar {
   display: flex;
   align-items: center;
   justify-content: center;
-
   padding: 10px 0;
-
   flex-shrink: 0;
-}
-
-.search-input {
-  width: min(600px, 100%);
-  height: 60px;
-  font-size: 1.2rem;
-  padding: 15px 1rem;
-  border: none;
-  background-color: rgba(0,0,0,0);
-  background-image:
-    none,
-    linear-gradient(
-        rgba(30, 0, 100, 0.8),
-        rgba(30, 0, 100, 0.8));
-}
-
-.search-input:focus {
-  border-color: #fff !important;
 }
 
 .close-button {
   position: absolute;
   top: 30px;
   right: 20px;
-  height: 60px;
+  height: 40px;
   padding-left: 30px;
   padding-right: 30px;
-  border-radius: 5px;
-  background-color: rgba(0,0,0,0);
-  background-image:
-    none,
-    linear-gradient(
-        rgba(30, 0, 100, 0.8),
-        rgba(30, 0, 100, 0.8));
   color: #999;
   font-weight: normal;
-  font-size: 1.2rem;
-  cursor:pointer;
 }
 
 .close-button:hover {
-  color: #fff;
+  color: #aaa;
 }
 
 .overlay-content {
-
   position: absolute;
   top: 115px;
   left: 15px;
   right: 15px;
   bottom: 15px;
-
-  background-color: rgba(0,0,0,0);
-  background-image:
-    none,
-    linear-gradient(
-        rgba(30, 0, 100, 0.8),
-        rgba(30, 0, 100, 0.8));
+  background: none;
 }
 
 .overlay-content .p-scrollpanel {
-
   position: absolute;
   top: 15px;
   left: 15px;
   right: 35px;
   bottom: 15px;
-
   padding: 1.5rem;
 }
 

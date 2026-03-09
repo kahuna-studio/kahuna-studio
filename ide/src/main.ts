@@ -9,7 +9,8 @@ monaco.editor.defineTheme('kahuna', {
   rules: [
   ],
   colors: {
-    "editor.background": "#180E4E",
+    "editor.background": "#00000000",
+    "minimap.background": "#00000000",
   }
 })
 

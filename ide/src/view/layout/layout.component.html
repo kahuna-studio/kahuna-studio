@@ -1,8 +1,16 @@
-<div class="layoutWrapper bg-cover">
+<div
+  class="flex items-center justify-center bg-cover bg-center"
+  style="background-image: url('/load-projects-screen-background.jpg'); height: 100vh;">
 
-  <kh-topbar></kh-topbar>
-  <kh-overlay [ngClass]="{visible: layoutService.isOverlayOpen$ | async, hidden: !(layoutService.isOverlayOpen$ | async)}"></kh-overlay>
-  <kh-editor-area [ngClass]="{visible: !(layoutService.isOverlayOpen$ | async), hidden: layoutService.isOverlayOpen$ | async}"></kh-editor-area>
+  <div class="layoutWrapper bg-cover">
 
-  <div class="layout-mask animate-fadein"></div>
+    <kh-topbar></kh-topbar>
+    <kh-overlay
+      [ngClass]="{visible: layoutService.isOverlayOpen$ | async, hidden: !(layoutService.isOverlayOpen$ | async)}"></kh-overlay>
+    <kh-editor-area
+      [ngClass]="{visible: !(layoutService.isOverlayOpen$ | async), hidden: layoutService.isOverlayOpen$ | async}"></kh-editor-area>
+
+    <div class="layout-mask animate-fadein"></div>
+  </div>
+
 </div>

@@ -1,17 +1,17 @@
-<p-card class="overlay">
+<p-card class="overlay border border-white/30">
 
   <div class="overlay-toolbar">
 
     <input
       pInputText
       #searchInput
+      autofocus
       type="text"
       placeholder="Search"
-      autofocus
-      class="search-input" />
+      class="search py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"/>
 
     <button
-      class="close-button"
+      class="close-button bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
       (click)="closeProject()">Close Project</button>
 
   </div>
