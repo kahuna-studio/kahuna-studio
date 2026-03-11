@@ -1,6 +1,4 @@
-<div
-  class="flex items-center justify-center bg-cover bg-center"
-  style="background-image: url('/load-projects-screen-background.jpg'); height: 100vh;">
+<div class="flex items-center justify-center bg-cover bg-center" style="height: calc(100% - 32px);">
 
   <div
     class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl border border-white/30 rounded-2xl">
@@ -20,37 +18,44 @@
             <ng-container>
               <button
                 (click)="onOpenProjectClicked(project)"
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col">
+                class="w-full h-20 py-3 px-10 text-left align-middle  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col">
                 <span class="text-lg"
                       style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
-                <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
+                <span class="path" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
               </button>
             </ng-container>
           }
 
-          @if ((recentProjects$ | async)?.length ?? 0 > 0) {
-            <div style="padding-top: 10px;"></div>
-          }
+          <div class="flex flex-col sm:flex-row sm:items-center gap-3">
 
-          <button
-            (click)="onNewProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
-            style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            New Instrument &hellip;
-          </button>
+            <button
+              (click)="onNewProjectClicked()"
+              class="flex-1 h-20 py-3 px-10 text-left text-lg  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+              style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+              New Instrument &hellip;
+            </button>
+
+            <button
+              (click)="onNewProjectClicked()"
+              class="flex-1 h-20 py-3 px-10 text-left text-lg  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+              style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+              New Library &hellip;
+            </button>
+
+          </div>
 
           <button
             (click)="onLoadProjectClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            Load Instrument &hellip;
+            Load Instrument or Library &hellip;
           </button>
 
           <button
             (click)="onShowExamplesViewClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
-            Examples &hellip;
+            Example Instruments &hellip;
           </button>
 
         }
@@ -59,18 +64,17 @@
           @for (project of exampleProjects$ | async; track $index) {
             <ng-container>
               <button
-                class="w-full h-20 py-3 px-10 text-left align-middle text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col"
-                (click)="onOpenProjectClicked(project)">
-                <span class="text-lg"
-                      style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
-                <span class="text-white/80" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
+                (click)="onOpenProjectClicked(project)"
+                class="w-full h-20 py-3 px-10 text-left text-lg bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+                style="text-shadow: 0 0 30px rgba(1,1,0,1);">
+                {{ project.name }}
               </button>
             </ng-container>
           }
 
           <button
             (click)="onBackClicked()"
-            class="w-full h-20 py-3 px-10 text-left text-lg text-white bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
+            class="w-full h-20 py-3 px-10 text-left text-lg  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer"
             style="text-shadow: 0 0 30px rgba(1,1,0,1);">
             Back &hellip;
           </button>
@@ -81,8 +85,8 @@
 
             <!-- Parent Path -->
             <div class="flex flex-col gap-2 w-full mt-4">
-              <label class="text-white text-base">Where to store the project?</label>
-              <div class="note text-gray-300">A directory with the name of the project handle will be added to
+              <label class="text-white text-base">Where to store the instrument?</label>
+              <div class="note text-gray-300">A directory with the name of the instrument handle will be added to
                 the selected directory
               </div>
               <div class="flex gap-2 w-full">
@@ -113,7 +117,7 @@
 
             <!-- Project Name -->
             <div class="flex flex-col gap-2 w-full mt-4">
-              <label class="text-white text-base">Project Name</label>
+              <label class="text-white text-base">Instrument Name</label>
               <input
                 type="text"
                 class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
@@ -121,10 +125,10 @@
               @if ((formSubmitAttempted$ | async) && projectName.invalid) {
                 <div class="error">
                   @if (projectName.hasError('required')) {
-                    <div>Project name is required.</div>
+                    <div>Instrument name is required.</div>
                   }
                   @if (projectName.hasError('maxlength')) {
-                    <div>Project name must be 64 characters or fewer.</div>
+                    <div>Instrument name must be 64 characters or fewer.</div>
                   }
                 </div>
               }
@@ -170,7 +174,7 @@
 
                 <!-- Project Handle -->
                 <div class="flex flex-col gap-2">
-                  <label class="text-white text-base">Project Handle</label>
+                  <label class="text-white text-base">Instrument Handle</label>
                   <input
                     type="text"
                     class="w-full py-3 px-4 text-lg bg-gray-900/60 hover:bg-indigo-900/30 text-white border border-white/20 rounded-md focus:outline-none"
@@ -179,22 +183,22 @@
                   @if ((formSubmitAttempted$ | async) && projectHandle.invalid) {
                     <div class="error">
                       @if (projectHandle.hasError('required')) {
-                        <div>Creator handle is required.</div>
+                        <div>Instrument handle is required.</div>
                       }
                       @if (projectHandle.hasError('tooLong')) {
-                        <div>Project handle must be 64 characters or fewer.</div>
+                        <div>Instrument handle must be 64 characters or fewer.</div>
                       }
                       @if (projectHandle.hasError('wrongCharacters')) {
                         <div>Only lowercase letters, numbers, and hyphens are allowed.</div>
                       }
                       @if (projectHandle.hasError('mustStartWithAlpha')) {
-                        <div>Project handle must start with a lowercase letter.</div>
+                        <div>Instrument handle must start with a lowercase letter.</div>
                       }
                       @if (projectHandle.hasError('noConsecutiveHyphens')) {
-                        <div>Project handle cannot contain consecutive hyphens.</div>
+                        <div>Instrument handle cannot contain consecutive hyphens.</div>
                       }
                       @if (projectHandle.hasError('mustEndWithAlphaNum')) {
-                        <div>Project handle must end with a letter or number.</div>
+                        <div>Instrument handle must end with a letter or number.</div>
                       }
                     </div>
                   }
@@ -216,7 +220,7 @@
                     <div>Version is required.</div>
                   }
                   @if (version.hasError('invalidFormat')) {
-                    <div>SemVer required. For example 12.5.2</div>
+                    <div>SemVer required. For example 12.5.2 or 13.0.0-alpha.1</div>
                   }
                 </div>
               }
@@ -237,7 +241,7 @@
                 [ngClass]="{
                   'opacity-40 cursor-not-allowed': (formSubmitAttempted$ | async) && !newProjectForm.valid,
                   'cursor-pointer': !(formSubmitAttempted$ | async) || newProjectForm.valid }">
-                Create Project
+                Create Instrument
               </button>
             </div>
 

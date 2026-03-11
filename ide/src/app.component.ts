@@ -6,6 +6,7 @@ import {ApplicationContext} from './application/application-context'
 import {LayoutComponent} from './view/layout/layout.component'
 import {StartScreenComponent} from './view/start-screen/start-screen.component'
 import {UserInactivityService} from './view/user-inactivity.service'
+import {WindowTitleBar} from './view/layout/windows-title-bar/window-title-bar.component'
 
 
 @Component({
@@ -14,7 +15,8 @@ import {UserInactivityService} from './view/user-inactivity.service'
   imports: [
     CommonModule,
     StartScreenComponent,
-    LayoutComponent
+    LayoutComponent,
+    WindowTitleBar
   ],
   templateUrl: './app.component.html'
 })
