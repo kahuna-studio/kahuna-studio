@@ -3,9 +3,12 @@ around it, and seeing how far curiosity can take the whole system.
 
 ---
 
-# Kahuna
+# Kahuna Studio
 
-Kahuna is an audio programming language and development environment in its very early state.
+Kahuna Studio is a workspace for building interactive audio instruments in its very early state.
+
+
+![Start Screen](start-screen-screenshot.png)
 
 ---
 
@@ -14,12 +17,17 @@ Kahuna is an audio programming language and development environment in its very 
 - Instruments are patches that wire together modules (think of modular synthesizer).
 - Patches are defined visually, backed by a readable textual representation.
 - Modules are developed in a statically typed, stateless functional reactive programming language (FRP).
-- The IDE combines a visual patch editor, the module code editor, as well as a UI editor.
+- The Studio combines a visual patch editor, the module code editor, as well as a UI editor.
 - Instruments can be exported as standalone executables or as DAW plugins.
-- Kahuna includes a compiler, IDE, and package manager, all bundled in a single application with no external 
-  dependencies.
+- Kahuna Studio includes the IDE/workspace, a tool to load different compiler versions as required by the 
+  concrete projects or libraries, a package manager, and a CLI – all bundled in a single application with
+  no external dependencies.
 
 ---
+
+## Patch example
+
+![Visual Patch Editor](visual-patch-editor-screenshot.png)
 
 ## Example code of modules
 
@@ -88,11 +96,6 @@ Kahuna is an audio programming language and development environment in its very 
         |-9beat midi_messages -> midi_messages.map(midi_message -> midi_message{ note_number: * 8, velocity: * 0.3  })
         : concat                                        # Function to merge back the branches.  
 
----
-
-## Example of a patch
-
-![Visual Patch Editor](./docs/images/visual-patch-editor-screenshot.png)
 
 ---
 
@@ -154,15 +157,15 @@ part of the tool’s philosophy.
 ## Technology
 
 - The Kahuna compiler is written in Rust and compiles Kahuna code to Rust code.
-- The Kahuna IDE consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The IDE
+- The Kahuna Studio consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The
   backend is written in Rust.
 
 ---
 
 ## Current state
 
-Karuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the 
-IDE works, but compilation and execution are still minimal. 
+Kahuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the 
+Studio works, but compilation and execution are still minimal. 
 
 The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing
 each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to
@@ -171,15 +174,9 @@ are unusable.
 
 ---
 
-## Documentation
+## Language Documentation
 
-[Modules](./docs/language/01-modules.md) \
-[Ports](./docs/language/02-ports.md) \
-[Streams](./docs/language/03-streams.md) \
-[Patches](./docs/language/04-patches.md) \
-[Basics](./docs/language/05-basics.md) \
-[Types](./docs/language/07-types.md) \
-[Functions](./docs/language/08-functions.md)
+[See the compiler repository](https://codeberg.org/kahuna-studio/kahuna-compiler#language-documentation)
 
 ---
 
