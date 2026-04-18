@@ -164,7 +164,7 @@ export class StartScreenComponent {
     }
   }
 
-  public onOpenProjectClicked(project: RecentProject) {
+  protected onOpenProjectClicked(project: RecentProject) {
     this.loadProject(project.path)
   }
 

@@ -15,6 +15,7 @@ export class ApplicationContext {
 
     this.project$ = projectCodeBaseRepository.currentCodeBase$
       .pipe(
+        tap(codeBase => console.log('codeBase', codeBase)),
         switchMap(codeBase => codeBase === null ? of(null) : projectCodeBaseRepository.getProject()),
         tap(project => {
           if (project !== null) {

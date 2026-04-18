@@ -1,10 +1,12 @@
 <div data-tauri-drag-region class="title-bar">
-  <div class="drag-region">
-    <!--span class="title"><img ngSrc="/logo.svg" width="20" height="20" alt="Kahuna Studio"/></span-->
-  </div>
-  <div class="window-controls">
-    <button (click)="minimize()">_</button>
-    <button (click)="toggleMaximize()">▢</button>
-    <button (click)="close()">✕</button>
+
+  <div class="drag-region flex-1"></div>
+
+  <div class="flex items-center gap-3">
+    <div class="window-controls flex">
+      <button (click)="minimize()">_</button>
+      <button (click)="toggleMaximize()">▢</button>
+      <button (click)="close()">✕</button>
+    </div>
   </div>
 </div>

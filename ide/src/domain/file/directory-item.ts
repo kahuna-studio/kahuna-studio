@@ -8,7 +8,7 @@ export abstract class DirectoryItem {
 
   protected constructor(
     public readonly path: string,
-    public readonly subDirectories: DirectoryItem[] | null) {
+    public readonly children: DirectoryItem[] | null) {
 
     const parts = this.path.split('/')
     this.name = parts[parts.length - 1]

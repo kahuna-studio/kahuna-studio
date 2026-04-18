@@ -7,6 +7,7 @@ import {LayoutComponent} from './view/layout/layout.component'
 import {StartScreenComponent} from './view/start-screen/start-screen.component'
 import {UserInactivityService} from './view/user-inactivity.service'
 import {WindowTitleBar} from './view/layout/windows-title-bar/window-title-bar.component'
+import {map, tap} from 'rxjs/operators'
 
 
 @Component({
@@ -36,9 +37,14 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
-    this.applicationContext.project$.subscribe(project => {
-      this.view$.next(project === null ? View.LoadProjectScreen : View.Editor)
-    })
+    this.applicationContext.project$
+      .pipe(
+        tap(project => console.log('Project: ' + (project !== null ? project.manifest.projectName : 'null'))),
+        map(project => project === null ? View.LoadProjectScreen : View.Editor),
+        tap(x => console.log('View: ' + x)))
+      .subscribe(view => {
+        this.view$.next(view)
+      })
   }
 }
 

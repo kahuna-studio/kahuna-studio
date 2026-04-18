@@ -4,4 +4,5 @@ module White_Noise:
     ~output: audio
 
   ~output = Foo()
-    |> random(-1.0, 1.0)
+    | random(-1.0, 1.0)
+

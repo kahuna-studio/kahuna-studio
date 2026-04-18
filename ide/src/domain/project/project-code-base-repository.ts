@@ -35,10 +35,14 @@ export class ProjectCodeBaseRepository {
           ignoreDirectories: ['.git']
         }
       )).pipe(
-        tap(directoryContents => {
-          this._currentCodeBase$.next(new ProjectCodeBase(path, this.mapDirectoryContents(directoryContents as any[])))
-        }),
-        map(_ => void 0))
+      map(directoryContents => this.mapDirectoryContents(directoryContents as any[])),
+      tap(x => console.log(x)),
+      map(directoryItems => new ProjectCodeBase(path, directoryItems)),
+      tap(projectCodeBase => {
+        console.log('projectCodeBase', projectCodeBase)
+        this._currentCodeBase$.next(projectCodeBase)
+      }),
+      map(_ => void 0))
   }
 
   public unLoad(): Observable<void> {
@@ -55,10 +59,10 @@ export class ProjectCodeBaseRepository {
   }
 
   public getProject = (): Observable<Project | null> =>
-    this.withAbsolutePath('project.toml').pipe(
+    this.withAbsolutePath('package.toml').pipe(
       switchMap(path => fromPromise(invoke<string | null>('get_file_contents', {path: path}))
         .pipe(map(fileContents => fileContents !== null
-          ? this.parseProject(path.substring(0, path.length - 'project.toml'.length - 1), fileContents)
+          ? this.parseProject(path.substring(0, path.length - 'package.toml'.length - 1), fileContents)
           : null))))
 
   public getModuleCode = (path: string): Observable<string> =>
@@ -92,7 +96,7 @@ export class ProjectCodeBaseRepository {
         return new ModuleFile(path)
       } else if (item.name.endsWith('.patch.kh')) {
         return new PatchFile(path)
-      } else if (item.name === 'project.toml' && pathPrefix === '') {
+      } else if (item.name === 'package.toml' && pathPrefix === '') {
         return new ProjectManifestFile(path)
       } else {
         return new ExternalFile(path)
@@ -105,8 +109,8 @@ export class ProjectCodeBaseRepository {
       if (item.directoryItemType === DirectoryItemType.file && item.path === path) {
         return item as unknown as File
       }
-      if (item.directoryItemType === DirectoryItemType.directory && item.subDirectories!.length) {
-        const found = this.findFileByPath(item.subDirectories!, path)
+      if (item.directoryItemType === DirectoryItemType.directory && item.children!.length) {
+        const found = this.findFileByPath(item.children!, path)
         if (found) return found
       }
     }

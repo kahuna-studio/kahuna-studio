@@ -1,26 +1,25 @@
-/* styles.css or component CSS */
 .title-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  height: 32px;
-  padding: 0 20px 0 26px;
-  color: white;
-  -webkit-app-region: drag; /* Important for dragging */
-}
+  @apply flex justify-between items-center;
+  -webkit-app-region: drag;
 
-.window-controls {
-  display: flex;
-}
+  .drag-region { @apply flex-1; }
 
-.window-controls button {
-  width: 32px;
-  height: 32px;
-  background: none;
-  border: none;
-  color: white;
-  font-size: 14px;
-  -webkit-app-region: no-drag; /* Prevent buttons from being draggable */
-  cursor: pointer;
-}
+  button {
+    -webkit-app-region: no-drag;
+  }
 
+  .window-controls {
+    margin-right: 16px;
+  }
+
+  .window-controls button {
+    cursor: pointer;
+    padding: 9px;
+    margin: 0;
+    border: none;
+  }
+
+  .window-controls button:hover {
+    background-color: rgba(0, 0, 0, 0.4);
+  }
+}

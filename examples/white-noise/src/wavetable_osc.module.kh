@@ -11,11 +11,11 @@ module Wavetable_Osc:
     ~out: audio
 
   let phase = Audio_Rate_Phase(frequency)
-    |> + phase_offset
+    | + phase_offset
 
   ~out = phase
-    |> p -> wavetable_sample(tables, morph, p)
-    |> * amplitude
+    | p -> wavetable_sample(tables, morph, p)
+    | * amplitude
 
   let wavetable_sample = (
     tables: float[][],

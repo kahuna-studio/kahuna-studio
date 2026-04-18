@@ -42,7 +42,7 @@ export class TreeStore {
             key: thisKey,
             label: item.label,
             icon: 'pi pi-fw pi-folder',
-            children: this.buildTree(item.subDirectories!, thisKey),
+            children: this.buildTree(item.children!, thisKey),
             expanded: false,
             data: {path: item.path}
           } as TreeNode

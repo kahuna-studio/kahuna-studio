@@ -12,11 +12,12 @@ import {BehaviorSubject, filter, Observable, take} from 'rxjs'
 import {BaseComponent} from '../../base-component'
 import {invoke} from '@tauri-apps/api/core'
 import {ApplicationContext} from '../../../application/application-context'
+import {FormsModule} from '@angular/forms'
 
 @Component({
   selector: 'kh-topbar',
   standalone: true,
-  imports: [RouterModule, CommonModule, StyleClassModule, Menubar, Ripple],
+  imports: [RouterModule, CommonModule, StyleClassModule, Menubar, Ripple, FormsModule],
   templateUrl: './topbar.component.html',
   styleUrl: './topbar.component.scss'
 })
@@ -32,6 +33,14 @@ export class TopbarComponent extends BaseComponent {
   protected RunState = RunState
 
   protected runState$ = new BehaviorSubject<RunState>(RunState.Stopped)
+
+  protected modes: Mode[] = [
+    { label: 'UI', value: 'ui' },
+    { label: 'Patch', value: 'patch' },
+    { label: 'Module', value: 'module' },
+    { label: 'Docs', value: 'docs' }
+  ]
+  mode: 'ui' | 'patch' | 'module' | 'docs' = 'patch'
 
   constructor(
     protected readonly layoutService: LayoutService,
@@ -93,3 +102,5 @@ enum RunState {
   Loading,
   Running
 }
+
+type Mode = { label: string, value: string}
