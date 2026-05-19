@@ -10,18 +10,23 @@ play with the very first pieces of the code and the visual patch editor.
 
 ## Getting Started
 
-Before running Kahuna Studio, ensure that **Node.js and npm are installed** on your system.
+Before running Kahuna Studio, ensure the prerequisites are installed.
 
-To run Kahuna Studio:
+### Prerequisites
 
-1. Clone the repository
-2. Navigate into the `ide/` directory
-3. Install dependencies
-    ```shell
+- Node.js (including npm): See https://docs.npmjs.com/downloading-and-installing-node-js-and-npm to install.
+- Rust (including cargo): See https://rustup.rs to install.
+
+### Running Kahuna Studio
+
+To run Kahuna Studio (run the commands from this `ide/` directory):
+
+1. Install dependencies
+    ```bash
     npm install
     ```
-4. Start the Tauri app
-    ```shell
+2. Start the Tauri app
+    ```bash
     npm start
     ```
 
@@ -29,4 +34,4 @@ To run Kahuna Studio:
 
 ## License
 
-[MIT](./license.md)
+[MIT](../license.md)

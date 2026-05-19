@@ -174,6 +174,12 @@ are unusable.
 
 ---
 
+## Installation
+
+Follow the instructions in [./ide/readme.md](./ide/readme.md) to install the Kahuna Studio.
+
+---
+
 ## Language Documentation
 
 [See the compiler repository](https://codeberg.org/kahuna-studio/kahuna-compiler#language-documentation)
