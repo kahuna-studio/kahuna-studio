@@ -4,7 +4,7 @@ import {ProjectManifestFile} from '../file/project-manifest-file'
 import {Directory} from '../file/directory'
 import {PatchFile} from '../file/patch-file'
 import {ModuleFile} from '../file/module-file'
-import {BehaviorSubject, filter, Observable, of, switchMap, take, tap} from 'rxjs'
+import {BehaviorSubject, filter, from, Observable, of, switchMap, take, tap} from 'rxjs'
 import {File} from '../file/file'
 import {map} from 'rxjs/operators'
 import {DirectoryItem, DirectoryItemType} from '../file/directory-item'
@@ -16,6 +16,7 @@ import {parse} from 'smol-toml'
 import {FileSystem} from '../../infrastructure/file-system'
 import {Manifest} from './manifest'
 import {Version} from './version'
+import { join } from "@tauri-apps/api/path"
 
 @Injectable({providedIn: 'root'})
 export class ProjectCodeBaseRepository {
@@ -122,7 +123,7 @@ export class ProjectCodeBaseRepository {
       take(1),
       filter(codeBase => codeBase !== null),
       map(codeBase => codeBase.path),
-      map(basePath => basePath + '/' + path))
+      switchMap(basePath => from(join(basePath, path))))
 
   private parseProject = (path: string, fileContents: string) =>
     new Project(

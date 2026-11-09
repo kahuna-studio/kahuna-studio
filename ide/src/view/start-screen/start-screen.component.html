@@ -1,11 +1,10 @@
 <div class="flex items-center justify-center bg-cover bg-center" style="height: calc(100% - 34px);">
 
   <div
-    class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-2xl border border-white/30 rounded-2xl">
+    class="flex flex-col items-center gap-4 w-full max-w-2xl px-10 py-6 backdrop-blur-lg border border-white/30 rounded-2xl">
 
-    <div class="flex flex-col items-center gap-3 py-6">
-      <img ngSrc="/logo.svg" height="50" width="50" alt="Kahuna">
-      <div class="text-3xl font-medium text-white text-center">Kahuna Studio</div>
+    <div class="flex py-6">
+      <img ngSrc="/logo.svg" height="80" width="117" alt="Kahuna Studio">
     </div>
 
     <div class="flex flex-col gap-3 w-full">
@@ -21,7 +20,7 @@
                 class="w-full h-20 py-3 px-10 text-left align-middle  bg-gray-900/60 border border-white/20 rounded-md backdrop-blur hover:bg-indigo-900/30 transition-transform duration-200 cursor-pointer flex flex-col">
                 <span class="text-lg"
                       style="padding-top: 4px; text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.name }}</span>
-                <span class="path" style="text-shadow: 0 0 30px rgba(1,1,0,1);">{{ project.path }}</span>
+                <span class="path" style="text-shadow: 0 0 30px rgba(1,1,0,1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ project.path }}</span>
               </button>
             </ng-container>
           }
