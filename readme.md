@@ -1,12 +1,15 @@
-Welcome to my personal audio playground — a space where I explore ideas around designing an audio DSL, building tools 
-around it, and seeing how far curiosity can take the whole system.
-
----
-
 # Kahuna Studio
 
-Kahuna Studio is a workspace for building interactive audio instruments in its very early state.
+Build electronic instruments by patching. Play them, and export them as VST3/CLAP plugins or standalone programs.
 
+- **Modular:** wire units together like in a modular synthesizer. Cables carry audio, control values and events.
+  Synthesizers, effects and sequencers are all patches.
+- **From patch to plugin:** no plugin or host code to write. The Studio generates it.
+- **Diffable and AI-friendly:** a patch is plain text. Changes show up as readable diffs, and AI tools can create and
+  modify patches as well as the Studio can.
+- **Rust:** units are plain Rust, and so is everything that is generated.
+
+Kahuna Studio is my personal audio playground, and it is getting somewhere. The state is described [below](#current-state).
 
 ![Start Screen](start-screen-screenshot.png)
 
@@ -14,14 +17,45 @@ Kahuna Studio is a workspace for building interactive audio instruments in its v
 
 ## Basic concept
 
-- Instruments are patches that wire together modules (think of modular synthesizer).
-- Patches are defined visually, backed by a readable textual representation.
-- Modules are developed in a statically typed, stateless functional reactive programming language (FRP).
-- The Studio combines a visual patch editor, the module code editor, as well as a UI editor.
-- Instruments can be exported as standalone executables or as DAW plugins.
-- Kahuna Studio includes the IDE/workspace, a tool to load different compiler versions as required by the 
-  concrete projects or libraries, a package manager, and a CLI – all bundled in a single application with
-  no external dependencies.
+- Instruments are patches that wire together units (think of a modular synthesizer): modules, converters and value
+  operators, taken from libraries such as the standard library `kahuna-std`.
+- Patches are defined visually and stored as `patch.json`, a readable text format that diffs and merges well.
+- **Kahuna** is the name of what sits underneath: the formats and the source code that describe an instrument and its
+  units. `instrument.toml`, `patch.json` and `kahuna-library.json` are specified in Kahuna, with more to follow. A
+  Kahuna instrument is built from Kahuna libraries.
+- The [Kahuna Compiler](https://codeberg.org/kahuna-studio/kahuna-compiler) turns a Kahuna instrument into a Rust crate
+  and a standalone program. Plugins (VST3, CLAP) are planned.
+- Units are plain Rust today. Kahuna source code, a statically typed, stateless functional reactive language for
+  writing them, is a later step (see the preview below).
+- The Studio combines a visual patch editor and a UI editor. A code editor for modules follows with Kahuna source code.
+- Planned: one application that bundles the Studio, a tool to load the compiler version a project needs, a package
+  manager and a CLI, with no external dependencies.
+
+---
+
+## Current state
+
+What works today:
+
+- On the command line, the Kahuna Compiler turns an instrument (basically a patch) into a Rust crate
+  that compiles to a standalone executable with MIDI input and audio output.
+- A standard library, `kahuna-std`, with very few modules to get some sound already (a sine oscillator, an ADSR
+  envelope), MIDI converters and arithmetic, comparison and mixing operators.
+- Kahuna Studio has some basic functionality to create, open and change instruments. Besides that it is in a very
+  experimental state so far (code editor, visual patch editor, starting the instrument). 
+- At first I put a lot of effort into the design and implementation of the DSL Kahuna. So the front end for Kahuna
+  source code is roughly in place: grammar, parser, AST and serializers. I decided to go with Rust modules first to get
+  faster results. So this has been de-prioritized.
+
+Open, roughly in the order I intend to tackle it:
+
+- Create and edit patches from the Studio
+- Create a good basic stock of modules for the standard library
+- Plugin export with exposed parameters for host automation
+- a UI designer for instruments
+- presets,
+- a package manager,
+- code generation from Kahuna source code and Kahuna Studio as Kahuna IDE.
 
 ---
 
@@ -29,7 +63,13 @@ Kahuna Studio is a workspace for building interactive audio instruments in its v
 
 ![Visual Patch Editor](visual-patch-editor-screenshot.png)
 
-## Example code of modules
+---
+
+## Kahuna source code (design preview)
+
+Units are currently written in Rust. This is how I would like to write them eventually. Parser and AST are implemented
+in the [Kahuna Compiler](https://codeberg.org/kahuna-studio/kahuna-compiler), which also holds the documentation;
+generating Rust from it is not connected yet, and it has the lowest priority for now.
 
     module Sine_Osc:
 
@@ -105,7 +145,7 @@ Kahuna Studio is a workspace for building interactive audio instruments in its v
 
 How can we achieve focus, productivity, and joy in creative work?
 
-Focus means putting energy into what truly matters and avoiding distractions that do not contribute to artistic 
+Focus means putting energy into what truly matters and avoiding distractions that do not contribute to artistic
 expression.
 
 - I want irrelevant or nonsensical options to be removed.
@@ -113,9 +153,9 @@ expression.
 - I want full control when necessary.
 
 #### Concrete applications:
-- I want to download, install, and start immediately, with everything I need included, so I do not have to evaluate or 
+- I want to download, install, and start immediately, with everything I need included, so I do not have to evaluate or
   configure extra components.
-- I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup 
+- I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup
   if desired.
 - I want to start patching modules visually without learning a new programming language.
 - I want to be able to dive into code and program my own modules when needed.
@@ -135,10 +175,10 @@ system enforces correctness and consistency.
 - I want my code to be stateless and immutable, so behavior is deterministic and composable.
 - I want visual patches to be stored in a diffable, readable text format, making functional changes easy to track and
   collaborate on.
-- I want purely visual aspects of the patch representation to be separated from semantic functionality, so changes in 
+- I want purely visual aspects of the patch representation to be separated from semantic functionality, so changes in
   the visual layout do not affect the traceability of functional changes.
 - I want static typing and validation to catch errors before audio runs.
-- I want to use the computer to automate what does not need my decisions like installing required packages or compiler 
+- I want to use the computer to automate what does not need my decisions like installing required packages or compiler
   versions, exporting plug-ins, etc.
 - I want clear, actionable error messages that guide me to correct issues.
 
@@ -156,21 +196,9 @@ part of the tool’s philosophy.
 
 ## Technology
 
-- The Kahuna compiler is written in Rust and compiles Kahuna code to Rust code.
-- The Kahuna Studio consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The
+- The Kahuna Compiler is written in Rust and compiles Kahuna to Rust code.
+- Kahuna Studio consists of a frontend written in TypeScript and Angular, embedded in a Tauri application. The
   backend is written in Rust.
-
----
-
-## Current state
-
-Kahuna is currently in a very basic state. The core language definition is mostly in place, and basic editing in the 
-Studio works, but compilation and execution are still minimal. 
-
-The development so far follows the principle of achieving an early end-to-end integration, rather than fully developing
-each subsystem in isolation. In other words, the goal is to have a thin but complete path from language definition to
-execution, even if individual components are still minimal, rather than finishing one component completely while others
-are unusable.
 
 ---
 
@@ -180,9 +208,10 @@ Follow the instructions in [./ide/readme.md](./ide/readme.md) to install the Kah
 
 ---
 
-## Language Documentation
+## Documentation
 
-[See the compiler repository](https://codeberg.org/kahuna-studio/kahuna-compiler#language-documentation)
+[See the compiler repository](https://codeberg.org/kahuna-studio/kahuna-compiler): instrument format, architecture and
+language documentation.
 
 ---
 
