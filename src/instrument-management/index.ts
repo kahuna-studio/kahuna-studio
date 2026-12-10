@@ -1,0 +1,21 @@
+/* Public API of the instrument-management context. Other contexts import only from here. */
+
+export type { Instrument, InstrumentAccess } from './domain/Instrument';
+export type {
+  InstrumentEvent,
+  InstrumentCreated,
+  InstrumentOpened,
+  InstrumentUpdated,
+  InstrumentSavedAs,
+  InstrumentClosed,
+  InstrumentReference,
+} from './domain/events';
+
+export { InstrumentSession, type SessionError } from './application/InstrumentSession';
+export { InstrumentQueries } from './application/InstrumentQueries';
+export type { FileDialogs } from './application/FileDialogs';
+export { MockWorkspace } from './infrastructure/MockWorkspace';
+
+export { InstrumentManagementContext } from './presentation/InstrumentManagementContext';
+export { InstrumentTile } from './presentation/InstrumentTile';
+export { instrumentTile } from './presentation/tileInfo';

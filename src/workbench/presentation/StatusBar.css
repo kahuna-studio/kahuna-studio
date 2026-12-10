@@ -1,0 +1,13 @@
+.bottom {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 0 49px;
+  color: var(--muted-3);
+  font: 0.625rem monospace;
+  flex-shrink: 0;
+  gap: 16px;
+}
+.status-msg { transition: color .2s ease; }
+.status-msg.error { color: var(--deny); }
+.hint { display: flex; align-items: center; gap: 8px; }

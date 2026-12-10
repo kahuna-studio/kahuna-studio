@@ -1,0 +1,46 @@
+/* Global element defaults and shared building blocks used by several components. */
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--desk);
+  color: var(--text);
+  font: 0.8125rem Inter, system-ui, sans-serif;
+  height: 100vh;
+  overflow: hidden;
+}
+button, input { font: inherit; color: inherit; }
+button {
+  cursor: pointer;
+  padding: 10px 12px;
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 6px;
+}
+button:hover { border-color: var(--muted-2); }
+button.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+button[disabled], button[disabled]:hover {
+  opacity: .5;
+  cursor: default;
+  border-color: var(--node-border);
+}
+
+.spacer { flex: 1; }
+
+.section-title { color: var(--muted-2); font: 0.5625rem monospace; letter-spacing: 2px; margin: 0 0 12px; }
+.section-title:not(:first-child) { margin-top: 28px; }
+
+.btn {
+  background: var(--ctl-bg);
+  border: 1px solid var(--ctl-border);
+  border-radius: 5px;
+  padding: 8px 14px;
+  color: var(--ctl-text);
+}
+.btn:hover { border-color: var(--accent); color: var(--text); }
+.btn.primary {
+  background: var(--run-bg);
+  border-color: var(--run-border);
+  color: var(--run-text);
+  box-shadow: 0 1px 0 var(--edge), 0 2px 5px var(--sh-a), 0 6px 14px var(--sh-b);
+}

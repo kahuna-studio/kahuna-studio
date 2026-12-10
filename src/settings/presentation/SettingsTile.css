@@ -1,0 +1,32 @@
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-width: 680px; }
+.theme-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 6px;
+  text-align: left;
+}
+.theme-card:hover { border-color: var(--muted-2); }
+.theme-card.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.font-size-buttons { display: flex; gap: 10px; }
+.font-size-button {
+  min-width: 100px;
+}
+.font-size-button.small {
+  min-width: 60px;
+}
+.font-size[disabled], .font-size[disabled]:hover {
+  min-width: 100px;
+  opacity: 1;
+  border: 1px solid var(--node-border);
+}
+.theme-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid var(--node-border);
+  background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw) 50%);
+}

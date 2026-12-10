@@ -1,0 +1,55 @@
+/* Themes: colors only, layout and fonts stay the same.
+   Velvet is the default (:root); other themes override what differs and inherit the rest. */
+:root, html[data-theme="velvet"] {
+  --bg-a: #292a35;  --bg-b: #17181f;
+  --canvas: #171820; --desk: #111216;
+  --text: #e8e7ed;  --muted: #92939f; --muted-2: #777987; --muted-3: #858692;
+  --node: #252630;  --node-border: #41424f; --node-sub: #8d8e9e;
+  --accent: #9c83d8; --port: #b19aef; --port-ring: #292a35;
+  --run-bg: #584477; --run-border: #65518d; --run-text: #e8e7ed;
+  --ctl-bg: #252630; --ctl-border: #41424d; --ctl-text: #aaaab6;
+  --edge: #ffffff16; --edge-soft: #ffffff0b;
+  --sh-a: #0005; --sh-b: #0006; --sh-c: #0005; --node-sh: #0004;
+  --meter-track: #ffffff14;
+  --deny: #e5534b;
+}
+html[data-theme="slate"] {
+  --bg-a: #263040;  --bg-b: #151a22;
+  --canvas: #161c26; --desk: #0f1319;
+  --text: #e4e9f0;  --muted: #8d9bb0; --muted-2: #6f7f96; --muted-3: #7d8ba0;
+  --node: #212b39;  --node-border: #3a4a5f; --node-sub: #8496ad;
+  --accent: #6fb1e8; --port: #8cc4f0; --port-ring: #263040;
+  --run-bg: #2f5f8a; --run-border: #3f78aa; --run-text: #e8f1fa;
+  --ctl-bg: #212b39; --ctl-border: #3a4a5f; --ctl-text: #9fb0c6;
+}
+html[data-theme="ember"] {
+  --bg-a: #3a2a26;  --bg-b: #1c1513;
+  --canvas: #1d1614; --desk: #120d0c;
+  --text: #f0e6e1;  --muted: #a8918a; --muted-2: #8a736c; --muted-3: #9b857e;
+  --node: #2b201d;  --node-border: #54382f; --node-sub: #a58b82;
+  --accent: #e8905a; --port: #f0a878; --port-ring: #3a2a26;
+  --run-bg: #8a4a2a; --run-border: #a8603a; --run-text: #fbeee6;
+  --ctl-bg: #2b201d; --ctl-border: #54382f; --ctl-text: #c4a79c;
+}
+html[data-theme="moss"] {
+  --bg-a: #26352c;  --bg-b: #141a16;
+  --canvas: #151c18; --desk: #0d110e;
+  --text: #e3ece5;  --muted: #8fa595; --muted-2: #71887a; --muted-3: #7f9686;
+  --node: #1f2b24;  --node-border: #38503f; --node-sub: #8aa28f;
+  --accent: #7fc48f; --port: #9bd6a8; --port-ring: #26352c;
+  --run-bg: #3d6b4a; --run-border: #4d8560; --run-text: #e9f5ec;
+  --ctl-bg: #1f2b24; --ctl-border: #38503f; --ctl-text: #9fb8a5;
+}
+html[data-theme="paper"] {
+  --bg-a: #f3f1ec;  --bg-b: #dedbd2;
+  --canvas: #fbfaf7; --desk: #d4d1c8;
+  --text: #26252b;  --muted: #6b6a73; --muted-2: #8a8992; --muted-3: #77767f;
+  --node: #ffffff;  --node-border: #d3d0c6; --node-sub: #8a8992;
+  --accent: #6b52b0; --port: #7d62c8; --port-ring: #ffffff;
+  --run-bg: #6b52b0; --run-border: #5a4299; --run-text: #ffffff;
+  --ctl-bg: #ffffff; --ctl-border: #d3d0c6; --ctl-text: #6b6a73;
+  --edge: #ffffffcc; --edge-soft: #00000010;
+  --sh-a: #28233c1f; --sh-b: #28233c24; --sh-c: #28233c1a; --node-sh: #28233c1a;
+  --meter-track: #00000012;
+  --deny: #d0453d;
+}

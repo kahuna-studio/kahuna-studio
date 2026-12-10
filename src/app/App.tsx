@@ -1,0 +1,39 @@
+import { ShortcutsTile, Workbench } from '../workbench';
+import { InstrumentTile, instrumentTile } from '../instrument-management';
+import { PatchTile } from '../patching';
+import { RunButton, SignalIndicators } from '../execution';
+import { DocumentTheme, SettingsTile } from '../settings';
+import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
+import { useStore } from '../shared/presentation/useStore';
+import { AppProviders } from './AppProviders';
+import { WorkbenchPolicies } from './WorkbenchPolicies';
+import { START_TILE_ID, TILE_LAYOUT } from './tileLayout';
+import type { AppServices } from './composition';
+import '../styles/themes.css';
+import '../styles/base.css';
+
+export function App({ services }: { services: AppServices }) {
+  const instrument = useStore(services.instruments.session.current);
+
+  return (
+    <AppProviders services={services}>
+      <DocumentTheme />
+      <Workbench
+        layout={TILE_LAYOUT}
+        startTileId={START_TILE_ID}
+        instrumentName={instrument?.name ?? null}
+        instrumentRequiredHint={INSTRUMENT_REQUIRED_HINT}
+        toolbar={<><SignalIndicators /><RunButton /></>}
+      >
+        <WorkbenchPolicies events={services.events} />
+        <ShortcutsTile />
+        <SettingsTile />
+        <InstrumentTile />
+        <PatchTile />
+      </Workbench>
+    </AppProviders>
+  );
+}
+
+const INSTRUMENT_REQUIRED_HINT =
+  `No instrument loaded: open or create one (${MODIFIER_LABEL} + ${instrumentTile.shortcutKey.toUpperCase()})`;

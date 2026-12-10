@@ -1,0 +1,38 @@
+.tile {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform: translate(
+    calc((100% + var(--gap)) * var(--c)),
+    calc((100% + var(--gap)) * var(--r)));
+  background-color: var(--canvas);
+  border-radius: 5px;
+  overflow: hidden;
+  outline: none;
+  box-shadow:
+    0 1px 0 var(--edge),
+    0 3px 8px var(--sh-a),
+    0 10px 24px var(--sh-b),
+    0 24px 55px var(--sh-c);
+}
+.tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-top: 1px solid var(--edge-soft);
+}
+.tile.unavailable { visibility: hidden; }
+
+.canvas-label {
+  position: absolute;
+  top: 17px;
+  left: 20px;
+  color: var(--muted-2);
+  font: 0.5625rem monospace;
+  letter-spacing: 2px;
+}
+.tile-key { position: absolute; top: 13px; right: 18px; }
+.tile-body { position: absolute; inset: 56px 36px 32px; overflow: auto; }

@@ -1,0 +1,65 @@
+/* Elements shared by the panels of the instrument tile. */
+
+.instrument-panel { max-width: 760px; }
+
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.panel-header .section-title { margin: 0; }
+.panel-hint { color: var(--muted-2); font-size: 0.6875rem; }
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid var(--node-border);
+}
+.panel-actions.confirm { color: var(--deny); font-size: 0.75rem; }
+
+.btn.ghost { background: transparent; border-color: transparent; }
+.btn.ghost:hover { background: var(--node); border-color: var(--node-border); }
+.btn.danger { border-color: var(--deny); color: var(--deny); }
+.btn.danger:hover { background: var(--deny); color: var(--run-text); }
+.btn:disabled, .btn:disabled:hover { opacity: .45; cursor: default; border-color: var(--ctl-border); color: var(--ctl-text); }
+.btn.primary:disabled { border-color: var(--run-border); color: var(--run-text); }
+
+.badge {
+  padding: 2px 7px;
+  border: 1px solid var(--node-border);
+  border-radius: 4px;
+  color: var(--muted);
+  font: 0.5rem monospace;
+  letter-spacing: 1.5px;
+  white-space: nowrap;
+}
+.badge.accent { border-color: var(--accent); color: var(--accent); }
+
+.monogram {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  font: 600 0.625rem monospace;
+  letter-spacing: .5px;
+  color: var(--accent);
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 6px;
+}
+.monogram.small { width: 30px; height: 30px; }
+.monogram.large {
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  font-size: 1.125rem;
+  letter-spacing: 1px;
+  color: var(--run-text);
+  background: linear-gradient(135deg, var(--accent), var(--run-bg));
+  border-color: var(--run-border);
+  box-shadow: 0 1px 0 var(--edge), 0 6px 16px var(--sh-a);
+}

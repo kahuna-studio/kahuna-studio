@@ -1,0 +1,4 @@
+.sc-list { display: grid; grid-template-columns: max-content 1fr; gap: 12px 28px; align-items: center; max-width: 520px; margin: 0; }
+.sc-row { display: contents; }
+.sc-row dt, .sc-row dd { margin: 0; }
+.sc-row dd { color: var(--text); }

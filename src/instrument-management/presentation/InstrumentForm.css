@@ -1,0 +1,67 @@
+/* Form fields of the instrument tile: new instrument, save as, details. */
+
+.instrument-form { display: grid; gap: 4px; }
+
+.field-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; }
+.field-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.field-grid .field.wide { grid-column: 1 / -1; }
+
+.field { display: grid; gap: 6px; align-content: start; }
+.field-label { color: var(--muted-2); font: 0.5625rem monospace; letter-spacing: 1.5px; }
+.field input {
+  min-width: 0;
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 5px;
+  padding: 8px 10px;
+  color: var(--text);
+  font: 0.75rem Inter, system-ui, sans-serif;
+  outline: none;
+}
+.field.large input { padding: 11px 12px; font-size: 1rem; font-weight: 500; }
+.field input::placeholder { color: var(--muted-2); }
+.field input:focus { border-color: var(--accent); }
+.field input:disabled { background: transparent; color: var(--muted); }
+.field input[aria-invalid="true"] { border-color: var(--deny); }
+.field-error { min-height: 14px; color: var(--deny); font: 0.625rem monospace; }
+
+.location-picker { display: flex; gap: 8px; }
+.location-picker code {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--node-border);
+  border-radius: 5px;
+  color: var(--text);
+  font: 0.6875rem monospace;
+  line-height: 15px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.target-path {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px dashed var(--node-border);
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 0.6875rem;
+}
+.target-path code { color: var(--text); font: 0.6875rem monospace; }
+.target-path.pending { color: var(--muted-2); }
+
+.options-toggle {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  justify-self: start;
+  margin-bottom: 10px;
+  padding: 2px 0;
+  background: none;
+  border: none;
+  color: var(--ctl-text);
+  font-size: 0.75rem;
+}
+.options-toggle:hover { color: var(--text); }
+.options-toggle small { color: var(--muted-2); font: 0.625rem monospace; }

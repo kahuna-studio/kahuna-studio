@@ -1,0 +1,8 @@
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 70% 0%, var(--bg-a), var(--bg-b) 65%);
+  transition: background .3s ease;
+}

@@ -1,0 +1,31 @@
+import { useWorkbench } from '../../workbench';
+import { useInstrumentManagement } from './InstrumentManagementContext';
+import { useInstrumentForm } from './useInstrumentForm';
+import { initialForm } from './NewInstrumentForm';
+import { InstrumentFormFields } from './InstrumentFormFields';
+
+export function NewInstrumentPanel({ onCancel }: { onCancel: () => void }) {
+  const { session, queries } = useInstrumentManagement();
+  const { notify } = useWorkbench();
+  const state = useInstrumentForm(
+    () => initialForm(queries.newInstrumentDefaults()),
+    (props) => session.create(props),
+    notify.error,
+  );
+
+  return (
+    <form className="instrument-panel" autoComplete="off" onSubmit={state.submit} noValidate>
+      <header className="panel-header">
+        <p className="section-title">NEW INSTRUMENT</p>
+      </header>
+
+      <InstrumentFormFields state={state} />
+
+      <footer className="panel-actions">
+        <span className="spacer" />
+        <button className="btn" type="button" onClick={onCancel}>Cancel</button>
+        <button className="btn primary" type="submit" disabled={state.submitting}>Create instrument</button>
+      </footer>
+    </form>
+  );
+}

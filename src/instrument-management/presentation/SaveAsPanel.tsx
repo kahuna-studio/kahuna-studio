@@ -1,0 +1,38 @@
+import { useWorkbench } from '../../workbench';
+import { useInstrumentManagement } from './InstrumentManagementContext';
+import { useInstrumentForm } from './useInstrumentForm';
+import { saveAsForm, type SaveAsSource } from './NewInstrumentForm';
+import { InstrumentFormFields } from './InstrumentFormFields';
+
+interface SaveAsPanelProps {
+  source: SaveAsSource;
+  onCancel: () => void;
+}
+
+/** Saves the loaded instrument, including unsaved detail edits, into a new folder. */
+export function SaveAsPanel({ source, onCancel }: SaveAsPanelProps) {
+  const { session, queries } = useInstrumentManagement();
+  const { notify } = useWorkbench();
+  const state = useInstrumentForm(
+    () => saveAsForm(source, queries.newInstrumentDefaults()),
+    (props) => session.saveAs(props),
+    notify.error,
+  );
+
+  return (
+    <form className="instrument-panel" autoComplete="off" onSubmit={state.submit} noValidate>
+      <header className="panel-header">
+        <p className="section-title">SAVE AS</p>
+        <span className="panel-hint">Copy of “{source.name}” · the copy stays loaded</span>
+      </header>
+
+      <InstrumentFormFields state={state} />
+
+      <footer className="panel-actions">
+        <span className="spacer" />
+        <button className="btn" type="button" onClick={onCancel}>Cancel</button>
+        <button className="btn primary" type="submit" disabled={state.submitting}>Save copy</button>
+      </footer>
+    </form>
+  );
+}

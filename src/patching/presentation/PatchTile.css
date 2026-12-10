@@ -1,0 +1,64 @@
+.patch-viewport { position: absolute; inset: 0; overflow: hidden; }
+.patch-viewport.grid {
+  background-image: radial-gradient(var(--node-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.patch-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--zoom, 1));
+  transition: transform .2s ease;
+}
+.patch-wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.patch-wires path { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .8; }
+
+.node {
+  position: absolute;
+  background: var(--node);
+  border: 1px solid var(--node-border);
+  border-radius: 7px;
+  padding: 12px;
+  box-shadow: 0 8px 20px var(--node-sh);
+}
+.node small { display: block; color: var(--node-sub); font: 0.5625rem monospace; margin-bottom: 7px; }
+.node strong { font-size: 0.75rem; }
+.node .port {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--port);
+  border: 2px solid var(--port-ring);
+}
+
+.zoom { position: absolute; right: 16px; bottom: 15px; display: flex; gap: 4px; }
+.zoom button {
+  background: var(--ctl-bg);
+  border: 1px solid var(--ctl-border);
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-size: 0.625rem;
+  color: var(--ctl-text);
+}
+.zoom button:hover, .zoom button.active { border-color: var(--accent); color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .patch-canvas { transition: none; }
+}
+
+.patch-notice {
+  position: absolute;
+  left: 20px;
+  bottom: 15px;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--node-border);
+  border-radius: 4px;
+  background: var(--ctl-bg);
+  color: var(--muted);
+  font: 0.5625rem monospace;
+  letter-spacing: 1px;
+}

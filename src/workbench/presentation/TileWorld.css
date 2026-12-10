@@ -1,0 +1,68 @@
+/* Every tile has the size of the visible panel. The world is moved so that one tile fills
+   the stage. The gap is large enough to keep neighbours (and their shadows) off screen. */
+.stage {
+  --gap: 160px;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.bump {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 32px;
+  right: 32px;
+}
+.world {
+  --active-c: 0;
+  --active-r: 0;
+  position: absolute;
+  inset: 0;
+  transform: translate(
+    calc((100% + var(--gap)) * var(--active-c) * -1),
+    calc((100% + var(--gap)) * var(--active-r) * -1));
+  transition: transform .5s cubic-bezier(.45, .05, .2, 1);
+}
+
+/* ---------- Feedback for denied moves (data-deny is set by TileWorld) ---------- */
+.bump::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 5px;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 20;
+}
+.bump[data-deny] { animation: bump .34s cubic-bezier(.2, .8, .3, 1); }
+.bump[data-deny]::after { animation: deny-flash .55s ease-out; }
+.bump[data-deny="shake"] { animation: shake .36s linear; }
+.bump[data-deny="left"]  { --bx: -16px; --by: 0px; }
+.bump[data-deny="right"] { --bx: 16px;  --by: 0px; }
+.bump[data-deny="up"]    { --bx: 0px; --by: -14px; }
+.bump[data-deny="down"]  { --bx: 0px; --by: 14px; }
+.bump[data-deny="left"]::after  { box-shadow: inset 3px 0 0 var(--deny), inset 40px 0 40px -40px var(--deny); }
+.bump[data-deny="right"]::after { box-shadow: inset -3px 0 0 var(--deny), inset -40px 0 40px -40px var(--deny); }
+.bump[data-deny="up"]::after    { box-shadow: inset 0 3px 0 var(--deny), inset 0 40px 40px -40px var(--deny); }
+.bump[data-deny="down"]::after  { box-shadow: inset 0 -3px 0 var(--deny), inset 0 -40px 40px -40px var(--deny); }
+.bump[data-deny="shake"]::after { box-shadow: inset 0 0 0 2px var(--deny), inset 0 0 40px -10px var(--deny); }
+
+@keyframes bump {
+  0%   { transform: translate(0, 0); }
+  30%  { transform: translate(var(--bx, 0), var(--by, 0)); }
+  100% { transform: translate(0, 0); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-9px); }
+  35% { transform: translateX(8px); }
+  55% { transform: translateX(-5px); }
+  75% { transform: translateX(3px); }
+}
+@keyframes deny-flash { 0% { opacity: 1; } 100% { opacity: 0; } }
+
+/* The edge flash stays: it carries the information without moving anything. */
+@media (prefers-reduced-motion: reduce) {
+  .world { transition: none; }
+  .bump[data-deny] { animation: none; }
+}
