@@ -1,25 +1,139 @@
-# Kahuna IDE
-
-Welcome to the Kahuna IDE. 
-This is the visual environment for patching, coding, and designing audio instruments with the Kahuna language.
-
-It is currently little more than a minimal exploration environment — just enough to open a few predefined files and 
-play with the very first pieces of the code and the visual patch editor.
+Welcome to my personal audio playground — a space where I explore ideas around designing an audio DSL, building tools 
+around it, and seeing how far curiosity can take the whole system.
 
 ---
 
-## Getting Started
+# Kahuna Studio
 
-Before running Kahuna Studio, ensure the prerequisites are installed.
+Kahuna Studio is a workspace for building interactive audio instruments in its very early state.
 
-### Prerequisites
+---
+
+## Basic concept
+
+- Instruments are patches that wire together modules (think of modular synthesizer).
+- Patches are defined visually, backed by a readable textual representation.
+- The Studio is planned to combine a visual patch editor, a UI editor, and a module code editor.
+- Instruments can be exported as standalone executables or as DAW plugins.
+- Kahuna Studio is planned to include the workspace, a tool to load different compiler versions as required by the 
+  concrete projects or libraries, a package manager, and a CLI – all bundled in a single application with
+  no external dependencies.
+
+---
+
+## Design principles & philosophy
+
+### 1. Focus & Minimalism
+
+How can we achieve focus, productivity, and joy in creative work?
+
+Focus means putting energy into what truly matters and avoiding distractions that do not contribute to artistic 
+expression.
+
+- I want irrelevant or nonsensical options to be removed.
+- I want commonly necessary choices to be streamlined.
+- I want full control when necessary.
+
+#### Concrete applications:
+- I want to download, install, and start immediately, with everything I need included, so I do not have to evaluate or 
+  configure extra components.
+- I want to be able to use components like the compiler, package manager, etc., separately in my own individual setup 
+  if desired.
+- I want to start patching modules visually without learning a new programming language.
+- I want to be able to dive into code and program my own modules when needed.
+
+### 2. Engineering Excellence & Reliability
+
+The system is designed around established software engineering principles and practices, such as reactive streams, 
+type safety, and composable abstractions.  
+I want these principles to provide a robust foundation so that users can experiment freely while knowing that the
+system enforces correctness and consistency.
+
+#### Concrete applications:
+
+- I want visual patches to be stored in a diffable, readable text format, making functional changes easy to track and
+  collaborate on.
+- I want purely visual aspects of the patch representation to be separated from semantic functionality, so changes in 
+  the visual layout do not affect the traceability of functional changes.
+- I want validation to catch errors before audio runs.
+- I want to use the computer to automate what does not need my decisions like installing required packages or compiler 
+  versions, exporting plug-ins, etc.
+- I want clear, actionable error messages that guide me to correct issues.
+
+### 3. Aesthetics & Usability
+
+The experience of creating should feel pleasurable, intuitive, and inspiring. Beauty is not a luxury—it is an essential
+part of the tool’s philosophy.
+
+#### Concrete applications:
+- I want a clean, elegant, and consistent UI that makes working with instruments intuitive and enjoyable.
+- I want the interface to look and feel good, providing clarity and a sense of flow.
+- I want the interface to support creativity naturally, balancing aesthetics, ergonomics, and usability.
+
+---
+
+## Technology
+
+- The Studio frontend is written in TypeScript with React. It is embedded in a Tauri application whose backend is
+  written in Rust.
+- The Kahuna compiler lives in a separate repository:
+  [codeberg.org/kahuna-studio/kahuna-compiler](https://codeberg.org/kahuna-studio/kahuna-compiler).
+
+### Code structure
+
+`src/` is split into contexts, each with `domain`, `application`, `infrastructure` and `presentation` layers:
+
+| Context | Content |
+|---|---|
+| `instrument-management` | Instrument library, creating, opening, saving and "save as" |
+| `patching` | Patch model and read-only patch view |
+| `execution` | Run/stop button and signal indicators |
+| `settings` | Theme and font size |
+| `workbench` | Tile layout, keyboard navigation, status bar |
+| `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
+| `app` | Composition root, where adapters are wired to services |
+
+`src-tauri/` contains the Tauri backend.
+
+---
+
+## Current state
+
+The Studio is in a very early state. Only the user interface is implemented. File system access, compiler and audio
+engine are not connected yet: the app currently runs against in-memory stand-ins (`MockWorkspace`, `DemoAudioEngine`),
+so nothing is read from or written to disk.
+
+Implemented so far:
+
+- Workbench: a grid of tiles (Instrument, Patch, Settings, Keyboard shortcuts), navigated with the keyboard
+  (`Ctrl/Cmd + letter` jumps to a tile, `Ctrl/Cmd + arrows` moves to the neighbouring tile), plus toolbar and status bar.
+- Instrument management: library of recent instruments and read-only examples, creating a new instrument, editing
+  its details (name, creator, version), "Save as…", and a guard against losing unsaved changes when closing or
+  switching instruments. Instruments are identified by `creator/handle`.
+- Patch view: displays the patch of the loaded instrument as nodes and wires, with zoom and an optional grid. Patches
+  cannot be edited yet. A new instrument starts with a default patch (MIDI input → voice manager → oscillator →
+  audio output).
+- Execution: run/stop button and signal indicators (audio in/out, MIDI in) driven by a simulated engine.
+- Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in the browser's local storage.
+
+Not implemented yet: reading and writing instruments on disk, the Tauri adapters, patch editing, module code editor,
+UI editor, compilation, audio output, export.
+
+The development follows the principle of achieving an early end-to-end integration, rather than fully developing
+each subsystem in isolation. In other words, the goal is to have a thin but complete path from instrument definition to
+execution, even if individual components are still minimal.
+
+---
+
+## Installation
+
+Before running Kahuna Studio, ensure the prerequisites are installed:
 
 - Node.js (including npm): See https://docs.npmjs.com/downloading-and-installing-node-js-and-npm to install.
 - Rust (including cargo): See https://rustup.rs to install.
+- The system libraries required by Tauri: See https://tauri.app/start/prerequisites/.
 
-### Running Kahuna Studio
-
-To run Kahuna Studio (run the commands from this `ide/` directory):
+Then, from the repository root:
 
 1. Install dependencies
     ```bash
@@ -30,8 +144,11 @@ To run Kahuna Studio (run the commands from this `ide/` directory):
     npm start
     ```
 
+To work on the user interface only, `npm run dev` serves the frontend in a browser. Unit tests run with
+`npx vitest run`.
+
 ---
 
 ## License
 
-[MIT](../license.md)
+MIT
