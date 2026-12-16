@@ -1,11 +1,14 @@
+mod instruments;
+
 use anyhow::Result;
+use instruments::{InstrumentDetails, InstrumentStatus};
 
 use std::{
     fs,
     path::{Path, PathBuf},
 };
-use tauri::command;
-use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri::{AppHandle, Manager, command};
+use tauri_plugin_dialog::DialogExt;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -13,12 +16,14 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
+            read_instrument,
+            save_instrument,
+            list_examples,
             select_directory,
             get_directory_contents,
             get_file_contents,
             save_file_contents,
             create_directory,
-            get_example_instruments_location,
             build_and_run,
             stop
         ])
@@ -36,8 +41,13 @@ pub fn run() {
         .expect("error while running tauri application");
 
     #[command]
-    async fn select_directory(app: tauri::AppHandle) -> Option<FilePath> {
-        app.dialog().file().blocking_pick_folder()
+    async fn select_directory(app: AppHandle, start: Option<String>) -> Option<String> {
+        let dialog = app.dialog().file();
+        let dialog = match start.filter(|directory| !directory.is_empty()) {
+            Some(directory) => dialog.set_directory(directory),
+            None => dialog,
+        };
+        dialog.blocking_pick_folder()?.into_path().ok()?.to_str().map(String::from)
     }
 
     #[command]
@@ -69,18 +79,6 @@ pub fn run() {
             Ok(()) => Ok(()),
             Err(e) => Err(e.to_string()),
         }
-    }
-
-    #[command]
-    fn get_example_instruments_location() -> String {
-        let instrument_root = env!("CARGO_MANIFEST_DIR");
-        let examples_path = Path::new(instrument_root) // <root>/ide/src-tauri-bu/
-            .parent() // <root>/ide/
-            .map(|p| p.parent()) // <root>/
-            .map(|p| p.unwrap().join("examples")) // <root>/examples
-            .expect("Failed to resolve examples directory");
-
-        examples_path.to_str().unwrap().to_string()
     }
 
     #[command]
@@ -141,4 +139,28 @@ pub fn run() {
         pub children: Option<Vec<DirEntry>>,
     }
 }
+
+/// What is stored at `path`: the metadata of the instrument, or why there is none.
+#[command]
+fn read_instrument(app: AppHandle, path: String) -> Result<InstrumentStatus, String> {
+    let examples = instruments::examples_directory(&cache_directory(&app)?);
+    Ok(instruments::read_instrument(Path::new(&path), &examples))
+}
+
+/// Writes `instrument.toml` into the instrument directory at `path`, creating the directory if needed.
+#[command]
+fn save_instrument(path: String, details: InstrumentDetails) -> Result<(), String> {
+    instruments::save_instrument(Path::new(&path), details)
+}
+
+/// Writes the example instruments into the cache directory and returns their directories.
+#[command]
+fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
+    instruments::prepare_examples(&cache_directory(&app)?).map_err(|e| e.to_string())
+}
+
+fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().app_cache_dir().map_err(|e| e.to_string())
+}
+
 type JobId = u64;

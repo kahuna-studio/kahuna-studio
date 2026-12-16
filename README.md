@@ -93,15 +93,18 @@ part of the tool’s philosophy.
 | `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
 | `app` | Composition root, where adapters are wired to services |
 
-`src-tauri/` contains the Tauri backend.
+`src-tauri/` contains the Tauri backend. `instruments.rs` reads and writes `instrument.toml` and writes the examples
+to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the compiler repository. Both are pinned to
+the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
+three `kahuna-*` dependencies together.
 
 ---
 
 ## Current state
 
-The Studio is in a very early state. Only the user interface is implemented. File system access, compiler and audio
-engine are not connected yet: the app currently runs against in-memory stand-ins (`MockWorkspace`, `DemoAudioEngine`),
-so nothing is read from or written to disk.
+The Studio is in a very early state. The instrument files of the Studio are connected; compiler and audio engine are
+not. Inside the Tauri app, instruments are read from and written to disk (`TauriWorkspace`). In a browser
+(`npm run dev`) the app runs against the in-memory `MockWorkspace`. The audio engine is simulated (`DemoAudioEngine`).
 
 Implemented so far:
 
@@ -110,14 +113,21 @@ Implemented so far:
 - Instrument management: library of recent instruments and read-only examples, creating a new instrument, editing
   its details (name, creator, version), "Save as…", and a guard against losing unsaved changes when closing or
   switching instruments. Instruments are identified by `creator/handle`.
+  - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays
+    `creator/handle · version`. Instruments that were moved or deleted are marked as missing, instruments with an
+    invalid `instrument.toml` are marked as invalid. Creating, editing details and "Save as…" write `instrument.toml`.
+  - The examples come from the `kahuna-examples` crate. The app writes them to its cache directory at start and
+    opens them read-only.
+  - The recent list (paths with the last known name) is kept in the webview's local storage.
 - Patch view: displays the patch of the loaded instrument as nodes and wires, with zoom and an optional grid. Patches
   cannot be edited yet. A new instrument starts with a default patch (MIDI input → voice manager → oscillator →
   audio output).
 - Execution: run/stop button and signal indicators (audio in/out, MIDI in) driven by a simulated engine.
 - Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in the browser's local storage.
 
-Not implemented yet: reading and writing instruments on disk, the Tauri adapters, patch editing, module code editor,
-UI editor, compilation, audio output, export.
+Not implemented yet: `patch.json` is not read or written (every instrument shows the default patch), "Save as…" writes
+only `instrument.toml` and does not copy other files, patch editing, module code editor, UI editor, compilation, audio
+output, export.
 
 The development follows the principle of achieving an early end-to-end integration, rather than fully developing
 each subsystem in isolation. In other words, the goal is to have a thin but complete path from instrument definition to

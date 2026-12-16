@@ -9,8 +9,13 @@ export interface LibraryEntryView {
   monogram: string;
   /** Path shortened to its last segments, e.g. "…/instruments/velvet-keys". */
   displayPath: string;
+  /** "creator/handle · version" of a found instrument; the problem or the path of any other. */
+  detail: string;
   /** Examples open read-only; they can be saved as an editable copy. */
   readOnly: boolean;
+  /** Instruments that are missing or invalid cannot be opened. */
+  badge: 'READ-ONLY' | 'MISSING' | 'INVALID' | null;
+  openable: boolean;
 }
 
 export interface LibrarySection {
@@ -36,13 +41,29 @@ export function toLibraryView(sources: LibrarySources, query: string): LibrarySe
 }
 
 function toEntryView(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView {
+  const displayPath = shortenPath(entry.path);
   return {
     key: entry.path,
     entry,
     monogram: monogram(entry.name),
-    displayPath: shortenPath(entry.path),
+    displayPath,
+    detail: detailOf(entry, displayPath),
     readOnly,
+    badge: badgeOf(entry, readOnly),
+    openable: entry.status === 'found',
   };
+}
+
+function detailOf(entry: InstrumentEntry, displayPath: string): string {
+  if (entry.status === 'invalid') return entry.problem ?? displayPath;
+  if (entry.metadata) return `${entry.metadata.creator}/${entry.metadata.handle} · ${entry.metadata.version}`;
+  return displayPath;
+}
+
+function badgeOf(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView['badge'] {
+  if (entry.status === 'missing') return 'MISSING';
+  if (entry.status === 'invalid') return 'INVALID';
+  return readOnly ? 'READ-ONLY' : null;
 }
 
 const VISIBLE_SEGMENTS = 2;
@@ -53,11 +74,12 @@ export function shortenPath(path: string): string {
   return `…/${segments.slice(-VISIBLE_SEGMENTS).join('/')}`;
 }
 
-/* Every word of the query must appear in the name or the path, case-insensitively. */
+/* Every word of the query must appear in the name, the id or the path, case-insensitively. */
 function matcher(query: string): (entry: InstrumentEntry) => boolean {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return (entry) => {
-    const text = `${entry.name} ${entry.path}`.toLowerCase();
+    const id = entry.metadata ? `${entry.metadata.creator}/${entry.metadata.handle}` : '';
+    const text = `${entry.name} ${id} ${entry.path}`.toLowerCase();
     return words.every((word) => text.includes(word));
   };
 }

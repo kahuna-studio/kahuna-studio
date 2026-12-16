@@ -60,13 +60,13 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
 
 function LibraryEntry({ view, onOpen }: { view: LibraryEntryView; onOpen: () => void }) {
   return (
-    <button className="library-entry" onClick={onOpen} type="button">
+    <button className="library-entry" onClick={onOpen} type="button" disabled={!view.openable}>
       <span className="monogram small" aria-hidden>{view.monogram}</span>
       <span className="library-entry-text">
         <strong>{view.entry.name}</strong>
-        <small title={view.entry.path}>{view.displayPath}</small>
+        <small title={view.entry.path}>{view.detail}</small>
       </span>
-      {view.readOnly && <span className="badge">READ-ONLY</span>}
+      {view.badge && <span className={`badge ${view.openable ? '' : 'warn'}`}>{view.badge}</span>}
     </button>
   );
 }

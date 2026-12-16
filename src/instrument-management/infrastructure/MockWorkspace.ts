@@ -3,7 +3,7 @@ import { STANDARD_LIBRARIES, type Instrument } from '../domain/Instrument';
 import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseInstrumentHandle, suggestInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
-import { INITIAL_VERSION } from '../domain/Version';
+import { INITIAL_VERSION, parseVersion } from '../domain/Version';
 import type {
   InstrumentEntry,
   InstrumentRepository,
@@ -28,7 +28,7 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   async exists(location: string): Promise<boolean> {
-    return this.saved.has(location) || this.findEntry(location) !== undefined;
+    return this.saved.has(location) || this.findEntry(location)?.status === 'found';
   }
 
   async load(path: string): Promise<Instrument> {
@@ -36,14 +36,14 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
     if (saved) return saved;
 
     const entry = this.findEntry(path);
-    if (!entry) throw new Error(`No instrument at ${path}`);
+    if (entry?.status !== 'found') throw new Error(`No instrument at ${path}`);
     return instrumentFromEntry(entry, isExample(path));
   }
 
   async save(instrument: Instrument): Promise<void> {
     if (isExample(instrument.location)) throw new Error('Examples cannot be overwritten');
     this.saved.set(instrument.location, instrument);
-    this.remember({ name: instrument.name, path: instrument.location });
+    this.remember(entryOf(instrument));
   }
 
   newInstrumentDefaults(): NewInstrumentDefaults {
@@ -70,29 +70,41 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
 }
 
 const RECENT_INSTRUMENTS: readonly InstrumentEntry[] = [
-  { name: 'Velvet Keys', path: '/home/bastian/instruments/velvet-keys' },
-  { name: 'Sub Bass', path: '/home/bastian/instruments/sub-bass' },
-  { name: 'Wavetable Pad', path: '/home/bastian/instruments/wavetable-pad' },
+  foundEntry('Velvet Keys', '/home/bastian/instruments/velvet-keys', 'bastian'),
+  foundEntry('Sub Bass', '/home/bastian/instruments/sub-bass', 'bastian'),
+  foundEntry('Wavetable Pad', '/home/bastian/instruments/wavetable-pad', 'bastian'),
+  { name: 'Old Lead', path: '/home/bastian/instruments/old-lead', status: 'missing' },
 ];
 
 const EXAMPLE_INSTRUMENTS: readonly InstrumentEntry[] = [
-  { name: 'White Noise', path: '/opt/kahuna/examples/white-noise' },
-  { name: 'Simple Synth', path: '/opt/kahuna/examples/simple-synth' },
-  { name: 'Sine Pad', path: '/opt/kahuna/examples/sine-pad' },
+  foundEntry('White Noise', '/opt/kahuna/examples/white-noise'),
+  foundEntry('Simple Synth', '/opt/kahuna/examples/simple-synth'),
+  foundEntry('Sine Pad', '/opt/kahuna/examples/sine-pad'),
 ];
 
 function isExample(path: string): boolean {
   return EXAMPLE_INSTRUMENTS.some((entry) => entry.path === path);
 }
 
+function foundEntry(name: string, path: string, creator = 'kahuna-studio'): InstrumentEntry {
+  const metadata = { name, creator, handle: suggestInstrumentHandle(name), version: INITIAL_VERSION, libraries: STANDARD_LIBRARIES };
+  return { name, path, status: 'found', metadata };
+}
+
+function entryOf(instrument: Instrument): InstrumentEntry {
+  const { name, creator, handle, version, libraries } = instrument;
+  return { name, path: instrument.location, status: 'found', metadata: { name, creator, handle, version, libraries } };
+}
+
 function instrumentFromEntry(entry: InstrumentEntry, readOnly: boolean): Instrument {
+  const metadata = entry.metadata!;
   return {
     location: entry.path,
-    name: expectOk(parseInstrumentName(entry.name)),
-    handle: expectOk(parseInstrumentHandle(suggestInstrumentHandle(entry.name))),
-    creator: expectOk(parseCreatorHandle('kahuna-studio')),
-    version: INITIAL_VERSION,
-    libraries: STANDARD_LIBRARIES,
+    name: expectOk(parseInstrumentName(metadata.name)),
+    handle: expectOk(parseInstrumentHandle(metadata.handle)),
+    creator: expectOk(parseCreatorHandle(metadata.creator)),
+    version: expectOk(parseVersion(metadata.version)),
+    libraries: metadata.libraries,
     access: readOnly ? 'read-only' : 'editable',
   };
 }

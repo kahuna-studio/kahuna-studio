@@ -1665,6 +1665,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "include_dir"
+version = "0.7.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "923d117408f1e49d914f1a379a309cffe4f18c05cf4e3d12e613a15fc81bd0dd"
+dependencies = [
+ "include_dir_macros",
+]
+
+[[package]]
+name = "include_dir_macros"
+version = "0.7.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7cab85a7ed0bd5f0e76d93846e0147172bed2e2d3f859bcc33a8d9699cad1a75"
+dependencies = [
+ "proc-macro2",
+ "quote",
+]
+
+[[package]]
 name = "indenter"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1962,12 +1981,13 @@ dependencies = [
 [[package]]
 name = "kahuna-compiler"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler#46a09ef584f4fddf32081f316260bb9aa44c46d0"
+source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
 dependencies = [
  "clap",
  "eyre",
  "indexmap 2.14.2",
  "kahuna-core",
+ "kahuna-patch",
  "kahuna-unit-syntax",
  "lazy_static",
  "notify-debouncer-mini",
@@ -1977,7 +1997,6 @@ dependencies = [
  "proc-macro2",
  "quote",
  "salsa",
- "schemars 1.2.3",
  "serde",
  "serde_json",
  "similar",
@@ -1988,9 +2007,31 @@ dependencies = [
 [[package]]
 name = "kahuna-core"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler#46a09ef584f4fddf32081f316260bb9aa44c46d0"
+source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "kahuna-examples"
+version = "0.1.0"
+source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+dependencies = [
+ "include_dir",
+ "kahuna-patch",
+]
+
+[[package]]
+name = "kahuna-patch"
+version = "0.1.0"
+source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+dependencies = [
+ "eyre",
+ "schemars 1.2.3",
+ "semver",
+ "serde",
+ "serde_json",
+ "toml 0.8.23",
 ]
 
 [[package]]
@@ -1999,8 +2040,11 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "kahuna-compiler",
+ "kahuna-examples",
+ "kahuna-patch",
  "log",
  "once_cell",
+ "semver",
  "serde",
  "serde_json",
  "tauri",
@@ -2008,12 +2052,13 @@ dependencies = [
  "tauri-plugin-dialog",
  "tauri-plugin-fs",
  "tauri-plugin-log",
+ "toml 0.8.23",
 ]
 
 [[package]]
 name = "kahuna-unit-syntax"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler#46a09ef584f4fddf32081f316260bb9aa44c46d0"
+source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
 dependencies = [
  "heck",
  "kahuna-core",

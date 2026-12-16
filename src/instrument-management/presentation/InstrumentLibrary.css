@@ -31,6 +31,9 @@
 }
 .library-entry:hover { background: var(--node); border-color: var(--node-border); }
 .library-entry:focus-visible { outline: none; border-color: var(--accent); }
+.library-entry:disabled { cursor: default; }
+.library-entry:disabled:hover { background: transparent; border-color: transparent; }
+.library-entry:disabled .library-entry-text, .library-entry:disabled .monogram { opacity: .55; }
 
 .library-entry-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .library-entry-text strong { font-size: 0.75rem; font-weight: 600; }

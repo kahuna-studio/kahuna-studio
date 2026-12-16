@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import type { InstrumentEntry } from '../application/InstrumentRepository';
 import { shortenPath, toLibraryView } from './LibraryView';
 import { monogram } from './monogram';
 
+function found(name: string, path: string, handle: string): InstrumentEntry {
+  return { name, path, status: 'found', metadata: { name, creator: 'me', handle, version: '1.2.0', libraries: [] } };
+}
+
 const SOURCES = {
-  recent: [{ name: 'Velvet Keys', path: '/home/a/velvet-keys' }, { name: 'Sub Bass', path: '/home/a/sub-bass' }],
-  examples: [{ name: 'Sine Pad', path: '/opt/examples/sine-pad' }],
+  recent: [found('Velvet Keys', '/home/a/velvet-keys', 'velvet-keys'), found('Sub Bass', '/home/a/sub-bass', 'sub-bass')],
+  examples: [found('Sine Pad', '/opt/examples/sine-pad', 'sine-pad')],
 };
 
 describe('toLibraryView', () => {
@@ -19,6 +24,32 @@ describe('toLibraryView', () => {
     expect(view).toHaveLength(1);
     expect(view[0].entries.map((entry) => entry.entry.name)).toEqual(['Sub Bass']);
     expect(toLibraryView(SOURCES, 'organ')).toEqual([]);
+  });
+
+  it('also matches the id of the instrument', () => {
+    expect(toLibraryView(SOURCES, 'me/sub')[0].entries.map((entry) => entry.entry.name)).toEqual(['Sub Bass']);
+  });
+
+  it('shows creator, handle and version of found instruments', () => {
+    const [recent] = toLibraryView(SOURCES, '');
+    expect(recent.entries[0]).toMatchObject({ detail: 'me/velvet-keys · 1.2.0', badge: null, openable: true });
+  });
+
+  it('marks missing and invalid instruments and does not open them', () => {
+    const sources = {
+      recent: [
+        { name: 'Gone', path: '/home/a/gone', status: 'missing' as const },
+        { name: 'Broken', path: '/home/a/broken', status: 'invalid' as const, problem: 'Invalid instrument.toml' },
+      ],
+      examples: [],
+    };
+
+    const [section] = toLibraryView(sources, '');
+
+    expect(section.entries).toMatchObject([
+      { detail: '/home/a/gone', badge: 'MISSING', openable: false },
+      { detail: 'Invalid instrument.toml', badge: 'INVALID', openable: false },
+    ]);
   });
 });
 
