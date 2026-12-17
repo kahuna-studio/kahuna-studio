@@ -8,8 +8,8 @@ export class SettingsService {
   private readonly repository: SettingsRepository;
   private readonly store: StateStore<ThemeId>;
   private readonly fontSizeStore: StateStore<number>;
-  readonly themeId: ReadableStore<ThemeId>;
-  readonly fontSize: ReadableStore<number>;
+  public readonly themeId: ReadableStore<ThemeId>;
+  public readonly fontSize: ReadableStore<number>;
 
   constructor(repository: SettingsRepository) {
     this.repository = repository;
@@ -24,24 +24,24 @@ export class SettingsService {
     this.fontSize = this.fontSizeStore;
   }
 
-  changeTheme(id: ThemeId) {
+  public changeTheme(id: ThemeId) {
     this.store.set(id);
     this.repository.saveThemeId(id);
   }
 
-  canIncreaseFontSize() {
+  public canIncreaseFontSize() {
     return this.fontSizeStore.get() < MAX_FONT_SIZE;
   }
 
-  increaseFontSize() {
+  public increaseFontSize() {
     this.changeFontSizeIfValid(this.fontSizeStore.get() + 10);
   }
 
-  canDecreaseFontSize() {
+  public canDecreaseFontSize() {
     return this.fontSizeStore.get() > MIN_FONT_SIZE;
   }
 
-  decreaseFontSize() {
+  public decreaseFontSize() {
     this.changeFontSizeIfValid(this.fontSizeStore.get() - 10);
   }
 

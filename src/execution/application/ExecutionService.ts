@@ -12,7 +12,7 @@ import type { AudioEngine, SignalFrame } from './AudioEngine';
  */
 export class ExecutionService {
   private readonly store = new StateStore<Execution>(NO_TARGET);
-  readonly execution: ReadableStore<Execution> = this.store;
+  public readonly execution: ReadableStore<Execution> = this.store;
 
   private readonly engine: AudioEngine;
   private readonly events: EventPublisher<ExecutionEvent>;
@@ -30,11 +30,11 @@ export class ExecutionService {
     instrumentEvents.subscribe('InstrumentSavedAs', ({ instrument }) => this.retarget(instrument));
   }
 
-  async toggle(): Promise<Result<Execution, ExecutionError>> {
+  public async toggle(): Promise<Result<Execution, ExecutionError>> {
     return this.store.get().status === 'running' ? this.stop() : this.start();
   }
 
-  async start(): Promise<Result<Execution, ExecutionError>> {
+  public async start(): Promise<Result<Execution, ExecutionError>> {
     const result = start(this.store.get());
     if (!result.ok) return result;
 
@@ -50,7 +50,7 @@ export class ExecutionService {
     return result;
   }
 
-  async stop(): Promise<Result<Execution, ExecutionError>> {
+  public async stop(): Promise<Result<Execution, ExecutionError>> {
     const result = stop(this.store.get());
     if (!result.ok) return result;
 
@@ -60,7 +60,7 @@ export class ExecutionService {
     return result;
   }
 
-  onSignals(listener: (frame: SignalFrame) => void): Unsubscribe {
+  public onSignals(listener: (frame: SignalFrame) => void): Unsubscribe {
     return this.engine.onFrame(listener);
   }
 

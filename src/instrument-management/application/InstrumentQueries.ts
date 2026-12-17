@@ -8,15 +8,15 @@ export class InstrumentQueries {
     this.repository = repository;
   }
 
-  recent(): Promise<InstrumentEntry[]> {
+  public recent(): Promise<InstrumentEntry[]> {
     return this.repository.recent();
   }
 
-  examples(): Promise<InstrumentEntry[]> {
+  public examples(): Promise<InstrumentEntry[]> {
     return this.repository.examples();
   }
 
-  newInstrumentDefaults(): NewInstrumentDefaults {
+  public newInstrumentDefaults(): NewInstrumentDefaults {
     return this.repository.newInstrumentDefaults();
   }
 }

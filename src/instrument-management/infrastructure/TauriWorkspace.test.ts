@@ -186,17 +186,17 @@ function instrument(): Instrument {
 }
 
 class FakeBackend {
-  readonly instruments = new Map<string, Reply>();
-  readonly saved: Reply[] = [];
-  readonly copied: Reply[] = [];
-  readonly moved: Reply[] = [];
-  failCopy: string | null = null;
-  readonly calls: string[] = [];
-  readonly dialogStarts: unknown[] = [];
-  examplePaths: string[] = [];
-  chosen: string | null = null;
+  public readonly instruments = new Map<string, Reply>();
+  public readonly saved: Reply[] = [];
+  public readonly copied: Reply[] = [];
+  public readonly moved: Reply[] = [];
+  public failCopy: string | null = null;
+  public readonly calls: string[] = [];
+  public readonly dialogStarts: unknown[] = [];
+  public examplePaths: string[] = [];
+  public chosen: string | null = null;
 
-  readonly invoke = async <T>(command: string, args: Record<string, unknown> = {}): Promise<T> => {
+  public readonly invoke = async <T>(command: string, args: Record<string, unknown> = {}): Promise<T> => {
     this.calls.push(command);
     switch (command) {
       case 'read_instrument':
@@ -225,11 +225,11 @@ class FakeBackend {
 class MemoryStore implements KeyValueStore {
   private readonly values = new Map<string, string>();
 
-  read(key: string): string | null {
+  public read(key: string): string | null {
     return this.values.get(key) ?? null;
   }
 
-  write(key: string, value: string): void {
+  public write(key: string, value: string): void {
     this.values.set(key, value);
   }
 }

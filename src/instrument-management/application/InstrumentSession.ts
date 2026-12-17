@@ -27,7 +27,7 @@ export type SessionError = 'nothing-loaded' | 'unsaved-changes' | 'already-exist
  */
 export class InstrumentSession {
   private readonly store = new StateStore<Instrument | null>(null);
-  readonly current: ReadableStore<Instrument | null> = this.store;
+  public readonly current: ReadableStore<Instrument | null> = this.store;
 
   private readonly repository: InstrumentRepository;
   private readonly events: EventPublisher<InstrumentEvent>;
@@ -38,7 +38,7 @@ export class InstrumentSession {
     this.events = events;
   }
 
-  async open(path: string): Promise<Result<Instrument, SessionError>> {
+  public async open(path: string): Promise<Result<Instrument, SessionError>> {
     const closed = this.close();
     if (!closed.ok) return closed;
 
@@ -47,7 +47,7 @@ export class InstrumentSession {
     return ok(instrument);
   }
 
-  async create(props: NewInstrumentProps): Promise<Result<Instrument, SessionError>> {
+  public async create(props: NewInstrumentProps): Promise<Result<Instrument, SessionError>> {
     const instrument = createInstrument(props);
     if (await this.repository.exists(instrument.location)) return err('already-exists');
 
@@ -64,7 +64,7 @@ export class InstrumentSession {
    * Saves changes of the loaded instrument. If they put it at another location, its directory is
    * moved and the instrument is loaded from there.
    */
-  async saveDetails(changes: InstrumentChanges): Promise<Result<Instrument, SessionError>> {
+  public async saveDetails(changes: InstrumentChanges): Promise<Result<Instrument, SessionError>> {
     const current = this.store.get();
     if (!current) return err('nothing-loaded');
 
@@ -84,7 +84,7 @@ export class InstrumentSession {
   }
 
   /** Copies the loaded instrument with all its files to a new location and continues working on the copy. */
-  async saveAs(props: NewInstrumentProps): Promise<Result<Instrument, SessionError>> {
+  public async saveAs(props: NewInstrumentProps): Promise<Result<Instrument, SessionError>> {
     const current = this.store.get();
     if (!current) return err('nothing-loaded');
 
@@ -97,7 +97,7 @@ export class InstrumentSession {
     return ok(copy);
   }
 
-  close(options: { discardChanges?: boolean } = {}): Result<void, SessionError> {
+  public close(options: { discardChanges?: boolean } = {}): Result<void, SessionError> {
     const current = this.store.get();
     if (!current) return ok(undefined);
     if (!options.discardChanges && this.hasUnsavedChanges()) return err('unsaved-changes');
@@ -107,12 +107,12 @@ export class InstrumentSession {
     return ok(undefined);
   }
 
-  hasUnsavedChanges(): boolean {
+  public hasUnsavedChanges(): boolean {
     return [...this.unsavedWork].some((isUnsaved) => isUnsaved());
   }
 
   /** Registers a source of unsaved work, e.g. an edited form or a modified patch. */
-  trackUnsavedWork(isUnsaved: () => boolean): Unsubscribe {
+  public trackUnsavedWork(isUnsaved: () => boolean): Unsubscribe {
     this.unsavedWork.add(isUnsaved);
     return () => {
       this.unsavedWork.delete(isUnsaved);

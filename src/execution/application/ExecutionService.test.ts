@@ -8,10 +8,10 @@ import { ExecutionService } from './ExecutionService';
 const instrument = { name: 'Sine Pad', location: '/x/sine-pad', handle: 'sine-pad', access: 'editable' as const };
 
 class FakeEngine implements AudioEngine {
-  calls: string[] = [];
-  async start() { this.calls.push('start'); }
-  async stop() { this.calls.push('stop'); }
-  onFrame() { return () => {}; }
+  public calls: string[] = [];
+  public async start() { this.calls.push('start'); }
+  public async stop() { this.calls.push('stop'); }
+  public onFrame() { return () => {}; }
 }
 
 describe('ExecutionService', () => {

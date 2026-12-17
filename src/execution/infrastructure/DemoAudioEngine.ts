@@ -13,15 +13,15 @@ export class DemoAudioEngine implements AudioEngine {
   private phase = 0;
   private timer: ReturnType<typeof setInterval> | undefined;
 
-  async start(): Promise<void> {
+  public async start(): Promise<void> {
     this.running = true;
   }
 
-  async stop(): Promise<void> {
+  public async stop(): Promise<void> {
     this.running = false;
   }
 
-  onFrame(listener: (frame: SignalFrame) => void): Unsubscribe {
+  public onFrame(listener: (frame: SignalFrame) => void): Unsubscribe {
     this.listeners.add(listener);
     this.timer ??= setInterval(() => this.emit(), FRAME_MS);
     return () => {

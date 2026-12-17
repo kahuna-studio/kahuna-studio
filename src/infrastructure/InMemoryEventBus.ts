@@ -15,12 +15,12 @@ type UntypedHandler<E> = (event: E) => void;
 export class InMemoryEventBus<E extends DomainEvent> implements EventPublisher<E>, EventSubscriber<E> {
   private readonly handlers = new Map<string, Set<UntypedHandler<E>>>();
 
-  publish(event: E): void {
+  public publish(event: E): void {
     const handlers = [...(this.handlers.get(event.type) ?? [])];
     handlers.forEach((handler) => runIsolated(handler, event));
   }
 
-  subscribe<T extends E['type']>(type: T, handler: EventHandler<E, T>): Unsubscribe {
+  public subscribe<T extends E['type']>(type: T, handler: EventHandler<E, T>): Unsubscribe {
     const handlers = this.handlersFor(type);
     const untyped = handler as UntypedHandler<E>;
     handlers.add(untyped);

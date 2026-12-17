@@ -6,20 +6,20 @@ const FONT_SIZE_KEY = 'kahuna-font-size';
 
 /** Stores preferences in the webview's localStorage. */
 export class LocalSettingsRepository implements SettingsRepository {
-  loadThemeId(): string | null {
+  public loadThemeId(): string | null {
     return readItem(THEME_KEY);
   }
 
-  saveThemeId(id: string): void {
+  public saveThemeId(id: string): void {
     writeItem(THEME_KEY, id);
   }
 
-  loadFontSize(): number | null {
+  public loadFontSize(): number | null {
     const value = readItem(FONT_SIZE_KEY);
     return value ? parseInt(value, 10) : null;
   }
 
-  saveFontSize(size: number): void {
+  public saveFontSize(size: number): void {
     writeItem(FONT_SIZE_KEY, size.toString());
   }
 }

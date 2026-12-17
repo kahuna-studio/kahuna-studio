@@ -15,16 +15,16 @@ export class StateStore<T> implements ReadableStore<T> {
     this.state = initial;
   }
 
-  get = (): T => this.state;
+  public get = (): T => this.state;
 
-  subscribe = (listener: () => void): Unsubscribe => {
+  public subscribe = (listener: () => void): Unsubscribe => {
     this.listeners.add(listener);
     return () => {
       this.listeners.delete(listener);
     };
   };
 
-  set(next: T) {
+  public set(next: T) {
     if (Object.is(next, this.state)) return;
     this.state = next;
     this.listeners.forEach((listener) => listener());

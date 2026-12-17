@@ -17,7 +17,7 @@ export interface LoadedPatch {
  */
 export class PatchService {
   private readonly store = new StateStore<LoadedPatch | null>(null);
-  readonly loaded: ReadableStore<LoadedPatch | null> = this.store;
+  public readonly loaded: ReadableStore<LoadedPatch | null> = this.store;
 
   constructor(instrumentEvents: EventSubscriber<InstrumentEvent>) {
     instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => {
@@ -31,7 +31,7 @@ export class PatchService {
   }
 
   /** False until the patch can be edited; then it tracks changes since the last save. */
-  hasUnsavedChanges(): boolean {
+  public hasUnsavedChanges(): boolean {
     return false;
   }
 

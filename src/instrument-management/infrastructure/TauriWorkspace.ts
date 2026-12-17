@@ -40,23 +40,23 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     this.store = store;
   }
 
-  async recent(): Promise<InstrumentEntry[]> {
+  public async recent(): Promise<InstrumentEntry[]> {
     const remembered = this.rememberedInstruments();
     const entries = await Promise.all(remembered.map(({ path, name }) => this.entryAt(path, name)));
     this.storeRecent(entries.map(({ path, name }) => ({ path, name })));
     return entries;
   }
 
-  async examples(): Promise<InstrumentEntry[]> {
+  public async examples(): Promise<InstrumentEntry[]> {
     const paths = await this.exampleDirectories();
     return Promise.all(paths.map((path) => this.entryAt(path, lastSegment(path))));
   }
 
-  async exists(location: string): Promise<boolean> {
+  public async exists(location: string): Promise<boolean> {
     return (await this.inspect(location)).status !== 'missing';
   }
 
-  async load(path: string): Promise<Instrument> {
+  public async load(path: string): Promise<Instrument> {
     const found = await this.inspect(path);
     if (found.status === 'missing') throw new Error(`No instrument at ${path}`);
     if (found.status === 'invalid') throw new Error(found.message);
@@ -66,12 +66,12 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     return instrument;
   }
 
-  async save(instrument: Instrument): Promise<void> {
+  public async save(instrument: Instrument): Promise<void> {
     await this.invoke('save_instrument', { path: instrument.location, details: detailsOf(instrument) });
     this.rememberSaved(instrument);
   }
 
-  async copy(source: Instrument, target: Instrument): Promise<void> {
+  public async copy(source: Instrument, target: Instrument): Promise<void> {
     await this.invoke('copy_instrument', {
       source: source.location,
       target: target.location,
@@ -80,7 +80,7 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     this.rememberSaved(target);
   }
 
-  async move(source: Instrument, target: Instrument): Promise<void> {
+  public async move(source: Instrument, target: Instrument): Promise<void> {
     await this.invoke('move_instrument', {
       source: source.location,
       target: target.location,
@@ -90,18 +90,18 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     this.rememberSaved(target);
   }
 
-  newInstrumentDefaults(): NewInstrumentDefaults {
+  public newInstrumentDefaults(): NewInstrumentDefaults {
     return {
       parentDirectory: this.store.read(LAST_DIRECTORY_KEY) ?? '',
       creator: this.store.read(LAST_CREATOR_KEY) ?? '',
     };
   }
 
-  chooseInstrumentDirectory(): Promise<string | null> {
+  public chooseInstrumentDirectory(): Promise<string | null> {
     return this.selectDirectory(null);
   }
 
-  chooseParentDirectory(start: string): Promise<string | null> {
+  public chooseParentDirectory(start: string): Promise<string | null> {
     return this.selectDirectory(start);
   }
 

@@ -19,19 +19,19 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
   private readonly recentEntries: InstrumentEntry[] = [...RECENT_INSTRUMENTS];
   private readonly saved = new Map<string, Instrument>();
 
-  async recent(): Promise<InstrumentEntry[]> {
+  public async recent(): Promise<InstrumentEntry[]> {
     return [...this.recentEntries];
   }
 
-  async examples(): Promise<InstrumentEntry[]> {
+  public async examples(): Promise<InstrumentEntry[]> {
     return [...EXAMPLE_INSTRUMENTS];
   }
 
-  async exists(location: string): Promise<boolean> {
+  public async exists(location: string): Promise<boolean> {
     return this.saved.has(location) || this.findEntry(location)?.status === 'found';
   }
 
-  async load(path: string): Promise<Instrument> {
+  public async load(path: string): Promise<Instrument> {
     const saved = this.saved.get(path);
     if (saved) return saved;
 
@@ -40,17 +40,17 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
     return instrumentFromEntry(entry, isExample(path));
   }
 
-  async save(instrument: Instrument): Promise<void> {
+  public async save(instrument: Instrument): Promise<void> {
     if (isExample(instrument.location)) throw new Error('Examples cannot be overwritten');
     this.saved.set(instrument.location, instrument);
     this.remember(entryOf(instrument));
   }
 
-  async copy(_source: Instrument, target: Instrument): Promise<void> {
+  public async copy(_source: Instrument, target: Instrument): Promise<void> {
     await this.save(target);
   }
 
-  async move(source: Instrument, target: Instrument): Promise<void> {
+  public async move(source: Instrument, target: Instrument): Promise<void> {
     if (isExample(source.location)) throw new Error('Examples cannot be moved');
     this.saved.delete(source.location);
     const index = this.recentEntries.findIndex((candidate) => candidate.path === source.location);
@@ -58,15 +58,15 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
     await this.save(target);
   }
 
-  newInstrumentDefaults(): NewInstrumentDefaults {
+  public newInstrumentDefaults(): NewInstrumentDefaults {
     return { parentDirectory: '/home/bastian/instruments', creator: 'bastian' };
   }
 
-  async chooseInstrumentDirectory(): Promise<string | null> {
+  public async chooseInstrumentDirectory(): Promise<string | null> {
     throw new Error('Opening from disk will be provided by Tauri');
   }
 
-  async chooseParentDirectory(): Promise<string | null> {
+  public async chooseParentDirectory(): Promise<string | null> {
     throw new Error('Choosing a directory will be provided by Tauri');
   }
 
