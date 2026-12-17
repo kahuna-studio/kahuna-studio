@@ -1,4 +1,9 @@
-.library { max-width: 880px; }
+.library {
+  max-width: 880px;
+  /* Room for the entries, which reach 10px beyond the text column with their hover background;
+     the tile body clips everything outside of it. */
+  padding-inline: 10px;
+}
 
 .library-toolbar { display: flex; gap: 8px; margin-bottom: 26px; }
 .library-toolbar input {
