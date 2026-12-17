@@ -8,3 +8,4 @@
   z-index: 5;
 }
 .logo { font-weight: 800; letter-spacing: 3px; }
+.logo img { height: 16px; }
