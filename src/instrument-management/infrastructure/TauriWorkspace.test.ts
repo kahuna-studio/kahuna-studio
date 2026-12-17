@@ -7,7 +7,7 @@ import { parseVersion } from '../domain/Version';
 import type { Instrument } from '../domain/Instrument';
 import { TauriWorkspace, type KeyValueStore } from './TauriWorkspace';
 
-const METADATA = { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0', libraries: [] };
+const METADATA = { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' };
 const MINE = '/home/me/instruments/aurora-veil';
 const EXAMPLE = '/cache/examples/nebula-stack';
 
@@ -112,6 +112,45 @@ describe('TauriWorkspace', () => {
       expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
     });
 
+    it('copies the instrument through the backend and remembers the copy', async () => {
+      const copy = { ...instrument(), location: '/home/me/more/my-veil', name: expectOk(parseInstrumentName('My Veil')) };
+
+      await workspace.copy({ ...instrument(), location: EXAMPLE, access: 'read-only' }, copy);
+
+      expect(backend.copied).toEqual([{
+        source: EXAMPLE,
+        target: '/home/me/more/my-veil',
+        details: { name: 'My Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
+      }]);
+      expect(backend.saved).toEqual([]);
+      expect(workspace.newInstrumentDefaults()).toEqual({ directory: '/home/me/more', creator: 'kahuna-studio' });
+      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: '/home/me/more/my-veil', name: 'My Veil' }]);
+    });
+
+    it('moves the instrument through the backend and replaces it in the recent list', async () => {
+      store.write('kahuna-recent-instruments', JSON.stringify([{ path: MINE, name: 'Aurora Veil' }, { path: '/other', name: 'Other' }]));
+      const moved = { ...instrument(), location: '/home/me/more/aurora-veil' };
+
+      await workspace.move(instrument(), moved);
+
+      expect(backend.moved).toEqual([{
+        source: MINE,
+        target: '/home/me/more/aurora-veil',
+        details: { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
+      }]);
+      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([
+        { path: '/home/me/more/aurora-veil', name: 'Aurora Veil' },
+        { path: '/other', name: 'Other' },
+      ]);
+    });
+
+    it('does not remember a copy that failed', async () => {
+      backend.failCopy = 'Cannot copy';
+
+      await expect(workspace.copy(instrument(), { ...instrument(), location: '/x' })).rejects.toThrow('Cannot copy');
+      expect(store.read('kahuna-recent-instruments')).toBeNull();
+    });
+
     it('treats everything that is not missing as existing', async () => {
       backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
       backend.instruments.set('/broken', { status: 'invalid', message: 'x' });
@@ -142,7 +181,6 @@ function instrument(): Instrument {
     handle: expectOk(parseInstrumentHandle('aurora-veil')),
     creator: expectOk(parseCreatorHandle('kahuna-studio')),
     version: expectOk(parseVersion('0.1.0')),
-    libraries: [],
     access: 'editable',
   };
 }
@@ -150,6 +188,9 @@ function instrument(): Instrument {
 class FakeBackend {
   readonly instruments = new Map<string, Reply>();
   readonly saved: Reply[] = [];
+  readonly copied: Reply[] = [];
+  readonly moved: Reply[] = [];
+  failCopy: string | null = null;
   readonly calls: string[] = [];
   readonly dialogStarts: unknown[] = [];
   examplePaths: string[] = [];
@@ -162,6 +203,13 @@ class FakeBackend {
         return (this.instruments.get(args.path as string) ?? { status: 'missing' }) as T;
       case 'save_instrument':
         this.saved.push(args);
+        return undefined as T;
+      case 'copy_instrument':
+        if (this.failCopy) throw new Error(this.failCopy);
+        this.copied.push(args);
+        return undefined as T;
+      case 'move_instrument':
+        this.moved.push(args);
         return undefined as T;
       case 'list_examples':
         return this.examplePaths as T;

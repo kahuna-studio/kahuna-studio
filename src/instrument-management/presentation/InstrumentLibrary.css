@@ -1,13 +1,8 @@
-.library {
-  max-width: 880px;
-  /* Room for the entries, which reach 10px beyond the text column with their hover background;
-     the tile body clips everything outside of it. */
-  padding-inline: 10px;
-}
+.library { flex: 1 1 260px; min-width: 0; max-width: 360px; }
 
-.library-toolbar { display: flex; gap: 8px; margin-bottom: 26px; }
+.library-toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
 .library-toolbar input {
-  flex: 1;
+  flex: 1 1 100%;
   min-width: 0;
   background: var(--node);
   border: 1px solid var(--node-border);
@@ -18,27 +13,29 @@
 }
 .library-toolbar input:focus { border-color: var(--accent); }
 .library-toolbar input::placeholder { color: var(--muted-2); }
-.library-toolbar .btn { white-space: nowrap; }
+.library-toolbar .btn { flex: 1; white-space: nowrap; }
 
-.library-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 8px 40px; }
+.library-sections { display: grid; gap: 22px; }
+.library-sections section { display: grid; gap: 6px; }
+.library-sections .section-title { margin: 0 0 2px; }
 
 .library-entry {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 8px 10px;
-  margin: 0 -10px 2px;
-  width: calc(100% + 20px);
+  padding: 9px 12px;
+  width: 100%;
   text-align: left;
-  background: transparent;
-  border: 1px solid transparent;
+  background: var(--node);
+  border: 1px solid var(--node-border);
   border-radius: 7px;
 }
-.library-entry:hover { background: var(--node); border-color: var(--node-border); }
+.library-entry:hover { border-color: var(--accent); }
 .library-entry:focus-visible { outline: none; border-color: var(--accent); }
+.library-entry.active { border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent); }
 .library-entry:disabled { cursor: default; }
-.library-entry:disabled:hover { background: transparent; border-color: transparent; }
-.library-entry:disabled .library-entry-text, .library-entry:disabled .monogram { opacity: .55; }
+.library-entry:disabled:hover { border-color: var(--node-border); }
+.library-entry:disabled .library-entry-text { opacity: .55; }
 
 .library-entry-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .library-entry-text strong { font-size: 0.75rem; font-weight: 600; }

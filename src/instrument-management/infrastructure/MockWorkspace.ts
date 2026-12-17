@@ -1,5 +1,5 @@
 import { expectOk } from '../../shared/domain/Result';
-import { STANDARD_LIBRARIES, type Instrument } from '../domain/Instrument';
+import type { Instrument } from '../domain/Instrument';
 import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseInstrumentHandle, suggestInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
@@ -46,6 +46,18 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
     this.remember(entryOf(instrument));
   }
 
+  async copy(_source: Instrument, target: Instrument): Promise<void> {
+    await this.save(target);
+  }
+
+  async move(source: Instrument, target: Instrument): Promise<void> {
+    if (isExample(source.location)) throw new Error('Examples cannot be moved');
+    this.saved.delete(source.location);
+    const index = this.recentEntries.findIndex((candidate) => candidate.path === source.location);
+    if (index >= 0) this.recentEntries.splice(index, 1);
+    await this.save(target);
+  }
+
   newInstrumentDefaults(): NewInstrumentDefaults {
     return { directory: '/home/bastian/instruments', creator: 'bastian' };
   }
@@ -87,13 +99,13 @@ function isExample(path: string): boolean {
 }
 
 function foundEntry(name: string, path: string, creator = 'kahuna-studio'): InstrumentEntry {
-  const metadata = { name, creator, handle: suggestInstrumentHandle(name), version: INITIAL_VERSION, libraries: STANDARD_LIBRARIES };
+  const metadata = { name, creator, handle: suggestInstrumentHandle(name), version: INITIAL_VERSION };
   return { name, path, status: 'found', metadata };
 }
 
 function entryOf(instrument: Instrument): InstrumentEntry {
-  const { name, creator, handle, version, libraries } = instrument;
-  return { name, path: instrument.location, status: 'found', metadata: { name, creator, handle, version, libraries } };
+  const { name, creator, handle, version } = instrument;
+  return { name, path: instrument.location, status: 'found', metadata: { name, creator, handle, version } };
 }
 
 function instrumentFromEntry(entry: InstrumentEntry, readOnly: boolean): Instrument {
@@ -104,7 +116,6 @@ function instrumentFromEntry(entry: InstrumentEntry, readOnly: boolean): Instrum
     handle: expectOk(parseInstrumentHandle(metadata.handle)),
     creator: expectOk(parseCreatorHandle(metadata.creator)),
     version: expectOk(parseVersion(metadata.version)),
-    libraries: metadata.libraries,
     access: readOnly ? 'read-only' : 'editable',
   };
 }

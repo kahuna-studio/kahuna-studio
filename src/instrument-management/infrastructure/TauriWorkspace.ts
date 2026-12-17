@@ -27,7 +27,8 @@ export interface KeyValueStore {
  * The recent list is kept in the webview's storage as paths with the last known name; the
  * metadata is read from `instrument.toml` every time the list is shown, so names stay current
  * and instruments that were moved or deleted show up as missing.
- * Examples are written by the backend to the app cache directory and are read-only.
+ * Examples are written by the backend to the app cache directory and are read-only; "save as"
+ * copies the whole directory of an example or instrument.
  */
 export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   private readonly invoke: Invoke;
@@ -66,12 +67,27 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   async save(instrument: Instrument): Promise<void> {
-    const { name, creator, handle, version } = instrument;
-    await this.invoke('save_instrument', { path: instrument.location, details: { name, creator, handle, version } });
+    await this.invoke('save_instrument', { path: instrument.location, details: detailsOf(instrument) });
+    this.rememberSaved(instrument);
+  }
 
-    this.remember({ path: instrument.location, name });
-    this.store.write(LAST_CREATOR_KEY, creator);
-    this.store.write(LAST_DIRECTORY_KEY, parentDirectory(instrument.location));
+  async copy(source: Instrument, target: Instrument): Promise<void> {
+    await this.invoke('copy_instrument', {
+      source: source.location,
+      target: target.location,
+      details: detailsOf(target),
+    });
+    this.rememberSaved(target);
+  }
+
+  async move(source: Instrument, target: Instrument): Promise<void> {
+    await this.invoke('move_instrument', {
+      source: source.location,
+      target: target.location,
+      details: detailsOf(target),
+    });
+    this.forget(source.location);
+    this.rememberSaved(target);
   }
 
   newInstrumentDefaults(): NewInstrumentDefaults {
@@ -126,6 +142,16 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     }
   }
 
+  private forget(path: string) {
+    this.storeRecent(this.rememberedInstruments().filter((candidate) => candidate.path !== path));
+  }
+
+  private rememberSaved(instrument: Instrument) {
+    this.remember({ path: instrument.location, name: instrument.name });
+    this.store.write(LAST_CREATOR_KEY, instrument.creator);
+    this.store.write(LAST_DIRECTORY_KEY, parentDirectory(instrument.location));
+  }
+
   /** Moves the instrument to the front of the recent list. */
   private remember(instrument: RememberedInstrument) {
     const others = this.rememberedInstruments().filter((candidate) => candidate.path !== instrument.path);
@@ -170,9 +196,12 @@ function toInstrument(path: string, metadata: InstrumentMetadata, readOnly: bool
     handle: checked('handle', parseInstrumentHandle(metadata.handle)),
     creator: checked('creator', parseCreatorHandle(metadata.creator)),
     version: checked('version', parseVersion(metadata.version)),
-    libraries: metadata.libraries,
     access: readOnly ? 'read-only' : 'editable',
   };
+}
+
+function detailsOf({ name, creator, handle, version }: Instrument) {
+  return { name, creator, handle, version };
 }
 
 function lastSegment(path: string): string {

@@ -1,5 +1,4 @@
-.instrument-hero { display: flex; align-items: center; gap: 18px; margin-bottom: 24px; }
-.instrument-hero-text { min-width: 0; }
+.instrument-hero { min-width: 0; margin-bottom: 24px; }
 .instrument-hero h2 {
   margin: 0 0 6px;
   font-size: 1.375rem;
@@ -36,27 +35,3 @@
   font-size: 0.75rem;
 }
 .notice strong { color: var(--text); font-weight: 600; }
-
-.fixed-facts { display: grid; gap: 8px; margin: 8px 0 6px; }
-.fact {
-  display: grid;
-  grid-template-columns: 90px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
-  padding: 10px 14px;
-  border: 1px solid var(--node-border);
-  border-radius: 7px;
-}
-.fact dt { color: var(--muted-2); font: 0.5625rem monospace; letter-spacing: 1.5px; }
-.fact dd { margin: 0; color: var(--muted); font: 0.6875rem monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fact-hint { margin: 0; color: var(--muted-2); font-size: 0.6875rem; }
-
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chips span {
-  padding: 2px 8px;
-  background: var(--node);
-  border: 1px solid var(--node-border);
-  border-radius: 4px;
-  color: var(--ctl-text);
-  font: 0.625rem monospace;
-}

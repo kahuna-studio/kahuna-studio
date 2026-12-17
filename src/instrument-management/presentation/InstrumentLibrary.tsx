@@ -1,20 +1,21 @@
-import { useState } from 'react';
 import { useWorkbench } from '../../workbench';
 import { useAsync } from '../../shared/presentation/useAsync';
+import { useStore } from '../../shared/presentation/useStore';
 import { useInstrumentManagement } from './InstrumentManagementContext';
-import { toLibraryView, type LibraryEntryView } from './LibraryView';
+import { type LibraryEntryView, toLibraryView } from './LibraryView';
 import { SESSION_MESSAGES } from './messages';
 import './InstrumentLibrary.css';
 
-/** Shown while no instrument is loaded: open a recent one or an example, or start a new one. */
+/** Recent instruments and examples to open, or a new instrument to start. Stays next to the loaded instrument. */
 export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
   const { session, queries, dialogs } = useInstrumentManagement();
   const { notify } = useWorkbench();
-  const [query, setQuery] = useState('');
+  const loaded = useStore(session.current);
 
-  const recent = useAsync(() => queries.recent(), []);
+  // Saving, moving and opening change the recent list, so it is read again for every loaded instrument.
+  const recent = useAsync(() => queries.recent(), [loaded]);
   const examples = useAsync(() => queries.examples(), []);
-  const sections = toLibraryView({ recent: recent ?? [], examples: examples ?? [] }, query);
+  const sections = toLibraryView({ recent: recent ?? [], examples: examples ?? [] });
 
   const open = (path: string) => {
     session.open(path)
@@ -28,15 +29,8 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
   };
 
   return (
-    <div className="instrument-panel library">
+    <div className="library">
       <header className="library-toolbar">
-        <input
-          type="search"
-          placeholder="Filter instruments"
-          aria-label="Filter instruments"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
         <button className="btn" type="button" onClick={openFromDisk}>Open …</button>
         <button className="btn primary" type="button" onClick={onNew}>＋ New instrument</button>
       </header>
@@ -46,22 +40,24 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
           <section key={section.title} aria-label={section.title}>
             <p className="section-title">{section.title}</p>
             {section.entries.map((view) => (
-              <LibraryEntry key={view.key} view={view} onOpen={() => open(view.entry.path)} />
+              <LibraryEntry key={view.key} view={view} active={view.entry.path === loaded?.location} onOpen={() => open(view.entry.path)} />
             ))}
           </section>
         ))}
       </div>
-      {sections.length === 0 && recent && examples && (
-        <p className="library-empty">No instrument matches “{query}”.</p>
-      )}
     </div>
   );
 }
 
-function LibraryEntry({ view, onOpen }: { view: LibraryEntryView; onOpen: () => void }) {
+function LibraryEntry({ view, active, onOpen }: { view: LibraryEntryView; active: boolean; onOpen: () => void }) {
   return (
-    <button className="library-entry" onClick={onOpen} type="button" disabled={!view.openable}>
-      <span className="monogram small" aria-hidden>{view.monogram}</span>
+    <button
+      className={`library-entry ${active ? 'active' : ''}`}
+      onClick={onOpen}
+      type="button"
+      disabled={!view.openable}
+      aria-current={active ? 'true' : undefined}
+    >
       <span className="library-entry-text">
         <strong>{view.entry.name}</strong>
         <small title={view.entry.path}>{view.detail}</small>

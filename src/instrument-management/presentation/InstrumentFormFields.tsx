@@ -1,54 +1,58 @@
+import type { ReactNode } from 'react';
 import { TextField } from './TextField';
-import { targetPath } from './NewInstrumentForm';
-import type { InstrumentFormState } from './useInstrumentForm';
+import type { FormField } from './NewInstrumentForm';
 import './InstrumentForm.css';
 
-/** Name, location and the folder preview; creator, handle and version behind "More options". */
-export function InstrumentFormFields({ state }: { state: InstrumentFormState }) {
-  const { form, setField, optionsVisible } = state;
-  const target = targetPath(form);
+interface InstrumentFormFieldsProps {
+  form: { values: Readonly<Record<FormField, string>>; errors: Readonly<Partial<Record<FormField, string>>> };
+  setField: (field: FormField, value: string) => void;
+  chooseDirectory: () => void;
+  /** The full path of the instrument folder, or null while parent folder or handle are invalid. */
+  target: string | null;
+  disabled?: boolean;
+  /** Further questions about the folder, shown below its path. */
+  children?: ReactNode;
+}
+
+/**
+ * The fields of an instrument, the same for a new instrument, "save as" and the details of the
+ * loaded instrument: name; creator handle, instrument handle and version; the parent folder
+ * with the path of the instrument folder below it.
+ */
+export function InstrumentFormFields({ form, setField, chooseDirectory, target, disabled, children }: InstrumentFormFieldsProps) {
+  const text = (field: FormField, label: string, extra: { placeholder?: string; large?: boolean } = {}) => (
+    <TextField
+      label={label}
+      value={form.values[field]}
+      error={form.errors[field]}
+      disabled={disabled}
+      onChange={(value) => setField(field, value)}
+      {...extra}
+    />
+  );
 
   return (
     <div className="instrument-form">
-      <TextField
-        label="NAME"
-        value={form.values.name}
-        error={form.errors.name}
-        placeholder="Velvet Keys"
-        large
-        onChange={(value) => setField('name', value)}
-      />
+      {text('name', 'NAME', { placeholder: 'Velvet Keys', large: true })}
 
-      <div className="field">
-        <span className="field-label">LOCATION</span>
-        <div className="location-picker">
-          <code title={form.values.directory}>{form.values.directory}</code>
-          <button className="btn" type="button" onClick={state.chooseDirectory}>Choose …</button>
-        </div>
-        <span className="field-error">{form.errors.directory}</span>
+      <div className="field-grid">
+        {text('creator', 'CREATOR HANDLE')}
+        {text('handle', 'INSTRUMENT HANDLE')}
+        {text('version', 'VERSION')}
       </div>
 
-      <p className={`target-path ${target ? '' : 'pending'}`}>
-        {target ? <>Creates <code>{target}</code></> : 'Enter a name to see where the instrument is created.'}
-      </p>
-
-      <button
-        className="options-toggle"
-        type="button"
-        aria-expanded={optionsVisible}
-        onClick={state.toggleOptions}
-      >
-        <span aria-hidden>{optionsVisible ? '▾' : '▸'}</span> More options
-        {!optionsVisible && <small>{form.values.creator} · {form.values.handle || '—'} · {form.values.version}</small>}
-      </button>
-
-      {optionsVisible && (
-        <div className="field-grid">
-          <TextField label="CREATOR HANDLE" value={form.values.creator} error={form.errors.creator} onChange={(value) => setField('creator', value)} />
-          <TextField label="INSTRUMENT HANDLE" value={form.values.handle} error={form.errors.handle} onChange={(value) => setField('handle', value)} />
-          <TextField label="VERSION" value={form.values.version} error={form.errors.version} onChange={(value) => setField('version', value)} />
+      <div className="field">
+        <span className="field-label">PARENT FOLDER</span>
+        <div className="location-picker">
+          <code title={form.values.directory}>{form.values.directory}</code>
+          <button className="btn" type="button" disabled={disabled} onClick={chooseDirectory}>Choose …</button>
         </div>
-      )}
+        <p className={`target-path ${target ? '' : 'pending'}`} title={target ?? undefined}>
+          {target ?? 'Enter a name to see the path of the instrument folder.'}
+        </p>
+        <span className="field-error">{form.errors.directory}</span>
+        {children}
+      </div>
     </div>
   );
 }

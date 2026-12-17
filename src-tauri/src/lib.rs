@@ -18,6 +18,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_instrument,
             save_instrument,
+            copy_instrument,
+            move_instrument,
             list_examples,
             select_directory,
             get_directory_contents,
@@ -151,6 +153,20 @@ fn read_instrument(app: AppHandle, path: String) -> Result<InstrumentStatus, Str
 #[command]
 fn save_instrument(path: String, details: InstrumentDetails) -> Result<(), String> {
     instruments::save_instrument(Path::new(&path), details)
+}
+
+/// Copies the instrument directory `source` with all its files to the new directory `target` and
+/// writes `details` into the copy.
+#[command]
+fn copy_instrument(source: String, target: String, details: InstrumentDetails) -> Result<(), String> {
+    instruments::copy_instrument(Path::new(&source), Path::new(&target), details)
+}
+
+/// Moves the instrument directory `source` to the new directory `target` and writes `details`
+/// into the moved instrument.
+#[command]
+fn move_instrument(source: String, target: String, details: InstrumentDetails) -> Result<(), String> {
+    instruments::move_instrument(Path::new(&source), Path::new(&target), details)
 }
 
 /// Writes the example instruments into the cache directory and returns their directories.

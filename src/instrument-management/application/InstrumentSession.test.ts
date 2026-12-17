@@ -7,7 +7,8 @@ import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
 import { INITIAL_VERSION, parseVersion } from '../domain/Version';
-import type { NewInstrumentProps } from '../domain/Instrument';
+import type { InstrumentChanges, NewInstrumentProps } from '../domain/Instrument';
+import { parentDirectory } from '../domain/DirectoryPath';
 import type { InstrumentEvent } from '../domain/events';
 import { InstrumentSession } from './InstrumentSession';
 
@@ -22,6 +23,29 @@ function props(handle: string, name = 'Fat Bass'): NewInstrumentProps {
     creator: expectOk(parseCreatorHandle('me')),
     version: INITIAL_VERSION,
   };
+}
+
+function changesFor(session: InstrumentSession): InstrumentChanges {
+  const current = session.current.get()!;
+  return {
+    name: expectOk(parseInstrumentName('Deep Bass')),
+    creator: expectOk(parseCreatorHandle('me')),
+    version: expectOk(parseVersion('1.0.0')),
+    handle: current.handle,
+    directory: expectOk(parseDirectoryPath(parentDirectory(current.location))),
+    folder: 'move',
+  };
+}
+
+function sessionRecordingMoves() {
+  const workspace = new MockWorkspace();
+  const moved: string[] = [];
+  const move = workspace.move.bind(workspace);
+  workspace.move = async (source, target) => {
+    moved.push(`${source.location} -> ${target.location}`);
+    await move(source, target);
+  };
+  return { moved, session: new InstrumentSession(workspace, new InMemoryEventBus<InstrumentEvent>()) };
 }
 
 describe('InstrumentSession', () => {
@@ -63,12 +87,52 @@ describe('InstrumentSession', () => {
 
   it('saves changed details, but not for read-only instruments', async () => {
     await session.open(RECENT);
-    const details = { name: expectOk(parseInstrumentName('Deep Bass')), creator: expectOk(parseCreatorHandle('me')), version: expectOk(parseVersion('1.0.0')) };
-    expect(await session.saveDetails(details)).toMatchObject({ ok: true, value: { name: 'Deep Bass' } });
+    const changes = changesFor(session);
+    expect(await session.saveDetails(changes)).toMatchObject({ ok: true, value: { name: 'Deep Bass' } });
     expect(published.at(-1)).toBe('InstrumentUpdated Deep Bass');
 
     await session.open(EXAMPLE);
-    expect(await session.saveDetails(details)).toEqual({ ok: false, error: 'read-only' });
+    expect(await session.saveDetails(changes)).toEqual({ ok: false, error: 'read-only' });
+  });
+
+  describe('a new handle', () => {
+    const newHandle = expectOk(parseInstrumentHandle('deep-bass'));
+
+    it('moves the folder if the user chose so, and loads the instrument from there', async () => {
+      const { moved, session } = sessionRecordingMoves();
+      await session.open(RECENT);
+
+      const result = await session.saveDetails({ ...changesFor(session), handle: newHandle, folder: 'move' });
+
+      expect(result).toMatchObject({ ok: true, value: { location: '/home/bastian/instruments/deep-bass', handle: 'deep-bass' } });
+      expect(moved).toEqual([`${RECENT} -> /home/bastian/instruments/deep-bass`]);
+      expect(session.current.get()?.location).toBe('/home/bastian/instruments/deep-bass');
+    });
+
+    it('keeps the folder if the user chose so', async () => {
+      const { moved, session } = sessionRecordingMoves();
+      await session.open(RECENT);
+
+      await session.saveDetails({ ...changesFor(session), handle: newHandle, folder: 'keep' });
+
+      expect(moved).toEqual([]);
+      expect(session.current.get()).toMatchObject({ location: RECENT, handle: 'deep-bass' });
+    });
+
+    it('moves to another parent directory, and refuses a place that is taken', async () => {
+      const { moved, session } = sessionRecordingMoves();
+      await session.open(RECENT);
+      await session.create(props('taken'));
+      await session.open(RECENT);
+
+      const elsewhere = { ...changesFor(session), directory: expectOk(parseDirectoryPath('/tmp')) };
+      expect(await session.saveDetails({ ...elsewhere, handle: expectOk(parseInstrumentHandle('taken')) }))
+        .toEqual({ ok: false, error: 'already-exists' });
+      expect(moved).toEqual([]);
+
+      await session.saveDetails(elsewhere);
+      expect(moved).toEqual([`${RECENT} -> /tmp/sub-bass`]);
+    });
   });
 
   it('saves as a copy and continues with it, without closing', async () => {
@@ -77,6 +141,20 @@ describe('InstrumentSession', () => {
     expect(result).toMatchObject({ ok: true, value: { location: '/tmp/my-pad', access: 'editable' } });
     expect(published).toEqual(['InstrumentOpened Sine Pad', 'InstrumentSavedAs My Pad']);
     expect(session.current.get()?.name).toBe('My Pad');
+  });
+
+  it('copies the whole instrument through the repository instead of saving the details only', async () => {
+    const workspace = new MockWorkspace();
+    const copies: string[] = [];
+    workspace.copy = async (source, target) => {
+      copies.push(`${source.location} -> ${target.location}`);
+    };
+    const copying = new InstrumentSession(workspace, new InMemoryEventBus<InstrumentEvent>());
+
+    await copying.open(EXAMPLE);
+    await copying.saveAs(props('my-pad', 'My Pad'));
+
+    expect(copies).toEqual([`${EXAMPLE} -> /tmp/my-pad`]);
   });
 
   it('refuses to close or switch while there is unsaved work, unless discarded', async () => {

@@ -1,5 +1,6 @@
-//! Instruments on disk as the Studio needs them: the metadata in `instrument.toml`, and the
-//! example instruments that are written to a directory so they can be opened like any other.
+//! Instruments on disk as the Studio needs them: the metadata in `instrument.toml`, copies and
+//! moves of whole instrument directories, and the example instruments that are written to a directory so
+//! they can be opened like any other.
 //!
 //! No Tauri types in here, so everything can be tested without a window. The commands in
 //! `lib.rs` only pass arguments through.
@@ -10,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// What the Studio finds at a stored path. Sent to the webview as `{ "status": "found", ... }`.
 #[derive(Debug, PartialEq, Serialize)]
@@ -32,12 +33,10 @@ pub struct InstrumentInfo {
     pub creator: String,
     pub handle: String,
     pub version: String,
-    /// Names of the libraries listed in `[libraries]`.
-    pub libraries: Vec<String>,
 }
 
 /// The metadata the webview can change. Libraries stay as they are in the file.
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InstrumentDetails {
     pub name: String,
@@ -70,6 +69,38 @@ pub fn save_instrument(directory: &Path, details: InstrumentDetails) -> Result<(
     fs::write(&file, contents).map_err(|error| format!("Cannot write {}: {error}", file.display()))
 }
 
+/// Copies the whole instrument directory `source` (`patch.json`, local units, everything else)
+/// to the new directory `target` and writes `details` into the copy's `instrument.toml`.
+/// `target` must not exist yet and must not be inside `source`. If anything fails, nothing is
+/// left at `target`.
+pub fn copy_instrument(source: &Path, target: &Path, details: InstrumentDetails) -> Result<(), String> {
+    ensure_copyable(source, target)?;
+    // Check the details before anything is written, so invalid ones leave no copy behind.
+    validated(details.clone(), BTreeMap::new())?;
+
+    let result = copy_directory(source, target)
+        .map_err(|error| format!("Cannot copy {} to {}: {error}", source.display(), target.display()))
+        .and_then(|()| save_instrument(target, details));
+    if result.is_err() {
+        let _ = fs::remove_dir_all(target);
+    }
+    result
+}
+
+/// Moves the whole instrument directory `source` to the new directory `target` (created with
+/// its parents) and writes `details` into the moved `instrument.toml`. The same rules as for
+/// `copy_instrument` apply. If anything fails, the instrument is back at `source`.
+pub fn move_instrument(source: &Path, target: &Path, details: InstrumentDetails) -> Result<(), String> {
+    ensure_copyable(source, target)?;
+    validated(details.clone(), BTreeMap::new())?;
+
+    move_directory(source, target)
+        .map_err(|error| format!("Cannot move {} to {}: {error}", source.display(), target.display()))?;
+    save_instrument(target, details).inspect_err(|_| {
+        let _ = move_directory(target, source);
+    })
+}
+
 /// Writes all example instruments into `<cache_directory>/examples/<handle>` and returns those
 /// directories. Whatever an earlier version of the Studio left there is removed first.
 pub fn prepare_examples(cache_directory: &Path) -> io::Result<Vec<String>> {
@@ -90,6 +121,77 @@ pub fn prepare_examples(cache_directory: &Path) -> io::Result<Vec<String>> {
 /// Where `prepare_examples` puts the examples; the instruments below it are read-only.
 pub fn examples_directory(cache_directory: &Path) -> std::path::PathBuf {
     cache_directory.join("examples")
+}
+
+/// Refuses sources that are no valid instrument and targets that would clash with the source.
+fn ensure_copyable(source: &Path, target: &Path) -> Result<(), String> {
+    if read_metadata(source)?.is_none() {
+        return Err(format!("No instrument at {}", source.display()));
+    }
+    if target.exists() {
+        return Err(format!("{} already exists", target.display()));
+    }
+    if is_inside(target, source) {
+        return Err(format!("Cannot copy {} into itself", source.display()));
+    }
+    Ok(())
+}
+
+/// `candidate` is `directory` or below it, also if `candidate` does not exist yet.
+fn is_inside(candidate: &Path, directory: &Path) -> bool {
+    let directory = fs::canonicalize(directory).unwrap_or_else(|_| directory.to_path_buf());
+    let candidate = resolved(candidate);
+    candidate.starts_with(directory)
+}
+
+/// The path with symbolic links resolved as far as it exists; the rest is appended as it is.
+fn resolved(path: &Path) -> PathBuf {
+    match fs::canonicalize(path) {
+        Ok(canonical) => canonical,
+        Err(_) => match (path.parent(), path.file_name()) {
+            (Some(parent), Some(name)) => resolved(parent).join(name),
+            _ => path.to_path_buf(),
+        },
+    }
+}
+
+/// Renames the directory; across file systems it is copied and the original is removed.
+fn move_directory(source: &Path, target: &Path) -> io::Result<()> {
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    match fs::rename(source, target) {
+        Err(error) if error.kind() == io::ErrorKind::CrossesDevices => {
+            if let Err(error) = copy_directory(source, target) {
+                let _ = fs::remove_dir_all(target);
+                return Err(error);
+            }
+            fs::remove_dir_all(source)
+        }
+        result => result,
+    }
+}
+
+/// Copies files and directories recursively. Symbolic links are refused, because a link out of
+/// the instrument would make the copy depend on the original.
+fn copy_directory(source: &Path, target: &Path) -> io::Result<()> {
+    fs::create_dir_all(target)?;
+    for entry in fs::read_dir(source)? {
+        let entry = entry?;
+        let destination = target.join(entry.file_name());
+        let kind = entry.file_type()?;
+        if kind.is_dir() {
+            copy_directory(&entry.path(), &destination)?;
+        } else if kind.is_file() {
+            fs::copy(entry.path(), &destination)?;
+        } else {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("{} is not a regular file or directory", entry.path().display()),
+            ));
+        }
+    }
+    Ok(())
 }
 
 /// `Ok(None)` if there is no `instrument.toml`, `Err` with a message if it cannot be used.
@@ -138,7 +240,6 @@ impl From<&InstrumentMetadata> for InstrumentInfo {
             creator: metadata.creator_handle.clone(),
             handle: metadata.handle.clone(),
             version: metadata.version.to_string(),
-            libraries: metadata.libraries.keys().cloned().collect(),
         }
     }
 }
@@ -164,7 +265,6 @@ mod tests {
                     creator: "kahuna-studio".into(),
                     handle: "aurora-veil".into(),
                     version: "0.1.0".into(),
-                    libraries: vec![],
                 },
                 read_only: false,
             }
@@ -207,14 +307,13 @@ mod tests {
                 creator: "c".into(),
                 handle: "a".into(),
                 version: "1.0.0".into(),
-                libraries: vec!["my-units".into()],
             },
             read_only: true,
         };
 
         assert_eq!(
             serde_json::to_string(&found).unwrap(),
-            r#"{"status":"found","metadata":{"name":"A","creator":"c","handle":"a","version":"1.0.0","libraries":["my-units"]},"readOnly":true}"#
+            r#"{"status":"found","metadata":{"name":"A","creator":"c","handle":"a","version":"1.0.0"},"readOnly":true}"#
         );
         assert_eq!(serde_json::to_string(&InstrumentStatus::Missing).unwrap(), r#"{"status":"missing"}"#);
         assert_eq!(
@@ -281,6 +380,151 @@ mod tests {
             let status = read_instrument(Path::new(directory), &examples_directory(cache.path()));
             assert!(matches!(status, InstrumentStatus::Found { read_only: true, .. }), "{directory}");
         }
+    }
+
+    #[test]
+    fn copies_all_files_and_rewrites_the_details() {
+        let source = TestDirectory::with_instrument(&format!("{VALID}\n[libraries]\nmy-units = {{ path = \"units\" }}\n"));
+        fs::write(source.path().join("patch.json"), "{}").unwrap();
+        fs::create_dir_all(source.path().join("units/deep")).unwrap();
+        fs::write(source.path().join("units/deep/osc.rs"), "// unit").unwrap();
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("my-veil");
+
+        copy_instrument(source.path(), &target, details("My Veil", "my-veil", "0.2.0")).unwrap();
+
+        assert_eq!(fs::read_to_string(target.join("patch.json")).unwrap(), "{}");
+        assert_eq!(fs::read_to_string(target.join("units/deep/osc.rs")).unwrap(), "// unit");
+        let metadata: InstrumentMetadata = fs::read_to_string(target.join(INSTRUMENT_FILE)).unwrap().parse().unwrap();
+        assert_eq!((metadata.name.as_str(), metadata.handle.as_str()), ("My Veil", "my-veil"));
+        assert_eq!(metadata.libraries["my-units"]["path"].as_str(), Some("units"));
+        assert!(fs::read_to_string(source.path().join(INSTRUMENT_FILE)).unwrap().contains("Aurora Veil"), "source stays as it was");
+    }
+
+    #[test]
+    fn copies_every_example_with_all_its_files_into_an_editable_instrument() {
+        let cache = TestDirectory::empty();
+        let examples = prepare_examples(cache.path()).unwrap();
+        let parent = TestDirectory::empty();
+
+        for (index, example) in examples.iter().enumerate() {
+            let target = parent.path().join(format!("copy-{index}"));
+            copy_instrument(Path::new(example), &target, details("Copy", "copy", "0.1.0")).unwrap();
+
+            let status = read_instrument(&target, &examples_directory(cache.path()));
+            assert!(matches!(status, InstrumentStatus::Found { read_only: false, .. }), "{example}");
+            assert_eq!(file_names(Path::new(example)), file_names(&target), "{example}");
+        }
+    }
+
+    #[test]
+    fn refuses_an_existing_target_and_leaves_it_alone() {
+        let source = TestDirectory::with_instrument(VALID);
+        let target = TestDirectory::empty();
+        fs::write(target.path().join("mine.txt"), "keep").unwrap();
+
+        let error = copy_instrument(source.path(), target.path(), details("X", "x", "0.1.0")).unwrap_err();
+
+        assert!(error.contains("already exists"), "{error}");
+        assert_eq!(fs::read_to_string(target.path().join("mine.txt")).unwrap(), "keep");
+    }
+
+    #[test]
+    fn refuses_a_target_inside_the_source() {
+        let source = TestDirectory::with_instrument(VALID);
+        let target = source.path().join("nested/copy");
+
+        let error = copy_instrument(source.path(), &target, details("X", "x", "0.1.0")).unwrap_err();
+
+        assert!(error.contains("into itself"), "{error}");
+        assert!(!source.path().join("nested").exists());
+    }
+
+    #[test]
+    fn refuses_a_source_that_is_no_valid_instrument() {
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("copy");
+
+        let missing = copy_instrument(&parent.path().join("gone"), &target, details("X", "x", "0.1.0")).unwrap_err();
+        let broken = TestDirectory::with_instrument("[");
+        let invalid = copy_instrument(broken.path(), &target, details("X", "x", "0.1.0")).unwrap_err();
+
+        assert!(missing.contains("No instrument"), "{missing}");
+        assert!(invalid.contains("Invalid"), "{invalid}");
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn invalid_details_leave_no_copy_behind() {
+        let source = TestDirectory::with_instrument(VALID);
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("copy");
+
+        let error = copy_instrument(source.path(), &target, details("X", "Not A Handle", "0.1.0")).unwrap_err();
+
+        assert!(error.contains("handle"), "{error}");
+        assert!(!target.exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn refuses_symbolic_links_and_removes_the_partial_copy() {
+        let source = TestDirectory::with_instrument(VALID);
+        std::os::unix::fs::symlink("/etc", source.path().join("link")).unwrap();
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("copy");
+
+        let error = copy_instrument(source.path(), &target, details("X", "x", "0.1.0")).unwrap_err();
+
+        assert!(error.contains("not a regular file"), "{error}");
+        assert!(!target.exists());
+    }
+
+    #[test]
+    fn moves_the_directory_with_all_files_and_rewrites_the_details() {
+        let source = TestDirectory::with_instrument(&format!("{VALID}\n[libraries]\nmy-units = {{ path = \"units\" }}\n"));
+        fs::write(source.path().join("patch.json"), "{}").unwrap();
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("new/place/my-veil");
+
+        move_instrument(source.path(), &target, details("My Veil", "my-veil", "0.1.0")).unwrap();
+
+        assert!(!source.path().exists(), "the original is gone");
+        assert_eq!(fs::read_to_string(target.join("patch.json")).unwrap(), "{}");
+        let metadata: InstrumentMetadata = fs::read_to_string(target.join(INSTRUMENT_FILE)).unwrap().parse().unwrap();
+        assert_eq!(metadata.handle, "my-veil");
+        assert_eq!(metadata.libraries["my-units"]["path"].as_str(), Some("units"));
+    }
+
+    #[test]
+    fn a_move_that_is_refused_changes_nothing() {
+        let source = TestDirectory::with_instrument(VALID);
+        let existing = TestDirectory::empty();
+        let inside = source.path().join("inside");
+
+        assert!(move_instrument(source.path(), existing.path(), details("X", "x", "0.1.0")).is_err());
+        assert!(move_instrument(source.path(), &inside, details("X", "x", "0.1.0")).is_err());
+        assert!(move_instrument(source.path(), &existing.path().join("a"), details("X", "Not A Handle", "0.1.0")).is_err());
+        assert!(fs::read_to_string(source.path().join(INSTRUMENT_FILE)).unwrap().contains("Aurora Veil"));
+        assert!(!existing.path().join("a").exists());
+    }
+
+    /// Relative paths of all files below `directory`, sorted.
+    fn file_names(directory: &Path) -> Vec<String> {
+        fn collect(root: &Path, directory: &Path, names: &mut Vec<String>) {
+            for entry in fs::read_dir(directory).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    collect(root, &path, names);
+                } else {
+                    names.push(path.strip_prefix(root).unwrap().to_string_lossy().to_string());
+                }
+            }
+        }
+        let mut names = Vec::new();
+        collect(directory, directory, &mut names);
+        names.sort();
+        names
     }
 
     fn details(name: &str, handle: &str, version: &str) -> InstrumentDetails {

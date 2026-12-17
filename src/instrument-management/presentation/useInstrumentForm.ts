@@ -5,7 +5,7 @@ import type { SessionError } from '../application/InstrumentSession';
 import { useInstrumentManagement } from './InstrumentManagementContext';
 import {
   changeField,
-  hasAdvancedErrors,
+  targetPath,
   submitForm,
   withSessionError,
   type FormField,
@@ -24,7 +24,6 @@ export function useInstrumentForm(
 ) {
   const { dialogs } = useInstrumentManagement();
   const [form, setForm] = useState(createInitial);
-  const [optionsOpen, setOptionsOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const setField = (field: FormField, value: string) => setForm((current) => changeField(current, field, value));
@@ -65,8 +64,7 @@ export function useInstrumentForm(
   return {
     form,
     submitting,
-    optionsVisible: optionsOpen || hasAdvancedErrors(form),
-    toggleOptions: () => setOptionsOpen((open) => !open),
+    target: targetPath(form),
     setField,
     chooseDirectory,
     submit,

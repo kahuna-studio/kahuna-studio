@@ -17,10 +17,15 @@ export function LoadedInstrument({ instrument }: { instrument: Instrument }) {
   if (savingAs) {
     return (
       <SaveAsPanel
-        source={{ ...instrument, ...details.form.values }}
+        source={{ ...instrument, ...pick(details.form.values) }}
         onCancel={() => setSavingAs(false)}
       />
     );
   }
   return <DetailsPanel instrument={instrument} details={details} onSaveAs={() => setSavingAs(true)} />;
+}
+
+/** The edited values "save as" carries into the copy; handle and location are the copy's own. */
+function pick({ name, creator, version }: { name: string; creator: string; version: string }) {
+  return { name, creator, version };
 }

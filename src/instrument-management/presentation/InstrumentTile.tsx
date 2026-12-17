@@ -9,8 +9,8 @@ import { instrumentTile } from './tileInfo';
 import './InstrumentTile.css';
 
 /**
- * One view, three states: the loaded instrument's details; otherwise the library to open one,
- * or the form to create one. Switching instruments always goes through "close".
+ * The library on the left, always. On the right: the form to create an instrument, otherwise the
+ * loaded instrument, otherwise a hint. Switching instruments always goes through "close".
  */
 export function InstrumentTile() {
   const { session } = useInstrumentManagement();
@@ -22,9 +22,18 @@ export function InstrumentTile() {
   return (
     <Tile id={instrumentTile.id} scope={current?.name ?? 'Global'}>
       <TileBody>
-        {current && <LoadedInstrument key={current.location} instrument={current} />}
-        {!current && creating && <NewInstrumentPanel onCancel={() => setCreating(false)} />}
-        {!current && !creating && <InstrumentLibrary onNew={() => setCreating(true)} />}
+        <div className="instrument-workspace">
+          <InstrumentLibrary onNew={() => setCreating(true)} />
+          <div className="instrument-detail">
+            {/* Hidden, not unmounted, while creating: unsaved edits of the loaded instrument stay. */}
+            {current && (
+              <div hidden={creating}>
+                <LoadedInstrument key={current.location} instrument={current} />
+              </div>
+            )}
+            {creating && <NewInstrumentPanel onCancel={() => setCreating(false)} />}
+          </div>
+        </div>
       </TileBody>
     </Tile>
   );

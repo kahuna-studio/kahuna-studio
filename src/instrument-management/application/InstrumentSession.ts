@@ -2,11 +2,11 @@ import type { EventPublisher, Unsubscribe } from '../../shared/application/Event
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import {
-  changeDetails,
+  changeInstrument,
   copyInstrument,
   createInstrument,
   type Instrument,
-  type InstrumentDetails,
+  type InstrumentChanges,
   type NewInstrumentProps,
 } from '../domain/Instrument';
 import {
@@ -60,28 +60,38 @@ export class InstrumentSession {
     return ok(instrument);
   }
 
-  async saveDetails(details: InstrumentDetails): Promise<Result<Instrument, SessionError>> {
+  /**
+   * Saves changes of the loaded instrument. If they put it at another location, its folder is
+   * moved and the instrument is loaded from there.
+   */
+  async saveDetails(changes: InstrumentChanges): Promise<Result<Instrument, SessionError>> {
     const current = this.store.get();
     if (!current) return err('nothing-loaded');
 
-    const changed = changeDetails(current, details);
+    const changed = changeInstrument(current, changes);
     if (!changed.ok) return changed;
 
-    await this.repository.save(changed.value);
-    this.store.set(changed.value);
-    this.events.publish(instrumentUpdated(changed.value));
-    return changed;
+    const { instrument, moved } = changed.value;
+    if (moved) {
+      if (await this.repository.exists(instrument.location)) return err('already-exists');
+      await this.repository.move(current, instrument);
+    } else {
+      await this.repository.save(instrument);
+    }
+    this.store.set(instrument);
+    this.events.publish(instrumentUpdated(instrument));
+    return ok(instrument);
   }
 
-  /** Saves the loaded instrument to a new location and continues working on the copy. */
+  /** Copies the loaded instrument with all its files to a new location and continues working on the copy. */
   async saveAs(props: NewInstrumentProps): Promise<Result<Instrument, SessionError>> {
     const current = this.store.get();
     if (!current) return err('nothing-loaded');
 
-    const copy = copyInstrument(current, props);
+    const copy = copyInstrument(props);
     if (await this.repository.exists(copy.location)) return err('already-exists');
 
-    await this.repository.save(copy);
+    await this.repository.copy(current, copy);
     this.store.set(copy);
     this.events.publish(instrumentSavedAs(current, copy));
     return ok(copy);

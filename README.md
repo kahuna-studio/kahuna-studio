@@ -93,9 +93,9 @@ part of the tool’s philosophy.
 | `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
 | `app` | Composition root, where adapters are wired to services |
 
-`src-tauri/` contains the Tauri backend. `instruments.rs` reads and writes `instrument.toml` and writes the examples
-to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the compiler repository. Both are pinned to
-the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
+`src-tauri/` contains the Tauri backend. `instruments.rs` reads and writes `instrument.toml`, copies instrument
+directories and writes the examples to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the
+compiler repository. Both are pinned to the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
 three `kahuna-*` dependencies together.
 
 ---
@@ -110,12 +110,21 @@ Implemented so far:
 
 - Workbench: a grid of tiles (Instrument, Patch, Settings, Keyboard shortcuts), navigated with the keyboard
   (`Ctrl/Cmd + letter` jumps to a tile, `Ctrl/Cmd + arrows` moves to the neighbouring tile), plus toolbar and status bar.
-- Instrument management: library of recent instruments and read-only examples, creating a new instrument, editing
-  its details (name, creator, version), "Save as…", and a guard against losing unsaved changes when closing or
-  switching instruments. Instruments are identified by `creator/handle`.
+- Instrument management: the library of recent instruments and read-only examples is shown on the left. On the
+  right: the details of the loaded instrument, the form to create an instrument, or "Save as…". Instruments are
+  identified by `creator/handle`. A guard prevents losing unsaved changes when closing or switching instruments.
+  - All three forms have the same fields: name; creator handle, instrument handle and version; the parent folder
+    with the full path of the instrument folder below it.
   - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays
     `creator/handle · version`. Instruments that were moved or deleted are marked as missing, instruments with an
-    invalid `instrument.toml` are marked as invalid. Creating, editing details and "Save as…" write `instrument.toml`.
+    invalid `instrument.toml` are marked as invalid. Creating and editing details write `instrument.toml`.
+  - "Save as…" copies the whole instrument directory (`patch.json`, local units, all other files) to the new
+    location and writes the new details into the copy's `instrument.toml`. It works for examples and for your own
+    instruments. The new location must not exist yet and must not be inside the source. Symbolic links in the source
+    are refused. If copying fails, nothing is left at the new location.
+  - Changing the handle of a saved instrument asks whether the folder is renamed after the handle or stays where
+    it is. Choosing another parent folder moves the instrument there (the folder is named after the handle) without
+    asking. The folder is moved as a whole, also across drives, and the instrument is loaded from the new place.
   - The examples come from the `kahuna-examples` crate. The app writes them to its cache directory at start and
     opens them read-only.
   - The recent list (paths with the last known name) is kept in the webview's local storage.
@@ -125,9 +134,9 @@ Implemented so far:
 - Execution: run/stop button and signal indicators (audio in/out, MIDI in) driven by a simulated engine.
 - Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in the browser's local storage.
 
-Not implemented yet: `patch.json` is not read or written (every instrument shows the default patch), "Save as…" writes
-only `instrument.toml` and does not copy other files, patch editing, module code editor, UI editor, compilation, audio
-output, export.
+Not implemented yet: `patch.json` is not read or written (every instrument shows the default patch), libraries
+referenced by a relative path are not rewritten in a copy, patch editing, module code editor, UI editor, compilation,
+audio output, export.
 
 The development follows the principle of achieving an early end-to-end integration, rather than fully developing
 each subsystem in isolation. In other words, the goal is to have a thin but complete path from instrument definition to

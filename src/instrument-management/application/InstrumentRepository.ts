@@ -9,7 +9,6 @@ export interface InstrumentMetadata {
   creator: string;
   handle: string;
   version: string;
-  libraries: readonly string[];
 }
 
 /** A reference to an instrument on disk, e.g. in the "recent" list, with what is known about it. */
@@ -37,5 +36,16 @@ export interface InstrumentRepository {
   exists(location: string): Promise<boolean>;
   load(path: string): Promise<Instrument>;
   save(instrument: Instrument): Promise<void>;
+  /**
+   * Copies everything of the `source` instrument (patch, local units, all other files) to the
+   * location of `target` and applies the details of `target` to the copy. The location of
+   * `target` must not exist yet.
+   */
+  copy(source: Instrument, target: Instrument): Promise<void>;
+  /**
+   * Moves the folder of `source` to the location of `target` and applies the details of
+   * `target` to it. The location of `target` must not exist yet.
+   */
+  move(source: Instrument, target: Instrument): Promise<void>;
   newInstrumentDefaults(): NewInstrumentDefaults;
 }

@@ -26,7 +26,7 @@ export function SaveAsPanel({ source, onCancel }: SaveAsPanelProps) {
         <span className="panel-hint">Copy of “{source.name}” · the copy stays loaded</span>
       </header>
 
-      <InstrumentFormFields state={state} />
+      <InstrumentFormFields form={state.form} setField={state.setField} chooseDirectory={state.chooseDirectory} target={state.target} />
 
       <footer className="panel-actions">
         <span className="spacer" />

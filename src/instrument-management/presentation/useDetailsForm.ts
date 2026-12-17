@@ -1,7 +1,17 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Instrument } from '../domain/Instrument';
 import { useInstrumentManagement } from './InstrumentManagementContext';
-import { changeDetail, detailsForm, isModified, submitDetails, type DetailField } from './DetailsForm';
+import type { FolderChoice } from '../domain/Instrument';
+import {
+  asksForFolder,
+  changeDetail,
+  chooseFolder,
+  detailsForm,
+  isModified,
+  savedLocation,
+  submitDetails,
+} from './DetailsForm';
+import type { FormField } from './NewInstrumentForm';
 import { SESSION_MESSAGES } from './messages';
 
 /**
@@ -9,7 +19,7 @@ import { SESSION_MESSAGES } from './messages';
  * so closing or switching asks before throwing edits away.
  */
 export function useDetailsForm(instrument: Instrument, onFailure: (message: string) => void) {
-  const { session } = useInstrumentManagement();
+  const { session, dialogs } = useInstrumentManagement();
   const [form, setForm] = useState(() => detailsForm(instrument));
   const [saving, setSaving] = useState(false);
 
@@ -29,7 +39,7 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
 
     setSaving(true);
     try {
-      const result = await session.saveDetails(parsed.details);
+      const result = await session.saveDetails(parsed.changes);
       if (!result.ok) onFailure(SESSION_MESSAGES[result.error]);
     } catch (error) {
       onFailure((error as Error).message);
@@ -38,11 +48,25 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
     }
   };
 
+  const setField = (field: FormField, value: string) => setForm((current) => changeDetail(current, field, value));
+
+  const chooseDirectory = () => {
+    dialogs.chooseParentDirectory(form.values.directory)
+      .then((directory) => directory && setField('directory', directory))
+      .catch((error: Error) => onFailure(error.message));
+  };
+
   return {
     form,
     modified,
     saving,
-    setField: (field: DetailField, value: string) => setForm((current) => changeDetail(current, field, value)),
+    /** Where the instrument folder will be after saving; null while the fields cannot tell. */
+    target: savedLocation(form, instrument),
+    /** The user has to decide whether the folder follows a new handle. */
+    asksForFolder: asksForFolder(form, instrument),
+    setField,
+    setFolder: (folder: FolderChoice) => setForm((current) => chooseFolder(current, folder)),
+    chooseDirectory,
     revert: () => setForm(detailsForm(instrument)),
     save,
   };

@@ -27,9 +27,6 @@ export type SubmitResult =
   | { valid: true; props: NewInstrumentProps }
   | { valid: false; form: NewInstrumentForm };
 
-/** Rarely changed fields, shown under "More options". */
-export const ADVANCED_FIELDS: readonly FormField[] = ['creator', 'handle', 'version'];
-
 export function initialForm(defaults: NewInstrumentDefaults): NewInstrumentForm {
   return formFor('', defaults.directory, defaults.creator, INITIAL_VERSION);
 }
@@ -90,10 +87,6 @@ export function submitForm(form: NewInstrumentForm): SubmitResult {
 export function withSessionError(form: NewInstrumentForm, error: SessionError): NewInstrumentForm | null {
   if (error !== 'already-exists') return null;
   return { ...form, errors: { ...form.errors, handle: SESSION_MESSAGES[error] } };
-}
-
-export function hasAdvancedErrors(form: NewInstrumentForm): boolean {
-  return ADVANCED_FIELDS.some((field) => form.errors[field]);
 }
 
 /** Where the instrument folder will be created, or null while location or handle are invalid. */

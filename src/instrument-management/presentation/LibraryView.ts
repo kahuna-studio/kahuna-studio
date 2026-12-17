@@ -1,12 +1,11 @@
 import type { InstrumentEntry } from '../application/InstrumentRepository';
-import { monogram } from './monogram';
+import { segmentsOf, separatorOf } from '../domain/DirectoryPath';
 
 /* View model of the instrument library: sections, filtering, shortened paths. */
 
 export interface LibraryEntryView {
   key: string;
   entry: InstrumentEntry;
-  monogram: string;
   /** Path shortened to its last segments, e.g. "…/instruments/velvet-keys". */
   displayPath: string;
   /** "creator/handle · version" of a found instrument; the problem or the path of any other. */
@@ -29,11 +28,10 @@ export interface LibrarySources {
 }
 
 /** Sections without matches are left out; an empty result means "nothing matches". */
-export function toLibraryView(sources: LibrarySources, query: string): LibrarySection[] {
-  const matches = matcher(query);
+export function toLibraryView(sources: LibrarySources): LibrarySection[] {
   const section = (title: string, entries: readonly InstrumentEntry[], readOnly: boolean): LibrarySection => ({
     title,
-    entries: entries.filter(matches).map((entry) => toEntryView(entry, readOnly)),
+    entries: entries.map((entry) => toEntryView(entry, readOnly)),
   });
 
   return [section('RECENT', sources.recent, false), section('EXAMPLES', sources.examples, true)]
@@ -45,7 +43,6 @@ function toEntryView(entry: InstrumentEntry, readOnly: boolean): LibraryEntryVie
   return {
     key: entry.path,
     entry,
-    monogram: monogram(entry.name),
     displayPath,
     detail: detailOf(entry, displayPath),
     readOnly,
@@ -69,17 +66,8 @@ function badgeOf(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView['b
 const VISIBLE_SEGMENTS = 2;
 
 export function shortenPath(path: string): string {
-  const segments = path.split('/').filter(Boolean);
+  const segments = segmentsOf(path);
   if (segments.length <= VISIBLE_SEGMENTS + 1) return path;
-  return `…/${segments.slice(-VISIBLE_SEGMENTS).join('/')}`;
-}
-
-/* Every word of the query must appear in the name, the id or the path, case-insensitively. */
-function matcher(query: string): (entry: InstrumentEntry) => boolean {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return (entry) => {
-    const id = entry.metadata ? `${entry.metadata.creator}/${entry.metadata.handle}` : '';
-    const text = `${entry.name} ${id} ${entry.path}`.toLowerCase();
-    return words.every((word) => text.includes(word));
-  };
+  const separator = separatorOf(path);
+  return `…${separator}${segments.slice(-VISIBLE_SEGMENTS).join(separator)}`;
 }

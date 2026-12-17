@@ -50,7 +50,7 @@ describe('NewInstrumentForm', () => {
 describe('saveAsForm', () => {
   const instrument = {
     location: '/home/a/sub-bass', name: 'Sub Bass', handle: 'sub-bass', creator: 'kahuna-studio',
-    version: '0.3.0', libraries: [], access: 'editable',
+    version: '0.3.0', access: 'editable',
   } as unknown as Instrument;
 
   it('suggests a copy next to an editable original', () => {
@@ -66,7 +66,7 @@ describe('saveAsForm', () => {
   });
 
   it('shows an existing folder as a handle error', () => {
-    expect(withSessionError(initialForm(DEFAULTS), 'already-exists')?.errors.handle).toMatch(/already contains/);
+    expect(withSessionError(initialForm(DEFAULTS), 'already-exists')?.errors.handle).toMatch(/already a folder/);
     expect(withSessionError(initialForm(DEFAULTS), 'nothing-loaded')).toBeNull();
   });
 });

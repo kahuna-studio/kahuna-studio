@@ -6,12 +6,11 @@ interface TextFieldProps {
   placeholder?: string;
   disabled?: boolean;
   large?: boolean;
-  wide?: boolean;
 }
 
-export function TextField({ label, value, error, onChange, placeholder, disabled, large, wide }: TextFieldProps) {
+export function TextField({ label, value, error, onChange, placeholder, disabled, large }: TextFieldProps) {
   return (
-    <label className={`field ${wide ? 'wide' : ''} ${large ? 'large' : ''}`}>
+    <label className={`field ${large ? 'large' : ''}`}>
       <span className="field-label">{label}</span>
       <input
         value={value}

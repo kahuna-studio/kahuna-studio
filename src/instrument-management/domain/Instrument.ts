@@ -1,6 +1,6 @@
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { CreatorHandle } from './CreatorHandle';
-import { childPath, type DirectoryPath } from './DirectoryPath';
+import { childPath, parentDirectory, type DirectoryPath } from './DirectoryPath';
 import type { InstrumentHandle } from './InstrumentHandle';
 import type { InstrumentName } from './InstrumentName';
 import type { Version } from './Version';
@@ -18,7 +18,6 @@ export interface Instrument {
   readonly handle: InstrumentHandle;
   readonly creator: CreatorHandle;
   readonly version: Version;
-  readonly libraries: readonly string[];
   readonly access: InstrumentAccess;
 }
 
@@ -37,7 +36,22 @@ export interface NewInstrumentProps extends InstrumentDetails {
 
 export type InstrumentError = 'read-only';
 
-export const STANDARD_LIBRARIES: readonly string[] = ['kahuna-std', 'self (units/)'];
+/** What the user may change of a saved instrument, with where its folder should end up. */
+export interface InstrumentChanges extends InstrumentDetails {
+  handle: InstrumentHandle;
+  /** The parent directory of the instrument folder. */
+  directory: DirectoryPath;
+  /** What to do with the folder when only the handle changed: rename it after the handle, or leave it. */
+  folder: FolderChoice;
+}
+
+export type FolderChoice = 'move' | 'keep';
+
+/** The instrument with the changes applied, and whether its folder has to be moved for that. */
+export interface ChangedInstrument {
+  instrument: Instrument;
+  moved: boolean;
+}
 
 export function createInstrument({ directory, name, handle, creator, version }: NewInstrumentProps): Instrument {
   return {
@@ -46,17 +60,37 @@ export function createInstrument({ directory, name, handle, creator, version }: 
     handle,
     creator,
     version,
-    libraries: STANDARD_LIBRARIES,
     access: 'editable',
   };
 }
 
 /** A copy at a new location. Always editable, also when the source is read-only. */
-export function copyInstrument(source: Instrument, props: NewInstrumentProps): Instrument {
-  return { ...createInstrument(props), libraries: source.libraries };
+export function copyInstrument(props: NewInstrumentProps): Instrument {
+  return createInstrument(props);
 }
 
-export function changeDetails(instrument: Instrument, details: InstrumentDetails): Result<Instrument, InstrumentError> {
+export function changeInstrument(instrument: Instrument, changes: InstrumentChanges): Result<ChangedInstrument, InstrumentError> {
   if (instrument.access === 'read-only') return err('read-only');
-  return ok({ ...instrument, ...details });
+
+  const { name, creator, version, handle } = changes;
+  const location = locationAfter(instrument, changes);
+  return ok({
+    instrument: { ...instrument, name, creator, version, handle, location },
+    moved: location !== instrument.location,
+  });
+}
+
+/**
+ * A different parent directory means the user wants the instrument elsewhere; its folder is
+ * then named after the handle. A new handle in the same directory moves the folder only if
+ * the user chose so.
+ */
+export function locationAfter(
+  instrument: Instrument,
+  { directory, handle, folder }: Pick<InstrumentChanges, 'directory' | 'handle' | 'folder'>,
+): string {
+  const parent = parentDirectory(instrument.location);
+  if (directory !== parent) return childPath(directory, handle);
+  if (handle !== instrument.handle && folder === 'move') return childPath(directory, handle);
+  return instrument.location;
 }

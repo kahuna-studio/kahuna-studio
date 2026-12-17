@@ -1,6 +1,13 @@
 /* Elements shared by the panels of the instrument tile. */
 
-.instrument-panel { max-width: 760px; }
+.instrument-workspace {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px 40px;
+}
+.instrument-detail { flex: 2 1 400px; min-width: 0; max-width: 640px; }
+.detail-empty { margin: 4px 0; color: var(--muted-2); font-size: 0.75rem; }
 
 .panel-header {
   display: flex;
@@ -40,27 +47,3 @@
 }
 .badge.accent { border-color: var(--accent); color: var(--accent); }
 .badge.warn { border-color: var(--deny); color: var(--deny); }
-
-.monogram {
-  display: inline-grid;
-  place-items: center;
-  flex-shrink: 0;
-  font: 600 0.625rem monospace;
-  letter-spacing: .5px;
-  color: var(--accent);
-  background: var(--node);
-  border: 1px solid var(--node-border);
-  border-radius: 6px;
-}
-.monogram.small { width: 30px; height: 30px; }
-.monogram.large {
-  width: 60px;
-  height: 60px;
-  border-radius: 12px;
-  font-size: 1.125rem;
-  letter-spacing: 1px;
-  color: var(--run-text);
-  background: linear-gradient(135deg, var(--accent), var(--run-bg));
-  border-color: var(--run-border);
-  box-shadow: 0 1px 0 var(--edge), 0 6px 16px var(--sh-a);
-}
