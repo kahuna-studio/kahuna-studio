@@ -61,7 +61,7 @@ export class InstrumentSession {
   }
 
   /**
-   * Saves changes of the loaded instrument. If they put it at another location, its folder is
+   * Saves changes of the loaded instrument. If they put it at another location, its directory is
    * moved and the instrument is loaded from there.
    */
   async saveDetails(changes: InstrumentChanges): Promise<Result<Instrument, SessionError>> {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../domain/Instrument';
 import {
-  asksForFolder,
+  asksForActionOnDirectoryChange,
   changeDetail,
-  chooseFolder,
+  chooseActionOnDirectoryChange,
   detailsForm,
   isModified,
   savedLocation,
@@ -18,7 +18,7 @@ const instrument = {
 describe('DetailsForm', () => {
   it('starts with the saved values, the parent directory included', () => {
     expect(detailsForm(instrument).values).toEqual({
-      directory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass', version: '0.1.0',
+      parentDirectory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass', version: '0.1.0',
     });
   });
 
@@ -28,7 +28,7 @@ describe('DetailsForm', () => {
     expect(isModified(changeDetail(form, 'name', ' Sub Bass '), instrument)).toBe(false);
     expect(isModified(changeDetail(form, 'version', '0.2.0'), instrument)).toBe(true);
     expect(isModified(changeDetail(form, 'handle', 'deep-bass'), instrument)).toBe(true);
-    expect(isModified(changeDetail(form, 'directory', '/home/b'), instrument)).toBe(true);
+    expect(isModified(changeDetail(form, 'parentDirectory', '/home/b'), instrument)).toBe(true);
   });
 
   it('validates with the domain rules', () => {
@@ -41,28 +41,28 @@ describe('DetailsForm', () => {
     expect(submitDetails(changeDetail(detailsForm(instrument), 'version', '1.0.0'))).toEqual({
       valid: true,
       changes: {
-        directory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass', version: '1.0.0', folder: 'move',
+        parentDirectory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass', version: '1.0.0', actionOnDirectoryChange: 'move',
       },
     });
   });
 
-  describe('the folder of the instrument', () => {
+  describe('the directory of the instrument', () => {
     const withHandle = changeDetail(detailsForm(instrument), 'handle', 'deep-bass');
 
     it('is asked for when only the handle changed', () => {
-      expect(asksForFolder(detailsForm(instrument), instrument)).toBe(false);
-      expect(asksForFolder(withHandle, instrument)).toBe(true);
-      expect(asksForFolder(changeDetail(withHandle, 'handle', 'Bad Handle'), instrument)).toBe(false);
+      expect(asksForActionOnDirectoryChange(detailsForm(instrument), instrument)).toBe(false);
+      expect(asksForActionOnDirectoryChange(withHandle, instrument)).toBe(true);
+      expect(asksForActionOnDirectoryChange(changeDetail(withHandle, 'handle', 'Bad Handle'), instrument)).toBe(false);
     });
 
     it('is not asked for when the parent directory changed, too', () => {
-      expect(asksForFolder(changeDetail(withHandle, 'directory', '/home/b'), instrument)).toBe(false);
+      expect(asksForActionOnDirectoryChange(changeDetail(withHandle, 'parentDirectory', '/home/b'), instrument)).toBe(false);
     });
 
     it('shows where it ends up for each choice', () => {
-      expect(savedLocation(chooseFolder(withHandle, 'move'), instrument)).toBe('/home/a/deep-bass');
-      expect(savedLocation(chooseFolder(withHandle, 'keep'), instrument)).toBe('/home/a/sub-bass');
-      expect(savedLocation(changeDetail(withHandle, 'directory', '/home/b'), instrument)).toBe('/home/b/deep-bass');
+      expect(savedLocation(chooseActionOnDirectoryChange(withHandle, 'move'), instrument)).toBe('/home/a/deep-bass');
+      expect(savedLocation(chooseActionOnDirectoryChange(withHandle, 'keep'), instrument)).toBe('/home/a/sub-bass');
+      expect(savedLocation(changeDetail(withHandle, 'parentDirectory', '/home/b'), instrument)).toBe('/home/b/deep-bass');
       expect(savedLocation(changeDetail(withHandle, 'handle', ''), instrument)).toBeNull();
     });
   });

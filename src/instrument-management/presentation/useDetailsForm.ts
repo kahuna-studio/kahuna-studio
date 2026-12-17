@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Instrument } from '../domain/Instrument';
 import { useInstrumentManagement } from './InstrumentManagementContext';
-import type { FolderChoice } from '../domain/Instrument';
+import type { DirectoryChangeAction } from '../domain/Instrument';
 import {
-  asksForFolder,
+  asksForActionOnDirectoryChange,
   changeDetail,
-  chooseFolder,
+  chooseActionOnDirectoryChange,
   detailsForm,
   isModified,
   savedLocation,
@@ -51,8 +51,8 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
   const setField = (field: FormField, value: string) => setForm((current) => changeDetail(current, field, value));
 
   const chooseDirectory = () => {
-    dialogs.chooseParentDirectory(form.values.directory)
-      .then((directory) => directory && setField('directory', directory))
+    dialogs.chooseParentDirectory(form.values.parentDirectory)
+      .then((directory) => directory && setField('parentDirectory', directory))
       .catch((error: Error) => onFailure(error.message));
   };
 
@@ -60,12 +60,12 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
     form,
     modified,
     saving,
-    /** Where the instrument folder will be after saving; null while the fields cannot tell. */
+    /** Where the instrument directory will be after saving; null while the fields cannot tell. */
     target: savedLocation(form, instrument),
-    /** The user has to decide whether the folder follows a new handle. */
-    asksForFolder: asksForFolder(form, instrument),
+    /** The user has to decide whether the directory follows a new handle. */
+    asksForActionOnDirectoryChange: asksForActionOnDirectoryChange(form, instrument),
     setField,
-    setFolder: (folder: FolderChoice) => setForm((current) => chooseFolder(current, folder)),
+    setActionOnDirectoryChange: (actionOnDirectoryChange: DirectoryChangeAction) => setForm((current) => chooseActionOnDirectoryChange(current, actionOnDirectoryChange)),
     chooseDirectory,
     revert: () => setForm(detailsForm(instrument)),
     save,

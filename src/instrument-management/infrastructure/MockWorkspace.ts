@@ -59,15 +59,15 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   newInstrumentDefaults(): NewInstrumentDefaults {
-    return { directory: '/home/bastian/instruments', creator: 'bastian' };
+    return { parentDirectory: '/home/bastian/instruments', creator: 'bastian' };
   }
 
-  async chooseInstrumentFolder(): Promise<string | null> {
+  async chooseInstrumentDirectory(): Promise<string | null> {
     throw new Error('Opening from disk will be provided by Tauri');
   }
 
   async chooseParentDirectory(): Promise<string | null> {
-    throw new Error('Choosing a folder will be provided by Tauri');
+    throw new Error('Choosing a directory will be provided by Tauri');
   }
 
   private findEntry(path: string): InstrumentEntry | undefined {

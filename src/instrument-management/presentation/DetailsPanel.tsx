@@ -3,7 +3,7 @@ import type { Instrument } from '../domain/Instrument';
 import { useInstrumentManagement } from './InstrumentManagementContext';
 import { toDetailsView } from './InstrumentDetailsView';
 import { InstrumentFormFields } from './InstrumentFormFields';
-import { FolderChoiceField } from './FolderChoiceField';
+import { DirectoryChangeActionSelector } from './DirectoryChangeActionSelector';
 import { savedLocation } from './DetailsForm';
 import type { DetailsFormState } from './useDetailsForm';
 import './InstrumentForm.css';
@@ -55,11 +55,11 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
         target={view.readOnly ? instrument.location : details.target}
         disabled={view.readOnly}
       >
-        {details.asksForFolder && (
-          <FolderChoiceField
-            value={details.form.folder}
-            onChange={details.setFolder}
-            paths={{ move: savedLocation({ ...details.form, folder: 'move' }, instrument), keep: savedLocation({ ...details.form, folder: 'keep' }, instrument) }}
+        {details.asksForActionOnDirectoryChange && (
+          <DirectoryChangeActionSelector
+            value={details.form.actionOnDirectoryChange}
+            onChange={details.setActionOnDirectoryChange}
+            paths={{ move: savedLocation({ ...details.form, actionOnDirectoryChange: 'move' }, instrument), keep: savedLocation({ ...details.form, actionOnDirectoryChange: 'keep' }, instrument) }}
           />
         )}
       </InstrumentFormFields>

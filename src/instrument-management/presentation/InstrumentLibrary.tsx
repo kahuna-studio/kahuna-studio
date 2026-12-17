@@ -23,7 +23,7 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
       .catch((error: Error) => notify.error(error.message));
   };
   const openFromDisk = () => {
-    dialogs.chooseInstrumentFolder()
+    dialogs.chooseInstrumentDirectory()
       .then((path) => path && open(path))
       .catch((error: Error) => notify.info(error.message));
   };

@@ -7,17 +7,17 @@ interface InstrumentFormFieldsProps {
   form: { values: Readonly<Record<FormField, string>>; errors: Readonly<Partial<Record<FormField, string>>> };
   setField: (field: FormField, value: string) => void;
   chooseDirectory: () => void;
-  /** The full path of the instrument folder, or null while parent folder or handle are invalid. */
+  /** The full path of the instrument directory, or null while parent directory or handle are invalid. */
   target: string | null;
   disabled?: boolean;
-  /** Further questions about the folder, shown below its path. */
+  /** Further questions about the directory, shown below its path. */
   children?: ReactNode;
 }
 
 /**
  * The fields of an instrument, the same for a new instrument, "save as" and the details of the
- * loaded instrument: name; creator handle, instrument handle and version; the parent folder
- * with the path of the instrument folder below it.
+ * loaded instrument: name; creator handle, instrument handle and version; the parent directory
+ * with the path of the instrument directory below it.
  */
 export function InstrumentFormFields({ form, setField, chooseDirectory, target, disabled, children }: InstrumentFormFieldsProps) {
   const text = (field: FormField, label: string, extra: { placeholder?: string; large?: boolean } = {}) => (
@@ -42,15 +42,15 @@ export function InstrumentFormFields({ form, setField, chooseDirectory, target, 
       </div>
 
       <div className="field">
-        <span className="field-label">PARENT FOLDER</span>
+        <span className="field-label">PARENT DIRECTORY</span>
         <div className="location-picker">
-          <code title={form.values.directory}>{form.values.directory}</code>
+          <code title={form.values.parentDirectory}>{form.values.parentDirectory}</code>
           <button className="btn" type="button" disabled={disabled} onClick={chooseDirectory}>Choose …</button>
         </div>
         <p className={`target-path ${target ? '' : 'pending'}`} title={target ?? undefined}>
-          {target ?? 'Enter a name to see the path of the instrument folder.'}
+          {target ?? 'Enter a name to see the path of the instrument directory.'}
         </p>
-        <span className="field-error">{form.errors.directory}</span>
+        <span className="field-error">{form.errors.parentDirectory}</span>
         {children}
       </div>
     </div>

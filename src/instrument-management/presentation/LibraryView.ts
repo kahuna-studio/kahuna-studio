@@ -1,5 +1,5 @@
 import type { InstrumentEntry } from '../application/InstrumentRepository';
-import { segmentsOf, separatorOf } from '../domain/DirectoryPath';
+import { getSegmentsOf, getSeparatorOf } from '../domain/DirectoryPath';
 
 /* View model of the instrument library: sections, filtering, shortened paths. */
 
@@ -66,8 +66,8 @@ function badgeOf(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView['b
 const VISIBLE_SEGMENTS = 2;
 
 export function shortenPath(path: string): string {
-  const segments = segmentsOf(path);
+  const segments = getSegmentsOf(path);
   if (segments.length <= VISIBLE_SEGMENTS + 1) return path;
-  const separator = separatorOf(path);
+  const separator = getSeparatorOf(path);
   return `…${separator}${segments.slice(-VISIBLE_SEGMENTS).join(separator)}`;
 }

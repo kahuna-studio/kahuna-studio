@@ -1,6 +1,6 @@
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { CreatorHandle } from './CreatorHandle';
-import { childPath, parentDirectory, type DirectoryPath } from './DirectoryPath';
+import { getChildPath, getParentDirectory, type DirectoryPath } from './DirectoryPath';
 import type { InstrumentHandle } from './InstrumentHandle';
 import type { InstrumentName } from './InstrumentName';
 import type { Version } from './Version';
@@ -21,7 +21,7 @@ export interface Instrument {
   readonly access: InstrumentAccess;
 }
 
-/** What can be changed in place. Handle and location define the folder; changing them is "save as". */
+/** What can be changed in place. Handle and location define the directory; changing them is "save as". */
 export interface InstrumentDetails {
   name: InstrumentName;
   creator: CreatorHandle;
@@ -29,33 +29,33 @@ export interface InstrumentDetails {
 }
 
 export interface NewInstrumentProps extends InstrumentDetails {
-  /** Parent directory; the instrument gets its own folder named after its handle. */
-  directory: DirectoryPath;
+  /** Parent directory; the instrument gets its own directory named after its handle. */
+  parentDirectory: DirectoryPath;
   handle: InstrumentHandle;
 }
 
 export type InstrumentError = 'read-only';
 
-/** What the user may change of a saved instrument, with where its folder should end up. */
+/** What the user may change of a saved instrument, with where its directory should end up. */
 export interface InstrumentChanges extends InstrumentDetails {
   handle: InstrumentHandle;
-  /** The parent directory of the instrument folder. */
-  directory: DirectoryPath;
-  /** What to do with the folder when only the handle changed: rename it after the handle, or leave it. */
-  folder: FolderChoice;
+  /** The parent directory of the instrument directory. */
+  parentDirectory: DirectoryPath;
+  /** What to do with the directory when only the handle changed: rename it after the handle, or leave it. */
+  actionOnDirectoryChange: DirectoryChangeAction;
 }
 
-export type FolderChoice = 'move' | 'keep';
+export type DirectoryChangeAction = 'move' | 'keep';
 
-/** The instrument with the changes applied, and whether its folder has to be moved for that. */
+/** The instrument with the changes applied, and whether its directory has to be moved for that. */
 export interface ChangedInstrument {
   instrument: Instrument;
   moved: boolean;
 }
 
-export function createInstrument({ directory, name, handle, creator, version }: NewInstrumentProps): Instrument {
+export function createInstrument({ parentDirectory, name, handle, creator, version }: NewInstrumentProps): Instrument {
   return {
-    location: childPath(directory, handle),
+    location: getChildPath(parentDirectory, handle),
     name,
     handle,
     creator,
@@ -81,16 +81,16 @@ export function changeInstrument(instrument: Instrument, changes: InstrumentChan
 }
 
 /**
- * A different parent directory means the user wants the instrument elsewhere; its folder is
- * then named after the handle. A new handle in the same directory moves the folder only if
+ * A different parent directory means the user wants the instrument elsewhere; its directory is
+ * then named after the handle. A new handle in the same directory moves the directory only if
  * the user chose so.
  */
 export function locationAfter(
   instrument: Instrument,
-  { directory, handle, folder }: Pick<InstrumentChanges, 'directory' | 'handle' | 'folder'>,
+  { parentDirectory, handle, actionOnDirectoryChange }: Pick<InstrumentChanges, 'parentDirectory' | 'handle' | 'actionOnDirectoryChange'>,
 ): string {
-  const parent = parentDirectory(instrument.location);
-  if (directory !== parent) return childPath(directory, handle);
-  if (handle !== instrument.handle && folder === 'move') return childPath(directory, handle);
+  const parent = getParentDirectory(instrument.location);
+  if (parentDirectory !== parent) return getChildPath(parentDirectory, handle);
+  if (handle !== instrument.handle && actionOnDirectoryChange === 'move') return getChildPath(parentDirectory, handle);
   return instrument.location;
 }

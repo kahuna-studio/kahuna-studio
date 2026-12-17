@@ -1,5 +1,5 @@
-/** Port: native dialogs for picking folders. Implemented with Tauri's dialog API. Null if cancelled. */
+/** Port: native dialogs for picking directories. Implemented with Tauri's dialog API. Null if cancelled. */
 export interface FileDialogs {
-  chooseInstrumentFolder(): Promise<string | null>;
+  chooseInstrumentDirectory(): Promise<string | null>;
   chooseParentDirectory(start: string): Promise<string | null>;
 }

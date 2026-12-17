@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../domain/Instrument';
 import { changeField, initialForm, saveAsForm, submitForm, targetPath, withSessionError, type NewInstrumentForm } from './NewInstrumentForm';
 
-const DEFAULTS = { directory: '/home/a', creator: 'a' };
+const DEFAULTS = { parentDirectory: '/home/a', creator: 'a' };
 
 function fill(form: NewInstrumentForm, changes: Array<[Parameters<typeof changeField>[1], string]>) {
   return changes.reduce((current, [field, value]) => changeField(current, field, value), form);
@@ -37,11 +37,11 @@ describe('NewInstrumentForm', () => {
     const result = submitForm(fill(initialForm(DEFAULTS), [['name', ' Fat Bass ']]));
     expect(result).toEqual({
       valid: true,
-      props: { directory: '/home/a', name: 'Fat Bass', creator: 'a', handle: 'fat-bass', version: '0.1.0' },
+      props: { parentDirectory: '/home/a', name: 'Fat Bass', creator: 'a', handle: 'fat-bass', version: '0.1.0' },
     });
   });
 
-  it('previews the target folder once location and handle are valid', () => {
+  it('previews the target directory once location and handle are valid', () => {
     expect(targetPath(initialForm(DEFAULTS))).toBeNull();
     expect(targetPath(fill(initialForm(DEFAULTS), [['name', 'Fat Bass']]))).toBe('/home/a/fat-bass');
   });
@@ -55,18 +55,18 @@ describe('saveAsForm', () => {
 
   it('suggests a copy next to an editable original', () => {
     expect(saveAsForm(instrument, DEFAULTS).values).toEqual({
-      directory: '/home/a', name: 'Sub Bass copy', creator: 'kahuna-studio', handle: 'sub-bass-copy', version: '0.3.0',
+      parentDirectory: '/home/a', name: 'Sub Bass copy', creator: 'kahuna-studio', handle: 'sub-bass-copy', version: '0.3.0',
     });
   });
 
   it('moves copies of read-only instruments to the default location', () => {
     expect(saveAsForm({ ...instrument, access: 'read-only' }, DEFAULTS).values).toMatchObject({
-      directory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass',
+      parentDirectory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass',
     });
   });
 
-  it('shows an existing folder as a handle error', () => {
-    expect(withSessionError(initialForm(DEFAULTS), 'already-exists')?.errors.handle).toMatch(/already a folder/);
+  it('shows an existing directory as a handle error', () => {
+    expect(withSessionError(initialForm(DEFAULTS), 'already-exists')?.errors.handle).toMatch(/already a directory/);
     expect(withSessionError(initialForm(DEFAULTS), 'nothing-loaded')).toBeNull();
   });
 });

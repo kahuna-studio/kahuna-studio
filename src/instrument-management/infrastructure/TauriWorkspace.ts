@@ -7,7 +7,7 @@ import type {
   NewInstrumentDefaults,
 } from '../application/InstrumentRepository';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
-import { parentDirectory } from '../domain/DirectoryPath';
+import { getParentDirectory } from '../domain/DirectoryPath';
 import type { Instrument } from '../domain/Instrument';
 import { parseInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseInstrumentName } from '../domain/InstrumentName';
@@ -92,20 +92,20 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
 
   newInstrumentDefaults(): NewInstrumentDefaults {
     return {
-      directory: this.store.read(LAST_DIRECTORY_KEY) ?? '',
+      parentDirectory: this.store.read(LAST_DIRECTORY_KEY) ?? '',
       creator: this.store.read(LAST_CREATOR_KEY) ?? '',
     };
   }
 
-  chooseInstrumentFolder(): Promise<string | null> {
-    return this.chooseFolder(null);
+  chooseInstrumentDirectory(): Promise<string | null> {
+    return this.selectDirectory(null);
   }
 
   chooseParentDirectory(start: string): Promise<string | null> {
-    return this.chooseFolder(start);
+    return this.selectDirectory(start);
   }
 
-  private chooseFolder(start: string | null): Promise<string | null> {
+  private selectDirectory(start: string | null): Promise<string | null> {
     return this.invoke<string | null>('select_directory', { start });
   }
 
@@ -149,7 +149,7 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   private rememberSaved(instrument: Instrument) {
     this.remember({ path: instrument.location, name: instrument.name });
     this.store.write(LAST_CREATOR_KEY, instrument.creator);
-    this.store.write(LAST_DIRECTORY_KEY, parentDirectory(instrument.location));
+    this.store.write(LAST_DIRECTORY_KEY, getParentDirectory(instrument.location));
   }
 
   /** Moves the instrument to the front of the recent list. */

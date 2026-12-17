@@ -3,14 +3,14 @@ import type { ParseError } from '../domain/ParseError';
 import type { InstrumentAccess, NewInstrumentProps } from '../domain/Instrument';
 import type { NewInstrumentDefaults } from '../application/InstrumentRepository';
 import type { SessionError } from '../application/InstrumentSession';
-import { childPath, parentDirectory, parseDirectoryPath } from '../domain/DirectoryPath';
+import { getChildPath, getParentDirectory, parseDirectoryPath } from '../domain/DirectoryPath';
 import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseInstrumentHandle, suggestInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
 import { INITIAL_VERSION, parseVersion } from '../domain/Version';
 import { FIELD_MESSAGES, SESSION_MESSAGES, type InstrumentField } from './messages';
 
-/* Presentation model of the form that places an instrument in a new folder: used for
+/* Presentation model of the form that places an instrument in a new directory: used for
    "new instrument" and "save as". Raw strings, per-field messages and the rule that the
    handle follows the name. Valid values are defined by the domain value objects. */
 
@@ -28,7 +28,7 @@ export type SubmitResult =
   | { valid: false; form: NewInstrumentForm };
 
 export function initialForm(defaults: NewInstrumentDefaults): NewInstrumentForm {
-  return formFor('', defaults.directory, defaults.creator, INITIAL_VERSION);
+  return formFor('', defaults.parentDirectory, defaults.creator, INITIAL_VERSION);
 }
 
 /** What "save as" starts from: the loaded instrument, including unsaved edits of its details. */
@@ -46,8 +46,8 @@ export interface SaveAsSource {
  */
 export function saveAsForm(instrument: SaveAsSource, defaults: NewInstrumentDefaults): NewInstrumentForm {
   return instrument.access === 'read-only'
-    ? formFor(instrument.name, defaults.directory, defaults.creator, instrument.version)
-    : formFor(`${instrument.name} copy`, parentDirectory(instrument.location), instrument.creator, instrument.version);
+    ? formFor(instrument.name, defaults.parentDirectory, defaults.creator, instrument.version)
+    : formFor(`${instrument.name} copy`, getParentDirectory(instrument.location), instrument.creator, instrument.version);
 }
 
 export function changeField(form: NewInstrumentForm, field: FormField, value: string): NewInstrumentForm {
@@ -58,7 +58,7 @@ export function changeField(form: NewInstrumentForm, field: FormField, value: st
   const errors = { ...form.errors };
   delete errors[field];
   if (field === 'name' && handleFollowsName) delete errors.handle;
-  if (field === 'directory') delete errors.handle;
+  if (field === 'parentDirectory') delete errors.handle;
 
   return { values, errors, handleFollowsName };
 }
@@ -66,18 +66,18 @@ export function changeField(form: NewInstrumentForm, field: FormField, value: st
 export function submitForm(form: NewInstrumentForm): SubmitResult {
   const { values } = form;
   const parsed = {
-    directory: parseDirectoryPath(values.directory),
+    parentDirectory: parseDirectoryPath(values.parentDirectory),
     name: parseInstrumentName(values.name),
     creator: parseCreatorHandle(values.creator),
     handle: parseInstrumentHandle(values.handle),
     version: parseVersion(values.version),
   };
-  const { directory, name, creator, handle, version } = parsed;
+  const { parentDirectory, name, creator, handle, version } = parsed;
 
-  if (directory.ok && name.ok && creator.ok && handle.ok && version.ok) {
+  if (parentDirectory.ok && name.ok && creator.ok && handle.ok && version.ok) {
     return {
       valid: true,
-      props: { directory: directory.value, name: name.value, creator: creator.value, handle: handle.value, version: version.value },
+      props: { parentDirectory: parentDirectory.value, name: name.value, creator: creator.value, handle: handle.value, version: version.value },
     };
   }
   return { valid: false, form: { ...form, errors: errorMessages(parsed) } };
@@ -89,16 +89,16 @@ export function withSessionError(form: NewInstrumentForm, error: SessionError): 
   return { ...form, errors: { ...form.errors, handle: SESSION_MESSAGES[error] } };
 }
 
-/** Where the instrument folder will be created, or null while location or handle are invalid. */
+/** Where the instrument directory will be created, or null while location or handle are invalid. */
 export function targetPath(form: NewInstrumentForm): string | null {
-  const directory = parseDirectoryPath(form.values.directory);
+  const parentDirectory = parseDirectoryPath(form.values.parentDirectory);
   const handle = parseInstrumentHandle(form.values.handle);
-  return directory.ok && handle.ok ? childPath(directory.value, handle.value) : null;
+  return parentDirectory.ok && handle.ok ? getChildPath(parentDirectory.value, handle.value) : null;
 }
 
-function formFor(name: string, directory: string, creator: string, version: string): NewInstrumentForm {
+function formFor(name: string, parentDirectory: string, creator: string, version: string): NewInstrumentForm {
   return {
-    values: { directory, name, creator, handle: suggestInstrumentHandle(name), version },
+    values: { parentDirectory, name, creator, handle: suggestInstrumentHandle(name), version },
     errors: {},
     handleFollowsName: true,
   };

@@ -9,7 +9,7 @@ interface SaveAsPanelProps {
   onCancel: () => void;
 }
 
-/** Saves the loaded instrument, including unsaved detail edits, into a new folder. */
+/** Saves the loaded instrument, including unsaved detail edits, into a new directory. */
 export function SaveAsPanel({ source, onCancel }: SaveAsPanelProps) {
   const { session, queries } = useInstrumentManagement();
   const { notify } = useWorkbench();

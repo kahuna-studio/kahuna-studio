@@ -49,9 +49,9 @@
 }
 .target-path.pending { color: var(--muted-2); font-family: inherit; }
 
-.folder-choice { display: grid; gap: 8px; margin: 6px 0 0; padding: 12px 14px; border: 1px solid var(--node-border); border-radius: 7px; }
-.folder-choice legend { padding: 0 6px; }
-.folder-option { display: flex; align-items: flex-start; gap: 10px; font-size: 0.75rem; cursor: pointer; }
-.folder-option input { margin-top: 2px; accent-color: var(--accent); }
-.folder-option span { display: grid; gap: 3px; min-width: 0; }
-.folder-option code { color: var(--muted-2); font: 0.625rem monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.directory-choice { display: grid; gap: 8px; margin: 6px 0 0; padding: 12px 14px; border: 1px solid var(--node-border); border-radius: 7px; }
+.directory-choice legend { padding: 0 6px; }
+.directory-option { display: flex; align-items: flex-start; gap: 10px; font-size: 0.75rem; cursor: pointer; }
+.directory-option input { margin-top: 2px; accent-color: var(--accent); }
+.directory-option span { display: grid; gap: 3px; min-width: 0; }
+.directory-option code { color: var(--muted-2); font: 0.625rem monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

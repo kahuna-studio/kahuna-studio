@@ -108,7 +108,7 @@ describe('TauriWorkspace', () => {
         path: MINE,
         details: { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
       }]);
-      expect(workspace.newInstrumentDefaults()).toEqual({ directory: '/home/me/instruments', creator: 'kahuna-studio' });
+      expect(workspace.newInstrumentDefaults()).toEqual({ parentDirectory: '/home/me/instruments', creator: 'kahuna-studio' });
       expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
     });
 
@@ -123,7 +123,7 @@ describe('TauriWorkspace', () => {
         details: { name: 'My Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
       }]);
       expect(backend.saved).toEqual([]);
-      expect(workspace.newInstrumentDefaults()).toEqual({ directory: '/home/me/more', creator: 'kahuna-studio' });
+      expect(workspace.newInstrumentDefaults()).toEqual({ parentDirectory: '/home/me/more', creator: 'kahuna-studio' });
       expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: '/home/me/more/my-veil', name: 'My Veil' }]);
     });
 
@@ -161,15 +161,15 @@ describe('TauriWorkspace', () => {
     });
 
     it('starts without defaults', () => {
-      expect(workspace.newInstrumentDefaults()).toEqual({ directory: '', creator: '' });
+      expect(workspace.newInstrumentDefaults()).toEqual({ parentDirectory: '', creator: '' });
     });
   });
 
-  it('passes the start directory to the folder dialog', async () => {
+  it('passes the start directory to the directory dialog', async () => {
     backend.chosen = '/picked';
 
     expect(await workspace.chooseParentDirectory('/start')).toBe('/picked');
-    expect(await workspace.chooseInstrumentFolder()).toBe('/picked');
+    expect(await workspace.chooseInstrumentDirectory()).toBe('/picked');
     expect(backend.dialogStarts).toEqual(['/start', null]);
   });
 });

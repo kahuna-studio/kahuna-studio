@@ -113,8 +113,8 @@ Implemented so far:
 - Instrument management: the library of recent instruments and read-only examples is shown on the left. On the
   right: the details of the loaded instrument, the form to create an instrument, or "Save as…". Instruments are
   identified by `creator/handle`. A guard prevents losing unsaved changes when closing or switching instruments.
-  - All three forms have the same fields: name; creator handle, instrument handle and version; the parent folder
-    with the full path of the instrument folder below it.
+  - All three forms have the same fields: name; creator handle, instrument handle and version; the parent directory
+    with the full path of the instrument directory below it.
   - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays
     `creator/handle · version`. Instruments that were moved or deleted are marked as missing, instruments with an
     invalid `instrument.toml` are marked as invalid. Creating and editing details write `instrument.toml`.
@@ -122,9 +122,9 @@ Implemented so far:
     location and writes the new details into the copy's `instrument.toml`. It works for examples and for your own
     instruments. The new location must not exist yet and must not be inside the source. Symbolic links in the source
     are refused. If copying fails, nothing is left at the new location.
-  - Changing the handle of a saved instrument asks whether the folder is renamed after the handle or stays where
-    it is. Choosing another parent folder moves the instrument there (the folder is named after the handle) without
-    asking. The folder is moved as a whole, also across drives, and the instrument is loaded from the new place.
+  - Changing the handle of a saved instrument asks whether the directory is renamed after the handle or stays where
+    it is. Choosing another parent directory moves the instrument there (the directory is named after the handle) without
+    asking. The directory is moved as a whole, also across drives, and the instrument is loaded from the new place.
   - The examples come from the `kahuna-examples` crate. The app writes them to its cache directory at start and
     opens them read-only.
   - The recent list (paths with the last known name) is kept in the webview's local storage.

@@ -8,7 +8,7 @@ import { parseInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseCreatorHandle } from '../domain/CreatorHandle';
 import { INITIAL_VERSION, parseVersion } from '../domain/Version';
 import type { InstrumentChanges, NewInstrumentProps } from '../domain/Instrument';
-import { parentDirectory } from '../domain/DirectoryPath';
+import { getParentDirectory } from '../domain/DirectoryPath';
 import type { InstrumentEvent } from '../domain/events';
 import { InstrumentSession } from './InstrumentSession';
 
@@ -17,7 +17,7 @@ const RECENT = '/home/bastian/instruments/sub-bass';
 
 function props(handle: string, name = 'Fat Bass'): NewInstrumentProps {
   return {
-    directory: expectOk(parseDirectoryPath('/tmp')),
+    parentDirectory: expectOk(parseDirectoryPath('/tmp')),
     name: expectOk(parseInstrumentName(name)),
     handle: expectOk(parseInstrumentHandle(handle)),
     creator: expectOk(parseCreatorHandle('me')),
@@ -32,8 +32,8 @@ function changesFor(session: InstrumentSession): InstrumentChanges {
     creator: expectOk(parseCreatorHandle('me')),
     version: expectOk(parseVersion('1.0.0')),
     handle: current.handle,
-    directory: expectOk(parseDirectoryPath(parentDirectory(current.location))),
-    folder: 'move',
+    parentDirectory: expectOk(parseDirectoryPath(getParentDirectory(current.location))),
+    actionOnDirectoryChange: 'move',
   };
 }
 
@@ -80,7 +80,7 @@ describe('InstrumentSession', () => {
     expect(published).toEqual(['InstrumentCreated Fat Bass', 'InstrumentOpened Fat Bass']);
   });
 
-  it('refuses to create into an existing folder', async () => {
+  it('refuses to create into an existing directory', async () => {
     await session.create(props('fat-bass'));
     expect(await session.create(props('fat-bass'))).toEqual({ ok: false, error: 'already-exists' });
   });
@@ -98,22 +98,22 @@ describe('InstrumentSession', () => {
   describe('a new handle', () => {
     const newHandle = expectOk(parseInstrumentHandle('deep-bass'));
 
-    it('moves the folder if the user chose so, and loads the instrument from there', async () => {
+    it('moves the directory if the user chose so, and loads the instrument from there', async () => {
       const { moved, session } = sessionRecordingMoves();
       await session.open(RECENT);
 
-      const result = await session.saveDetails({ ...changesFor(session), handle: newHandle, folder: 'move' });
+      const result = await session.saveDetails({ ...changesFor(session), handle: newHandle, actionOnDirectoryChange: 'move' });
 
       expect(result).toMatchObject({ ok: true, value: { location: '/home/bastian/instruments/deep-bass', handle: 'deep-bass' } });
       expect(moved).toEqual([`${RECENT} -> /home/bastian/instruments/deep-bass`]);
       expect(session.current.get()?.location).toBe('/home/bastian/instruments/deep-bass');
     });
 
-    it('keeps the folder if the user chose so', async () => {
+    it('keeps the directory if the user chose so', async () => {
       const { moved, session } = sessionRecordingMoves();
       await session.open(RECENT);
 
-      await session.saveDetails({ ...changesFor(session), handle: newHandle, folder: 'keep' });
+      await session.saveDetails({ ...changesFor(session), handle: newHandle, actionOnDirectoryChange: 'keep' });
 
       expect(moved).toEqual([]);
       expect(session.current.get()).toMatchObject({ location: RECENT, handle: 'deep-bass' });
@@ -125,7 +125,7 @@ describe('InstrumentSession', () => {
       await session.create(props('taken'));
       await session.open(RECENT);
 
-      const elsewhere = { ...changesFor(session), directory: expectOk(parseDirectoryPath('/tmp')) };
+      const elsewhere = { ...changesFor(session), parentDirectory: expectOk(parseDirectoryPath('/tmp')) };
       expect(await session.saveDetails({ ...elsewhere, handle: expectOk(parseInstrumentHandle('taken')) }))
         .toEqual({ ok: false, error: 'already-exists' });
       expect(moved).toEqual([]);

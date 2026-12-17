@@ -25,7 +25,7 @@ export interface InstrumentEntry {
 
 /** Initial values for the "new instrument" form. */
 export interface NewInstrumentDefaults {
-  directory: string;
+  parentDirectory: string;
   creator: string;
 }
 
@@ -43,7 +43,7 @@ export interface InstrumentRepository {
    */
   copy(source: Instrument, target: Instrument): Promise<void>;
   /**
-   * Moves the folder of `source` to the location of `target` and applies the details of
+   * Moves the directory of `source` to the location of `target` and applies the details of
    * `target` to it. The location of `target` must not exist yet.
    */
   move(source: Instrument, target: Instrument): Promise<void>;
