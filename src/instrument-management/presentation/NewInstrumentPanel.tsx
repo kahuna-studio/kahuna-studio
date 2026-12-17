@@ -19,7 +19,7 @@ export function NewInstrumentPanel({ onCancel }: { onCancel: () => void }) {
         <p className="section-title">NEW INSTRUMENT</p>
       </header>
 
-      <InstrumentFormFields form={state.form} setField={state.setField} chooseDirectory={state.chooseDirectory} target={state.target} />
+      <InstrumentFormFields form={state.form} setField={state.setField} leaveField={state.leaveField} chooseDirectory={state.chooseDirectory} target={state.target} />
 
       <footer className="panel-actions">
         <span className="spacer" />

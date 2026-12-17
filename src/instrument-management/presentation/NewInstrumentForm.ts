@@ -1,14 +1,11 @@
-import type { Result } from '../../shared/domain/Result';
-import type { ParseError } from '../domain/ParseError';
 import type { InstrumentAccess, NewInstrumentProps } from '../domain/Instrument';
 import type { NewInstrumentDefaults } from '../application/InstrumentRepository';
 import type { SessionError } from '../application/InstrumentSession';
-import { getChildPath, getParentDirectory, parseDirectoryPath } from '../domain/DirectoryPath';
-import { parseInstrumentName } from '../domain/InstrumentName';
-import { parseInstrumentHandle, suggestInstrumentHandle } from '../domain/InstrumentHandle';
-import { parseCreatorHandle } from '../domain/CreatorHandle';
-import { INITIAL_VERSION, parseVersion } from '../domain/Version';
-import { FIELD_MESSAGES, SESSION_MESSAGES, type InstrumentField } from './messages';
+import { getParentDirectory } from '../domain/DirectoryPath';
+import { suggestInstrumentHandle } from '../domain/InstrumentHandle';
+import { INITIAL_VERSION } from '../domain/Version';
+import { SESSION_MESSAGES, type InstrumentField } from './messages';
+import { fieldErrors, parseFields, targetPathOf, validateField } from './fieldValidation';
 
 /* Presentation model of the form that places an instrument in a new directory: used for
    "new instrument" and "save as". Raw strings, per-field messages and the rule that the
@@ -63,16 +60,13 @@ export function changeField(form: NewInstrumentForm, field: FormField, value: st
   return { values, errors, handleFollowsName };
 }
 
+/** Shows the error of a field the user has left, if its value is invalid. */
+export function leaveField(form: NewInstrumentForm, field: FormField): NewInstrumentForm {
+  return { ...form, errors: validateField(form.values, form.errors, field) };
+}
+
 export function submitForm(form: NewInstrumentForm): SubmitResult {
-  const { values } = form;
-  const parsed = {
-    parentDirectory: parseDirectoryPath(values.parentDirectory),
-    name: parseInstrumentName(values.name),
-    creator: parseCreatorHandle(values.creator),
-    handle: parseInstrumentHandle(values.handle),
-    version: parseVersion(values.version),
-  };
-  const { parentDirectory, name, creator, handle, version } = parsed;
+  const { parentDirectory, name, creator, handle, version } = parseFields(form.values);
 
   if (parentDirectory.ok && name.ok && creator.ok && handle.ok && version.ok) {
     return {
@@ -80,7 +74,7 @@ export function submitForm(form: NewInstrumentForm): SubmitResult {
       props: { parentDirectory: parentDirectory.value, name: name.value, creator: creator.value, handle: handle.value, version: version.value },
     };
   }
-  return { valid: false, form: { ...form, errors: errorMessages(parsed) } };
+  return { valid: false, form: { ...form, errors: fieldErrors(form.values) } };
 }
 
 /** Attaches an error from the session to the field it concerns; null if it concerns no field. */
@@ -91,9 +85,7 @@ export function withSessionError(form: NewInstrumentForm, error: SessionError): 
 
 /** Where the instrument directory will be created, or null while location or handle are invalid. */
 export function targetPath(form: NewInstrumentForm): string | null {
-  const parentDirectory = parseDirectoryPath(form.values.parentDirectory);
-  const handle = parseInstrumentHandle(form.values.handle);
-  return parentDirectory.ok && handle.ok ? getChildPath(parentDirectory.value, handle.value) : null;
+  return targetPathOf(form.values);
 }
 
 function formFor(name: string, parentDirectory: string, creator: string, version: string): NewInstrumentForm {
@@ -102,13 +94,4 @@ function formFor(name: string, parentDirectory: string, creator: string, version
     errors: {},
     handleFollowsName: true,
   };
-}
-
-function errorMessages(parsed: Record<FormField, Result<unknown, ParseError>>): Partial<Record<FormField, string>> {
-  const errors: Partial<Record<FormField, string>> = {};
-  for (const field of Object.keys(parsed) as FormField[]) {
-    const result = parsed[field];
-    if (!result.ok) errors[field] = FIELD_MESSAGES[field][result.error];
-  }
-  return errors;
 }

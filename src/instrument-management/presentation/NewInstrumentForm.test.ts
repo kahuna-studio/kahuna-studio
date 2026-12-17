@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../domain/Instrument';
-import { changeField, initialForm, saveAsForm, submitForm, targetPath, withSessionError, type NewInstrumentForm } from './NewInstrumentForm';
+import { changeField, initialForm, leaveField, saveAsForm, submitForm, targetPath, withSessionError, type NewInstrumentForm } from './NewInstrumentForm';
 
 const DEFAULTS = { parentDirectory: '/home/a', creator: 'a' };
 
@@ -31,6 +31,13 @@ describe('NewInstrumentForm', () => {
     const result = submitForm(initialForm(DEFAULTS));
     if (result.valid) throw new Error('expected invalid');
     expect(changeField(result.form, 'name', 'X').errors.name).toBeUndefined();
+  });
+
+  it('flags a field with an invalid value when the user leaves it', () => {
+    const form = fill(initialForm(DEFAULTS), [['version', 'x']]);
+    expect(leaveField(form, 'version').errors.version).toBeDefined();
+    expect(leaveField(form, 'creator').errors.creator).toBeUndefined();
+    expect(leaveField(initialForm(DEFAULTS), 'name').errors.name).toBe('Instrument name is required.');
   });
 
   it('produces domain values when valid', () => {

@@ -29,6 +29,10 @@ export class InstrumentSession {
   private readonly store = new StateStore<Instrument | null>(null);
   public readonly current: ReadableStore<Instrument | null> = this.store;
 
+  private readonly refusals = new StateStore(0);
+  /** Counts how often leaving the loaded instrument was refused because of unsaved work, so views can draw attention to it. */
+  public readonly refusedLeaving: ReadableStore<number> = this.refusals;
+
   private readonly repository: InstrumentRepository;
   private readonly events: EventPublisher<InstrumentEvent>;
   private readonly unsavedWork = new Set<() => boolean>();
@@ -39,8 +43,8 @@ export class InstrumentSession {
   }
 
   public async open(path: string): Promise<Result<Instrument, SessionError>> {
-    const closed = this.close();
-    if (!closed.ok) return closed;
+    if (!this.allowsLeaving()) return err('unsaved-changes');
+    this.close();
 
     const instrument = await this.repository.load(path);
     this.load(instrument);
@@ -51,8 +55,8 @@ export class InstrumentSession {
     const instrument = createInstrument(props);
     if (await this.repository.exists(instrument.location)) return err('already-exists');
 
-    const closed = this.close();
-    if (!closed.ok) return closed;
+    if (!this.allowsLeaving()) return err('unsaved-changes');
+    this.close();
 
     await this.repository.save(instrument);
     this.events.publish(instrumentCreated(instrument));
@@ -105,6 +109,16 @@ export class InstrumentSession {
     this.store.set(null);
     this.events.publish(instrumentClosed(current));
     return ok(undefined);
+  }
+
+  /**
+   * True if the loaded instrument may be left for another one. Otherwise `refusedLeaving` counts
+   * up, and the caller tells the user why.
+   */
+  public allowsLeaving(): boolean {
+    if (!this.hasUnsavedChanges()) return true;
+    this.refusals.set(this.refusals.get() + 1);
+    return false;
   }
 
   public hasUnsavedChanges(): boolean {

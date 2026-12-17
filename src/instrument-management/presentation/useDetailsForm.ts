@@ -8,6 +8,7 @@ import {
   chooseActionOnDirectoryChange,
   detailsForm,
   isModified,
+  leaveDetail,
   savedLocation,
   submitDetails,
 } from './DetailsForm';
@@ -50,6 +51,8 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
 
   const setField = (field: FormField, value: string) => setForm((current) => changeDetail(current, field, value));
 
+  const leaveField = (field: FormField) => setForm((current) => leaveDetail(current, field));
+
   const chooseDirectory = () => {
     dialogs.chooseParentDirectory(form.values.parentDirectory)
       .then((directory) => directory && setField('parentDirectory', directory))
@@ -65,6 +68,7 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
     /** The user has to decide whether the directory follows a new handle. */
     asksForActionOnDirectoryChange: asksForActionOnDirectoryChange(form, instrument),
     setField,
+    leaveField,
     setActionOnDirectoryChange: (actionOnDirectoryChange: DirectoryChangeAction) => setForm((current) => chooseActionOnDirectoryChange(current, actionOnDirectoryChange)),
     chooseDirectory,
     revert: () => setForm(detailsForm(instrument)),

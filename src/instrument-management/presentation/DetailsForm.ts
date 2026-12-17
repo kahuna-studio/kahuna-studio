@@ -1,10 +1,7 @@
 import { locationAfter, type DirectoryChangeAction, type Instrument, type InstrumentChanges } from '../domain/Instrument';
 import { getParentDirectory, parseDirectoryPath } from '../domain/DirectoryPath';
-import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseInstrumentHandle } from '../domain/InstrumentHandle';
-import { parseCreatorHandle } from '../domain/CreatorHandle';
-import { parseVersion } from '../domain/Version';
-import { FIELD_MESSAGES } from './messages';
+import { fieldErrors, parseFields, validateField } from './fieldValidation';
 import type { FormField } from './NewInstrumentForm';
 
 /* Presentation model of the loaded instrument's editable fields: raw strings, their messages,
@@ -29,6 +26,11 @@ export function changeDetail(form: DetailsForm, field: FormField, value: string)
   const errors = { ...form.errors };
   delete errors[field];
   return { ...form, values: { ...form.values, [field]: value }, errors };
+}
+
+/** Shows the error of a field the user has left, if its value is invalid. */
+export function leaveDetail(form: DetailsForm, field: FormField): DetailsForm {
+  return { ...form, errors: validateField(form.values, form.errors, field) };
 }
 
 export function chooseActionOnDirectoryChange(form: DetailsForm, actionOnDirectoryChange: DirectoryChangeAction): DetailsForm {
@@ -61,15 +63,7 @@ export function savedLocation(form: DetailsForm, instrument: Instrument): string
 }
 
 export function submitDetails(form: DetailsForm): DetailsSubmitResult {
-  const { values } = form;
-  const parsed = {
-    parentDirectory: parseDirectoryPath(values.parentDirectory),
-    name: parseInstrumentName(values.name),
-    creator: parseCreatorHandle(values.creator),
-    handle: parseInstrumentHandle(values.handle),
-    version: parseVersion(values.version),
-  };
-  const { parentDirectory, name, creator, handle, version } = parsed;
+  const { parentDirectory, name, creator, handle, version } = parseFields(form.values);
 
   if (parentDirectory.ok && name.ok && creator.ok && handle.ok && version.ok) {
     return {
@@ -85,12 +79,7 @@ export function submitDetails(form: DetailsForm): DetailsSubmitResult {
     };
   }
 
-  const errors: Partial<Record<FormField, string>> = {};
-  for (const field of Object.keys(parsed) as FormField[]) {
-    const result = parsed[field];
-    if (!result.ok) errors[field] = FIELD_MESSAGES[field][result.error];
-  }
-  return { valid: false, form: { ...form, errors } };
+  return { valid: false, form: { ...form, errors: fieldErrors(form.values) } };
 }
 
 function savedValues(instrument: Instrument): Record<FormField, string> {

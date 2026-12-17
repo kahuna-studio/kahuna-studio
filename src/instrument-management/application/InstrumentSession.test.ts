@@ -169,4 +169,20 @@ describe('InstrumentSession', () => {
     unsaved = false;
     expect(published.at(-1)).toBe('InstrumentClosed Sub Bass');
   });
+
+  it('counts refusals to leave because of unsaved work, so views can draw attention to them', async () => {
+    await session.open(RECENT);
+    let unsaved = false;
+    session.trackUnsavedWork(() => unsaved);
+
+    expect(session.allowsLeaving()).toBe(true);
+    expect(session.refusedLeaving.get()).toBe(0);
+
+    unsaved = true;
+    expect(session.allowsLeaving()).toBe(false);
+    await session.open(EXAMPLE);
+    await session.create(props('other'));
+    expect(session.refusedLeaving.get()).toBe(3);
+    expect(session.current.get()?.location).toBe(RECENT);
+  });
 });

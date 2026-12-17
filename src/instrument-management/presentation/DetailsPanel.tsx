@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Instrument } from '../domain/Instrument';
 import { useInstrumentManagement } from './InstrumentManagementContext';
+import { useStore } from '../../shared/presentation/useStore';
+import { usePulse } from '../../shared/presentation/usePulse';
 import { toDetailsView } from './InstrumentDetailsView';
 import { InstrumentFormFields } from './InstrumentFormFields';
 import { DirectoryChangeActionSelector } from './DirectoryChangeActionSelector';
@@ -19,6 +21,7 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
   const { session } = useInstrumentManagement();
   const [confirmingClose, setConfirmingClose] = useState(false);
   const view = toDetailsView(instrument);
+  const attention = useAttentionOnRefusedLeaving();
 
   const close = () => {
     const result = session.close();
@@ -31,7 +34,7 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
   };
 
   return (
-    <form className="instrument-panel" autoComplete="off" onSubmit={save} noValidate>
+    <form className={`instrument-panel ${attention ? 'attention' : ''}`} autoComplete="off" onSubmit={save} noValidate>
       <header className="instrument-hero">
         <h2>{view.name}</h2>
         <p className="instrument-identity">
@@ -51,6 +54,7 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
       <InstrumentFormFields
         form={details.form}
         setField={details.setField}
+        leaveField={details.leaveField}
         chooseDirectory={details.chooseDirectory}
         target={view.readOnly ? instrument.location : details.target}
         disabled={view.readOnly}
@@ -86,4 +90,20 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
       )}
     </form>
   );
+}
+
+/** True for a moment whenever opening or creating another instrument was refused because of unsaved edits. */
+function useAttentionOnRefusedLeaving(): boolean {
+  const { session } = useInstrumentManagement();
+  const refusals = useStore(session.refusedLeaving);
+  const lastSeen = useRef(refusals);
+  const [attention, drawAttention] = usePulse(900);
+
+  useEffect(() => {
+    if (refusals === lastSeen.current) return;
+    lastSeen.current = refusals;
+    drawAttention();
+  }, [refusals, drawAttention]);
+
+  return attention;
 }

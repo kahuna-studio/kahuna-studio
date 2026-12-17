@@ -35,3 +35,23 @@
   font-size: 0.75rem;
 }
 .notice strong { color: var(--text); font-weight: 600; }
+
+/* Opening or creating another instrument was refused: the unsaved edits are what blocks it. */
+.instrument-panel.attention .panel-actions { border-top-color: var(--deny); animation: attention-shake .4s linear; }
+.instrument-panel.attention .badge.accent { border-color: var(--deny); color: var(--deny); animation: attention-flash .9s ease; }
+.instrument-panel.attention .panel-actions .btn:not(:disabled) { animation: attention-flash .9s ease; }
+
+@keyframes attention-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(2px); }
+}
+@keyframes attention-flash {
+  0%, 100% { box-shadow: none; }
+  30% { box-shadow: 0 0 0 3px var(--deny); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .instrument-panel.attention .panel-actions { animation: none; }
+}

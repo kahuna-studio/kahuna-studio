@@ -5,6 +5,7 @@ import type { SessionError } from '../application/InstrumentSession';
 import { useInstrumentManagement } from './InstrumentManagementContext';
 import {
   changeField,
+  leaveField,
   targetPath,
   submitForm,
   withSessionError,
@@ -28,9 +29,11 @@ export function useInstrumentForm(
 
   const setField = (field: FormField, value: string) => setForm((current) => changeField(current, field, value));
 
+  const leave = (field: FormField) => setForm((current) => leaveField(current, field));
+
   const chooseDirectory = () => {
-    dialogs.chooseParentDirectory(form.values.directory)
-      .then((directory) => directory && setField('directory', directory))
+    dialogs.chooseParentDirectory(form.values.parentDirectory)
+      .then((directory) => directory && setField('parentDirectory', directory))
       .catch((error: Error) => onFailure(error.message));
   };
 
@@ -66,6 +69,7 @@ export function useInstrumentForm(
     submitting,
     target: targetPath(form),
     setField,
+    leaveField: leave,
     chooseDirectory,
     submit,
   };
