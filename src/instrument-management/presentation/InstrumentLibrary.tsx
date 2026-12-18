@@ -2,11 +2,11 @@ import { useWorkbench } from '../../workbench';
 import { useAsync } from '../../shared/presentation/useAsync';
 import { useStore } from '../../shared/presentation/useStore';
 import { useInstrumentManagement } from './InstrumentManagementContext';
-import { type LibraryEntryView, toLibraryView } from './LibraryView';
+import { type LibraryEntryView, type LibrarySection, toLibraryView } from './LibraryView';
 import { SESSION_MESSAGES } from './messages';
 import './InstrumentLibrary.css';
 
-/** Recent instruments and examples to open, or a new instrument to start. Stays next to the loaded instrument. */
+/** Open or create an instrument: recent instruments as a list, examples as a grid. */
 export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
   const { session, queries, dialogs } = useInstrumentManagement();
   const { notify } = useWorkbench();
@@ -16,6 +16,7 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
   const recent = useAsync(() => queries.recent(), [loaded]);
   const examples = useAsync(() => queries.examples(), []);
   const sections = toLibraryView({ recent: recent ?? [], examples: examples ?? [] });
+  const isLoading = recent === undefined || examples === undefined;
 
   const open = (path: string) => {
     session.open(path)
@@ -31,21 +32,39 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
   return (
     <div className="library">
       <header className="library-toolbar">
-        <button className="btn" type="button" onClick={openFromDisk}>Open …</button>
         <button className="btn primary" type="button" onClick={onNew}>＋ New instrument</button>
+        <button className="btn" type="button" onClick={openFromDisk}>Open from disk …</button>
       </header>
 
-      <div className="library-sections">
-        {sections.map((section) => (
-          <section key={section.title} aria-label={section.title}>
-            <p className="section-title">{section.title}</p>
-            {section.entries.map((view) => (
-              <LibraryEntry key={view.key} view={view} active={view.entry.path === loaded?.location} onOpen={() => open(view.entry.path)} />
-            ))}
-          </section>
-        ))}
-      </div>
+      {sections.map((section) => (
+        <LibrarySectionView key={section.kind} section={section} loadedPath={loaded?.location} onOpen={open} />
+      ))}
+      {!isLoading && sections.length === 0 && (
+        <p className="library-empty">No instruments yet. Create a new one or open one from disk.</p>
+      )}
     </div>
+  );
+}
+
+interface LibrarySectionViewProps {
+  section: LibrarySection;
+  loadedPath: string | undefined;
+  onOpen: (path: string) => void;
+}
+
+function LibrarySectionView({ section, loadedPath, onOpen }: LibrarySectionViewProps) {
+  return (
+    <section className="library-section" aria-label={section.title}>
+      <h2 className="group-title">{section.title}</h2>
+      {section.hint && <p className="group-hint">{section.hint}</p>}
+      <ul className={`library-${section.kind}`}>
+        {section.entries.map((view) => (
+          <li key={view.key}>
+            <LibraryEntry view={view} active={view.entry.path === loadedPath} onOpen={() => onOpen(view.entry.path)} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -57,12 +76,18 @@ function LibraryEntry({ view, active, onOpen }: { view: LibraryEntryView; active
       type="button"
       disabled={!view.openable}
       aria-current={active ? 'true' : undefined}
+      title={view.entry.path}
     >
       <span className="library-entry-text">
         <strong>{view.entry.name}</strong>
-        <small title={view.entry.path}>{view.detail}</small>
+        <small>{view.detail}</small>
       </span>
-      {view.badge && <span className={`badge ${view.openable ? '' : 'warn'}`}>{view.badge}</span>}
+      {(active || view.badge) && (
+        <span className="library-entry-badges">
+          {active && <span className="badge accent">Loaded</span>}
+          {view.badge && <span className="badge warn">{view.badge}</span>}
+        </span>
+      )}
     </button>
   );
 }

@@ -18,5 +18,6 @@ export { MockWorkspace } from './infrastructure/MockWorkspace';
 export { TauriWorkspace, type Invoke, type KeyValueStore } from './infrastructure/TauriWorkspace';
 
 export { InstrumentManagementContext } from './presentation/InstrumentManagementContext';
-export { InstrumentTile } from './presentation/InstrumentTile';
-export { instrumentTile } from './presentation/tileInfo';
+export { LoadInstrumentsTile } from './presentation/LoadInstrumentsTile';
+export { InstrumentDetailsTile } from './presentation/InstrumentDetailsTile';
+export { loadInstrumentsTile, instrumentDetailsTile } from './presentation/tileInfo';

@@ -85,7 +85,7 @@ part of the tool’s philosophy.
 
 | Context | Content |
 |---|---|
-| `instrument-management` | Instrument library, creating, opening, saving and "save as" |
+| `instrument-management` | Load instruments (recent, examples, new) and instrument details (saving, "save as", closing) |
 | `patching` | Patch model and read-only patch view |
 | `execution` | Run/stop button and signal indicators |
 | `settings` | Theme and font size |
@@ -108,11 +108,14 @@ not. Inside the Tauri app, instruments are read from and written to disk (`Tauri
 
 Implemented so far:
 
-- Workbench: a grid of tiles (Instrument, Patch, Settings, Keyboard shortcuts), navigated with the keyboard
-  (`Ctrl/Cmd + letter` jumps to a tile, `Ctrl/Cmd + arrows` moves to the neighbouring tile), plus toolbar and status bar.
-- Instrument management: the library of recent instruments and read-only examples is shown on the left. On the
-  right: the details of the loaded instrument, the form to create an instrument, or "Save as…". Instruments are
-  identified by `creator/handle`. A guard prevents losing unsaved changes when closing or switching instruments.
+- Workbench: a grid of tiles (Load instruments, Instrument details, Patch, Settings, Keyboard shortcuts), navigated
+  with the keyboard (`Alt + letter` jumps to a tile, `Alt + arrows` moves to the neighbouring tile; on macOS `Option`),
+  plus toolbar and status bar.
+- Instrument management: two tiles. "Load instruments" (`Alt + I`) shows the recent instruments as a list and the
+  read-only examples as a grid, with buttons to open an instrument from disk and to create a new one (the form
+  replaces the list until created or cancelled). "Instrument details" (`Alt + D`, available while an instrument is
+  loaded) shows the details of the loaded instrument, "Save as…" and closing. Instruments are identified by
+  `creator/handle`. A guard prevents losing unsaved changes when closing or switching instruments.
   - All three forms have the same fields: name; creator handle, instrument handle and version; the parent directory
     with the full path of the instrument directory below it.
   - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays

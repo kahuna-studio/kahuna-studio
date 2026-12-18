@@ -37,16 +37,16 @@ export function InstrumentFormFields({ form, setField, leaveField, chooseDirecto
 
   return (
     <div className="instrument-form">
-      {text('name', 'NAME', { placeholder: 'Velvet Keys', large: true })}
+      {text('name', 'Name', { placeholder: 'Velvet Keys', large: true })}
 
       <div className="field-grid">
-        {text('creator', 'CREATOR HANDLE')}
-        {text('handle', 'INSTRUMENT HANDLE')}
-        {text('version', 'VERSION')}
+        {text('creator', 'Creator handle')}
+        {text('handle', 'Instrument handle')}
+        {text('version', 'Version')}
       </div>
 
       <div className="field">
-        <span className="field-label">PARENT DIRECTORY</span>
+        <span className="field-label">Parent directory</span>
         <div className="location-picker">
           <code title={form.values.parentDirectory}>{form.values.parentDirectory}</code>
           <button className="btn" type="button" disabled={disabled} onClick={chooseDirectory}>Choose …</button>

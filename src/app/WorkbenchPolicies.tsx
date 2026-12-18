@@ -1,5 +1,5 @@
 import { useWorkbench } from '../workbench';
-import { instrumentTile } from '../instrument-management';
+import { loadInstrumentsTile } from '../instrument-management';
 import { patchTile } from '../patching';
 import type { EventSubscriber } from '../shared/application/EventBus';
 import { useDomainEvent } from '../shared/presentation/useDomainEvent';
@@ -19,7 +19,7 @@ export function WorkbenchPolicies({ events }: { events: EventSubscriber<AppEvent
 
   useDomainEvent(events, 'InstrumentClosed', () => {
     notify.clear();
-    show(instrumentTile.id);
+    show(loadInstrumentsTile.id);
   });
 
   useDomainEvent(events, 'InstrumentUpdated', ({ instrument }) => notify.info(`Saved “${instrument.name}”`));

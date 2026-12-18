@@ -29,7 +29,7 @@ export function PatchTile() {
       </div>
 
       {loaded?.readOnly && (
-        <p className="patch-notice">READ-ONLY · use “Save as…” in the instrument view to edit a copy</p>
+        <p className="patch-notice">READ-ONLY · use “Save as…” in the instrument details to edit a copy</p>
       )}
 
       <div className="zoom">

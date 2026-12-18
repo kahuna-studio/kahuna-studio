@@ -1,7 +1,7 @@
 import type { InstrumentEntry } from '../application/InstrumentRepository';
 import { getSegmentsOf, getSeparatorOf } from '../domain/DirectoryPath';
 
-/* View model of the instrument library: sections, filtering, shortened paths. */
+/* View model of the instrument library: recent instruments and examples, shortened paths. */
 
 export interface LibraryEntryView {
   key: string;
@@ -13,12 +13,15 @@ export interface LibraryEntryView {
   /** Examples open read-only; they can be saved as an editable copy. */
   readOnly: boolean;
   /** Instruments that are missing or invalid cannot be opened. */
-  badge: 'READ-ONLY' | 'MISSING' | 'INVALID' | null;
+  badge: 'Missing' | 'Invalid' | null;
   openable: boolean;
 }
 
 export interface LibrarySection {
+  kind: 'recent' | 'examples';
   title: string;
+  /** What opening an entry of this section means. */
+  hint?: string;
   entries: LibraryEntryView[];
 }
 
@@ -27,15 +30,18 @@ export interface LibrarySources {
   examples: readonly InstrumentEntry[];
 }
 
-/** Sections without matches are left out; an empty result means "nothing matches". */
+/** Sections without entries are left out; an empty result means "no instruments to show". */
 export function toLibraryView(sources: LibrarySources): LibrarySection[] {
-  const section = (title: string, entries: readonly InstrumentEntry[], readOnly: boolean): LibrarySection => ({
-    title,
-    entries: entries.map((entry) => toEntryView(entry, readOnly)),
-  });
-
-  return [section('RECENT', sources.recent, false), section('EXAMPLES', sources.examples, true)]
-    .filter((candidate) => candidate.entries.length > 0);
+  const sections: LibrarySection[] = [
+    { kind: 'recent', title: 'Recent', entries: sources.recent.map((entry) => toEntryView(entry, false)) },
+    {
+      kind: 'examples',
+      title: 'Examples',
+      hint: 'Examples open read-only. Use “Save as …” to work on your own copy.',
+      entries: sources.examples.map((entry) => toEntryView(entry, true)),
+    },
+  ];
+  return sections.filter((section) => section.entries.length > 0);
 }
 
 function toEntryView(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView {
@@ -46,7 +52,7 @@ function toEntryView(entry: InstrumentEntry, readOnly: boolean): LibraryEntryVie
     displayPath,
     detail: detailOf(entry, displayPath),
     readOnly,
-    badge: badgeOf(entry, readOnly),
+    badge: badgeOf(entry),
     openable: entry.status === 'found',
   };
 }
@@ -57,10 +63,10 @@ function detailOf(entry: InstrumentEntry, displayPath: string): string {
   return displayPath;
 }
 
-function badgeOf(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView['badge'] {
-  if (entry.status === 'missing') return 'MISSING';
-  if (entry.status === 'invalid') return 'INVALID';
-  return readOnly ? 'READ-ONLY' : null;
+function badgeOf(entry: InstrumentEntry): LibraryEntryView['badge'] {
+  if (entry.status === 'missing') return 'Missing';
+  if (entry.status === 'invalid') return 'Invalid';
+  return null;
 }
 
 const VISIBLE_SEGMENTS = 2;

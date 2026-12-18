@@ -22,7 +22,7 @@ export function SaveAsPanel({ source, onCancel }: SaveAsPanelProps) {
   return (
     <form className="instrument-panel" autoComplete="off" onSubmit={state.submit} noValidate>
       <header className="panel-header">
-        <p className="section-title">SAVE AS</p>
+        <h2 className="panel-title">Save as</h2>
         <span className="panel-hint">Copy of “{source.name}” · the copy stays loaded</span>
       </header>
 

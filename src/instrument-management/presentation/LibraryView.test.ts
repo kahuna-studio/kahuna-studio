@@ -14,8 +14,18 @@ const SOURCES = {
 describe('toLibraryView', () => {
   it('lists recent instruments before read-only examples', () => {
     const view = toLibraryView(SOURCES);
-    expect(view.map((section) => section.title)).toEqual(['RECENT', 'EXAMPLES']);
+    expect(view.map((section) => section.kind)).toEqual(['recent', 'examples']);
     expect(view.map((section) => section.entries[0].readOnly)).toEqual([false, true]);
+  });
+
+  it('leaves out sections without entries', () => {
+    expect(toLibraryView({ recent: [], examples: SOURCES.examples }).map((section) => section.kind)).toEqual(['examples']);
+    expect(toLibraryView({ recent: [], examples: [] })).toEqual([]);
+  });
+
+  it('does not badge found examples, the section already says they are read-only', () => {
+    const [, examples] = toLibraryView(SOURCES);
+    expect(examples.entries[0]).toMatchObject({ badge: null, openable: true });
   });
 
   it('shows creator, handle and version of found instruments', () => {
@@ -35,8 +45,8 @@ describe('toLibraryView', () => {
     const [section] = toLibraryView(sources);
 
     expect(section.entries).toMatchObject([
-      { detail: '/home/a/gone', badge: 'MISSING', openable: false },
-      { detail: 'Invalid instrument.toml', badge: 'INVALID', openable: false },
+      { detail: '/home/a/gone', badge: 'Missing', openable: false },
+      { detail: 'Invalid instrument.toml', badge: 'Invalid', openable: false },
     ]);
   });
 });

@@ -1,9 +1,17 @@
 import type { TileInfo } from '../../workbench';
 
-/** One view for everything around instruments: library, creation and the loaded instrument. */
-export const instrumentTile: TileInfo = {
-  id: 'instrument',
-  title: 'Instrument',
-  shortcutKey: 'i',
+/** Where instruments are opened or created: recent instruments, examples, open from disk, new. */
+export const loadInstrumentsTile: TileInfo = {
+  id: 'load-instruments',
+  title: 'Load instruments',
+  shortcutKey: 'l',
   needsInstrument: false,
+};
+
+/** The loaded instrument: its details, "save as" and closing it. */
+export const instrumentDetailsTile: TileInfo = {
+  id: 'instrument-details',
+  title: 'Instrument details',
+  shortcutKey: 'd',
+  needsInstrument: true,
 };

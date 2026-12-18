@@ -40,8 +40,8 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
         <p className="instrument-identity">
           <span>{view.identity}</span>
           <span className="pill">{view.version}</span>
-          {view.readOnly && <span className="badge">READ-ONLY</span>}
-          {details.modified && <span className="badge accent">MODIFIED</span>}
+          {view.readOnly && <span className="badge">Read-only</span>}
+          {details.modified && <span className="badge accent">Modified</span>}
         </p>
       </header>
 

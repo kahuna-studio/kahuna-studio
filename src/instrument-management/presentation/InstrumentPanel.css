@@ -1,30 +1,29 @@
-/* Elements shared by the panels of the instrument tile. */
+/* Elements shared by the load and details tiles. Spacing follows an 8px rhythm; only file
+   paths are set in monospace, everything else uses the interface font. */
 
-.instrument-workspace {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 28px 40px;
-}
-.instrument-detail { flex: 2 1 400px; min-width: 0; max-width: 640px; }
-.detail-empty { margin: 4px 0; color: var(--muted-2); font-size: 0.75rem; }
+.load-instruments { max-width: 840px; }
+.instrument-details { max-width: 640px; }
+
+.group-title { margin: 0 0 4px; color: var(--text); font-size: 0.875rem; font-weight: 600; }
+.group-hint { margin: 0 0 16px; color: var(--muted); font-size: 0.75rem; }
+.group-title:not(:has(+ .group-hint)) { margin-bottom: 16px; }
 
 .panel-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 16px;
+  margin-bottom: 24px;
 }
-.panel-header .section-title { margin: 0; }
-.panel-hint { color: var(--muted-2); font-size: 0.6875rem; }
+.panel-title { margin: 0; font-size: 1.125rem; font-weight: 600; }
+.panel-hint { color: var(--muted); font-size: 0.75rem; }
 
 .panel-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   margin-top: 24px;
-  padding-top: 18px;
+  padding-top: 16px;
   border-top: 1px solid var(--node-border);
 }
 .panel-actions.confirm { color: var(--deny); font-size: 0.75rem; }
@@ -37,12 +36,12 @@
 .btn.primary:disabled { border-color: var(--run-border); color: var(--run-text); }
 
 .badge {
-  padding: 2px 7px;
+  padding: 2px 8px;
   border: 1px solid var(--node-border);
-  border-radius: 4px;
+  border-radius: 999px;
   color: var(--muted);
-  font: 0.5rem monospace;
-  letter-spacing: 1.5px;
+  font-size: 0.6875rem;
+  font-weight: 500;
   white-space: nowrap;
 }
 .badge.accent { border-color: var(--accent); color: var(--accent); }

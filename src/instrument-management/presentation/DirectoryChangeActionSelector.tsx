@@ -18,7 +18,7 @@ const OPTIONS: { choice: DirectoryChangeAction; label: string }[] = [
 export function DirectoryChangeActionSelector({ paths, value, disabled, onChange }: DirectoryChangeActionSelectorProps) {
   return (
     <fieldset className="directory-choice" disabled={disabled}>
-      <legend className="field-label">THE HANDLE CHANGED</legend>
+      <legend className="field-label">The handle changed</legend>
       {OPTIONS.map(({ choice, label }) => (
         <label key={choice} className="directory-option">
           <input type="radio" name="directory" checked={value === choice} onChange={() => onChange(choice)} />

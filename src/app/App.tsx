@@ -1,5 +1,5 @@
 import { ShortcutsTile, Workbench } from '../workbench';
-import { InstrumentTile, instrumentTile } from '../instrument-management';
+import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { PatchTile } from '../patching';
 import { RunButton, SignalIndicators } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
@@ -28,7 +28,8 @@ export function App({ services }: { services: AppServices }) {
         <WorkbenchPolicies events={services.events} />
         <ShortcutsTile />
         <SettingsTile />
-        <InstrumentTile />
+        <LoadInstrumentsTile />
+        <InstrumentDetailsTile />
         <PatchTile />
       </Workbench>
     </AppProviders>
@@ -36,4 +37,4 @@ export function App({ services }: { services: AppServices }) {
 }
 
 const INSTRUMENT_REQUIRED_HINT =
-  `No instrument loaded: open or create one (${MODIFIER_LABEL} + ${instrumentTile.shortcutKey.toUpperCase()})`;
+  `No instrument loaded: open or create one (${MODIFIER_LABEL} + ${loadInstrumentsTile.shortcutKey.toUpperCase()})`;

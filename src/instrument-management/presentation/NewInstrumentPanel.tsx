@@ -16,7 +16,7 @@ export function NewInstrumentPanel({ onCancel }: { onCancel: () => void }) {
   return (
     <form className="instrument-panel" autoComplete="off" onSubmit={state.submit} noValidate>
       <header className="panel-header">
-        <p className="section-title">NEW INSTRUMENT</p>
+        <h2 className="panel-title">New instrument</h2>
       </header>
 
       <InstrumentFormFields form={state.form} setField={state.setField} leaveField={state.leaveField} chooseDirectory={state.chooseDirectory} target={state.target} />
