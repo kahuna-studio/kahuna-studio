@@ -116,6 +116,10 @@ Implemented so far:
   replaces the list until created or cancelled). "Instrument details" (`Alt + D`, available while an instrument is
   loaded) shows the details of the loaded instrument, "Save as…" and closing. Instruments are identified by
   `creator/handle`. A guard prevents losing unsaved changes when closing or switching instruments.
+  While a form has unsaved changes (modified details, an edited "Save as…" form or an edited "New instrument" form),
+  the user cannot leave its tile with `Alt + letter` or `Alt + arrows`; the status bar names the reason and the tile
+  shakes. Saving, reverting or cancelling releases the lock. Views register a lock with `useNavigationLock` from the
+  workbench.
   - All three forms have the same fields: name; creator handle, instrument handle and version; the parent directory
     with the full path of the instrument directory below it.
   - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays

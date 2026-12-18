@@ -3,6 +3,8 @@ import { useInstrumentManagement } from './InstrumentManagementContext';
 import { useInstrumentForm } from './useInstrumentForm';
 import { saveAsForm, type SaveAsSource } from './NewInstrumentForm';
 import { InstrumentFormFields } from './InstrumentFormFields';
+import { instrumentDetailsTile } from './tileInfo';
+import { LEAVING_REFUSED_MESSAGES } from './messages';
 
 interface SaveAsPanelProps {
   source: SaveAsSource;
@@ -14,6 +16,7 @@ export function SaveAsPanel({ source, onCancel }: SaveAsPanelProps) {
   const { session, queries } = useInstrumentManagement();
   const { notify } = useWorkbench();
   const state = useInstrumentForm(
+    { id: instrumentDetailsTile.id, leavingRefusedMessage: LEAVING_REFUSED_MESSAGES.saveAs },
     () => saveAsForm(source, queries.newInstrumentDefaults()),
     (props) => session.saveAs(props),
     notify.error,

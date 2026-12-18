@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react';
 import type { Result } from '../../shared/domain/Result';
 import type { NewInstrumentProps } from '../domain/Instrument';
 import type { SessionError } from '../application/InstrumentSession';
+import { useNavigationLock } from '../../workbench';
 import { useInstrumentManagement } from './InstrumentManagementContext';
 import {
   changeField,
+  isEdited,
   leaveField,
   targetPath,
   submitForm,
@@ -17,15 +19,21 @@ import { SESSION_MESSAGES } from './messages';
 /**
  * React state around the NewInstrumentForm model, shared by "new instrument" and "save as".
  * Session errors that concern a field are shown there; others go to `onFailure`.
+ * Once a value was edited, the user cannot leave the tile `tile.id` (`tile.leavingRefusedMessage`
+ * tells why) until the form is submitted, cancelled or edited back.
  */
 export function useInstrumentForm(
+  tile: { id: string; leavingRefusedMessage: string },
   createInitial: () => NewInstrumentForm,
   onSubmit: (props: NewInstrumentProps) => Promise<Result<unknown, SessionError>>,
   onFailure: (message: string) => void,
 ) {
   const { dialogs } = useInstrumentManagement();
-  const [form, setForm] = useState(createInitial);
+  const [initial] = useState(createInitial);
+  const [form, setForm] = useState(initial);
   const [submitting, setSubmitting] = useState(false);
+
+  useNavigationLock(tile.id, isEdited(form, initial), tile.leavingRefusedMessage);
 
   const setField = (field: FormField, value: string) => setForm((current) => changeField(current, field, value));
 

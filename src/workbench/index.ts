@@ -4,6 +4,6 @@ export { Workbench } from './presentation/Workbench';
 export { Tile, TileBody } from './presentation/Tile';
 export { ShortcutsTile } from './presentation/ShortcutsTile';
 export { shortcutsTile } from './presentation/tileInfo';
-export { useWorkbench, type WorkbenchApi } from './presentation/WorkbenchContext';
+export { useWorkbench, useNavigationLock, type WorkbenchApi } from './presentation/WorkbenchContext';
 export type { TileInfo, TileLayout, TilePlacement } from './presentation/tileGrid';
 export type { Notifier } from './presentation/useStatus';

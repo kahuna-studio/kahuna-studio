@@ -42,6 +42,13 @@ function handleProblem(value: string): string {
   return `is not valid. ${HANDLE_FORMAT}`;
 }
 
+/** Shown when the user tries to leave a tile whose form has unsaved changes. */
+export const LEAVING_REFUSED_MESSAGES = {
+  details: 'The instrument details have unsaved changes. Save or revert them before leaving this tile.',
+  saveAs: 'The copy has not been saved. Save it or cancel before leaving this tile.',
+  newInstrument: 'The new instrument has not been created. Create it or cancel before leaving this tile.',
+} as const;
+
 export const SESSION_MESSAGES: Record<SessionError, string> = {
   'nothing-loaded': 'No instrument is loaded.',
   'unsaved-changes': 'The instrument has unsaved changes. Save or revert them first.',

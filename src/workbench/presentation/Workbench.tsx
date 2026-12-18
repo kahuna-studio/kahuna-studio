@@ -1,10 +1,11 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Toolbar } from './Toolbar';
 import { TileWorld } from './TileWorld';
 import { StatusBar } from './StatusBar';
 import { WorkbenchContext, type WorkbenchApi } from './WorkbenchContext';
 import { useTileNavigation, type BlockedMove } from './useTileNavigation';
 import { useGlobalShortcuts } from './useGlobalShortcuts';
+import { createNavigationLocks } from './navigationLocks';
 import { useStatus } from './useStatus';
 import type { TileInfo, TileLayout } from './tileGrid';
 import './Workbench.css';
@@ -40,18 +41,21 @@ export function Workbench({
   const { deny } = status;
   const onBlocked = useCallback((blocked: BlockedMove) => {
     if (blocked.reason === 'edge') deny(`Nothing ${blocked.direction.where}`, blocked.direction.name);
+    else if (blocked.reason === 'locked') deny(blocked.message, 'shake');
     else deny(instrumentRequiredHint, 'shake');
   }, [deny, instrumentRequiredHint]);
 
-  const navigation = useTileNavigation(layout, startTileId, isAvailable, onBlocked);
+  const [locks] = useState(createNavigationLocks);
+  const navigation = useTileNavigation(layout, startTileId, isAvailable, locks.reasonToStay, onBlocked);
   useGlobalShortcuts(layout, { onMove: navigation.move, onGoTo: navigation.goTo });
 
   const api = useMemo<WorkbenchApi>(() => ({
     layout,
     activeTileId: navigation.currentTile.id,
     show: navigation.show,
+    lockNavigation: locks.lock,
     notify: status.notifier,
-  }), [layout, navigation.currentTile.id, navigation.show, status.notifier]);
+  }), [layout, navigation.currentTile.id, navigation.show, locks.lock, status.notifier]);
 
   return (
     <WorkbenchContext.Provider value={api}>

@@ -3,11 +3,14 @@ import { useInstrumentManagement } from './InstrumentManagementContext';
 import { useInstrumentForm } from './useInstrumentForm';
 import { initialForm } from './NewInstrumentForm';
 import { InstrumentFormFields } from './InstrumentFormFields';
+import { loadInstrumentsTile } from './tileInfo';
+import { LEAVING_REFUSED_MESSAGES } from './messages';
 
 export function NewInstrumentPanel({ onCancel }: { onCancel: () => void }) {
   const { session, queries } = useInstrumentManagement();
   const { notify } = useWorkbench();
   const state = useInstrumentForm(
+    { id: loadInstrumentsTile.id, leavingRefusedMessage: LEAVING_REFUSED_MESSAGES.newInstrument },
     () => initialForm(queries.newInstrumentDefaults()),
     (props) => session.create(props),
     notify.error,

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Instrument } from '../domain/Instrument';
+import { useNavigationLock } from '../../workbench';
 import { useInstrumentManagement } from './InstrumentManagementContext';
 import type { DirectoryChangeAction } from '../domain/Instrument';
 import {
@@ -13,11 +14,12 @@ import {
   submitDetails,
 } from './DetailsForm';
 import type { FormField } from './NewInstrumentForm';
-import { SESSION_MESSAGES } from './messages';
+import { LEAVING_REFUSED_MESSAGES, SESSION_MESSAGES } from './messages';
+import { instrumentDetailsTile } from './tileInfo';
 
 /**
  * Editable details of the loaded instrument. Registers itself as unsaved work with the session,
- * so closing or switching asks before throwing edits away.
+ * so closing or switching asks before throwing edits away, and keeps the user on the details tile.
  */
 export function useDetailsForm(instrument: Instrument, onFailure: (message: string) => void) {
   const { session, dialogs } = useInstrumentManagement();
@@ -29,6 +31,7 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
 
   const modified = instrument.access === 'editable' && isModified(form, instrument);
   useTrackUnsavedWork(modified);
+  useNavigationLock(instrumentDetailsTile.id, modified, LEAVING_REFUSED_MESSAGES.details);
 
   const save = async () => {
     if (!modified || saving) return;

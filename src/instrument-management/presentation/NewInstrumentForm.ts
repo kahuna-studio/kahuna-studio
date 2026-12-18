@@ -47,6 +47,11 @@ export function saveAsForm(instrument: SaveAsSource, defaults: NewInstrumentDefa
     : formFor(`${instrument.name} copy`, getParentDirectory(instrument.location), instrument.creator, instrument.version);
 }
 
+/** True if the user has changed any value since the form was created. Errors and focus do not count. */
+export function isEdited(form: NewInstrumentForm, initial: NewInstrumentForm): boolean {
+  return (Object.keys(form.values) as FormField[]).some((field) => form.values[field] !== initial.values[field]);
+}
+
 export function changeField(form: NewInstrumentForm, field: FormField, value: string): NewInstrumentForm {
   const handleFollowsName = field === 'handle' ? value === '' : form.handleFollowsName;
   const values = { ...form.values, [field]: value };

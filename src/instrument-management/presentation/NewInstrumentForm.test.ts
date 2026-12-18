@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Instrument } from '../domain/Instrument';
-import { changeField, initialForm, leaveField, saveAsForm, submitForm, targetPath, withSessionError, type NewInstrumentForm } from './NewInstrumentForm';
+import { changeField, initialForm, isEdited, leaveField, saveAsForm, submitForm, targetPath, withSessionError, type NewInstrumentForm } from './NewInstrumentForm';
 
 const DEFAULTS = { parentDirectory: '/home/a', creator: 'a' };
 
@@ -9,6 +9,22 @@ function fill(form: NewInstrumentForm, changes: Array<[Parameters<typeof changeF
 }
 
 describe('NewInstrumentForm', () => {
+  it('is edited once a value differs from the initial form', () => {
+    const initial = initialForm(DEFAULTS);
+    expect(isEdited(initial, initial)).toBe(false);
+    expect(isEdited(fill(initial, [['name', 'Fat Bass']]), initial)).toBe(true);
+  });
+
+  it('is not edited after a value is changed back', () => {
+    const initial = initialForm(DEFAULTS);
+    expect(isEdited(fill(initial, [['name', 'Fat Bass'], ['name', '']]), initial)).toBe(false);
+  });
+
+  it('is not edited by leaving an invalid field', () => {
+    const initial = initialForm(DEFAULTS);
+    expect(isEdited(leaveField(initial, 'name'), initial)).toBe(false);
+  });
+
   it('derives the handle from the name until the handle is edited', () => {
     let form = fill(initialForm(DEFAULTS), [['name', 'Fat Bass']]);
     expect(form.values.handle).toBe('fat-bass');
