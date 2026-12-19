@@ -93,7 +93,8 @@ part of the tool’s philosophy.
 | `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
 | `app` | Composition root, where adapters are wired to services |
 
-`src-tauri/` contains the Tauri backend. `instruments.rs` reads and writes `instrument.toml`, copies instrument
+`src-tauri/` contains the Tauri backend. `app_files.rs` reads and writes the JSON files of the app in the config
+directory. `instruments.rs` reads and writes `instrument.toml`, copies instrument
 directories and writes the examples to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the
 compiler repository. Both are pinned to the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
 three `kahuna-*` dependencies together.
@@ -123,7 +124,7 @@ Implemented so far:
   - All three forms have the same fields: name; creator handle, instrument handle and version; the parent directory
     with the full path of the instrument directory below it.
   - In the Tauri app the library reads `instrument.toml` of every recent instrument when it is shown and displays
-    `creator/handle · version`. Instruments that were moved or deleted are marked as missing, instruments with an
+    `creator/handle · version`. Instruments that were moved or deleted are removed from the list, instruments with an
     invalid `instrument.toml` are marked as invalid. Creating and editing details write `instrument.toml`.
   - "Save as…" copies the whole instrument directory (`patch.json`, local units, all other files) to the new
     location and writes the new details into the copy's `instrument.toml`. It works for examples and for your own
@@ -134,12 +135,19 @@ Implemented so far:
     asking. The directory is moved as a whole, also across drives, and the instrument is loaded from the new place.
   - The examples come from the `kahuna-examples` crate. The app writes them to its cache directory at start and
     opens them read-only.
-  - The recent list (paths with the last known name) is kept in the webview's local storage.
+  - The recent list (paths with the last known name), the last used parent directory and the last creator handle are
+    kept in `recent-instruments.json` in the config directory of the app (see "App files" below).
 - Patch view: displays the patch of the loaded instrument as nodes and wires, with zoom and an optional grid. Patches
   cannot be edited yet. A new instrument starts with a default patch (MIDI input → voice manager → oscillator →
   audio output).
 - Execution: run/stop button and signal indicators (audio in/out, MIDI in) driven by a simulated engine.
-- Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in the browser's local storage.
+- Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in `settings.json` in the config directory of the app (see "App files" below).
+- App files: the Studio keeps `settings.json` and `recent-instruments.json` in the config directory of the user
+  (`%APPDATA%\kahuna` on Windows, `~/Library/Application Support/kahuna` on macOS, `~/.config/kahuna` on Linux). The
+  files are read once at start and written after every change by the backend commands `read_app_file` and
+  `write_app_file` (`src-tauri/src/app_files.rs`), which accept plain file names only. In a browser (`npm run dev`)
+  the data is kept in memory only and is gone after a reload. The browser's local storage is not used; settings and
+  recent instruments saved there by earlier versions are not migrated.
 
 Not implemented yet: `patch.json` is not read or written (every instrument shows the default patch), libraries
 referenced by a relative path are not rewritten in a copy, patch editing, module code editor, UI editor, compilation,

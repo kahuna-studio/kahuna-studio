@@ -15,7 +15,7 @@ export { InstrumentSession, type SessionError } from './application/InstrumentSe
 export { InstrumentQueries } from './application/InstrumentQueries';
 export type { FileDialogs } from './application/FileDialogs';
 export { MockWorkspace } from './infrastructure/MockWorkspace';
-export { TauriWorkspace, type Invoke, type KeyValueStore } from './infrastructure/TauriWorkspace';
+export { TauriWorkspace, type Invoke } from './infrastructure/TauriWorkspace';
 
 export { InstrumentManagementContext } from './presentation/InstrumentManagementContext';
 export { LoadInstrumentsTile } from './presentation/LoadInstrumentsTile';

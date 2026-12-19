@@ -1,3 +1,4 @@
+import type { JsonStore } from '../../shared/application/JsonStore';
 import type { Result } from '../../shared/domain/Result';
 import type { FileDialogs } from '../application/FileDialogs';
 import type {
@@ -16,40 +17,36 @@ import { parseVersion } from '../domain/Version';
 /** Calls a command of the Tauri backend (`invoke` of `@tauri-apps/api/core`). */
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
-/** Small persistent storage; in the app it is the webview's localStorage. */
-export interface KeyValueStore {
-  read(key: string): string | null;
-  write(key: string, value: string): void;
-}
-
 /**
  * Instruments on the file system and native dialogs, through the commands of `src-tauri`.
- * The recent list is kept in the webview's storage as paths with the last known name; the
- * metadata is read from `instrument.toml` every time the list is shown, so names stay current
- * and instruments that were moved or deleted show up as missing.
+ * The recent list is kept in the given store (in the app a file in the user's config directory) as
+ * paths with the last known name. The metadata is read from `instrument.toml` every time the list is
+ * shown, so names stay current; instruments that were moved or deleted are dropped from the list.
  * Examples are written by the backend to the app cache directory and are read-only; "save as"
  * copies the whole directory of an example or instrument.
  */
 export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   private readonly invoke: Invoke;
-  private readonly store: KeyValueStore;
+  private readonly store: JsonStore;
   private examplePaths: Promise<string[]> | undefined;
 
-  constructor(invoke: Invoke, store: KeyValueStore) {
+  constructor(invoke: Invoke, store: JsonStore) {
     this.invoke = invoke;
     this.store = store;
   }
 
   public async recent(): Promise<InstrumentEntry[]> {
     const remembered = this.rememberedInstruments();
-    const entries = await Promise.all(remembered.map(({ path, name }) => this.entryAt(path, name)));
+    const inspected = await Promise.all(remembered.map(({ path, name }) => this.entryAt(path, name)));
+    const entries = inspected.filter((entry) => entry !== null);
     this.storeRecent(entries.map(({ path, name }) => ({ path, name })));
     return entries;
   }
 
   public async examples(): Promise<InstrumentEntry[]> {
     const paths = await this.exampleDirectories();
-    return Promise.all(paths.map((path) => this.entryAt(path, lastSegment(path))));
+    const inspected = await Promise.all(paths.map((path) => this.entryAt(path, lastSegment(path))));
+    return inspected.filter((entry) => entry !== null);
   }
 
   public async exists(location: string): Promise<boolean> {
@@ -92,8 +89,8 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
 
   public newInstrumentDefaults(): NewInstrumentDefaults {
     return {
-      parentDirectory: this.store.read(LAST_DIRECTORY_KEY) ?? '',
-      creator: this.store.read(LAST_CREATOR_KEY) ?? '',
+      parentDirectory: storedText(this.store.read(LAST_DIRECTORY_KEY)),
+      creator: storedText(this.store.read(LAST_CREATOR_KEY)),
     };
   }
 
@@ -117,7 +114,8 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
     return this.examplePaths;
   }
 
-  private async entryAt(path: string, cachedName: string): Promise<InstrumentEntry> {
+  /** Null if there is no instrument at the path any more. */
+  private async entryAt(path: string, cachedName: string): Promise<InstrumentEntry | null> {
     const found = await this.inspect(path);
     switch (found.status) {
       case 'found':
@@ -125,7 +123,7 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
       case 'invalid':
         return { path, name: cachedName, status: 'invalid', problem: found.message };
       case 'missing':
-        return { path, name: cachedName, status: 'missing' };
+        return null;
     }
   }
 
@@ -134,12 +132,8 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   private rememberedInstruments(): RememberedInstrument[] {
-    try {
-      const parsed: unknown = JSON.parse(this.store.read(RECENT_KEY) ?? '[]');
-      return Array.isArray(parsed) ? parsed.filter(isRememberedInstrument) : [];
-    } catch {
-      return [];
-    }
+    const stored = this.store.read(RECENT_KEY);
+    return Array.isArray(stored) ? stored.filter(isRememberedInstrument) : [];
   }
 
   private forget(path: string) {
@@ -159,13 +153,13 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   private storeRecent(instruments: RememberedInstrument[]) {
-    this.store.write(RECENT_KEY, JSON.stringify(instruments.slice(0, RECENT_LIMIT)));
+    this.store.write(RECENT_KEY, instruments.slice(0, RECENT_LIMIT));
   }
 }
 
-const RECENT_KEY = 'kahuna-recent-instruments';
-const LAST_DIRECTORY_KEY = 'kahuna-last-instrument-directory';
-const LAST_CREATOR_KEY = 'kahuna-last-creator';
+const RECENT_KEY = 'instruments';
+const LAST_DIRECTORY_KEY = 'lastDirectory';
+const LAST_CREATOR_KEY = 'lastCreator';
 const RECENT_LIMIT = 12;
 
 interface RememberedInstrument {
@@ -182,6 +176,10 @@ type BackendStatus =
 function isRememberedInstrument(value: unknown): value is RememberedInstrument {
   const candidate = value as Partial<RememberedInstrument> | null;
   return typeof candidate?.path === 'string' && typeof candidate.name === 'string';
+}
+
+function storedText(value: unknown): string {
+  return typeof value === 'string' ? value : '';
 }
 
 function toInstrument(path: string, metadata: InstrumentMetadata, readOnly: boolean): Instrument {

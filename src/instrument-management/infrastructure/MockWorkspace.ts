@@ -85,7 +85,6 @@ const RECENT_INSTRUMENTS: readonly InstrumentEntry[] = [
   foundEntry('Velvet Keys', '/home/bastian/instruments/velvet-keys', 'bastian'),
   foundEntry('Sub Bass', '/home/bastian/instruments/sub-bass', 'bastian'),
   foundEntry('Wavetable Pad', '/home/bastian/instruments/wavetable-pad', 'bastian'),
-  { name: 'Old Lead', path: '/home/bastian/instruments/old-lead', status: 'missing' },
 ];
 
 const EXAMPLE_INSTRUMENTS: readonly InstrumentEntry[] = [

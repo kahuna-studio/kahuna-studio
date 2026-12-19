@@ -1,3 +1,4 @@
+mod app_files;
 mod instruments;
 
 use anyhow::Result;
@@ -21,6 +22,8 @@ pub fn run() {
             copy_instrument,
             move_instrument,
             list_examples,
+            read_app_file,
+            write_app_file,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -175,8 +178,25 @@ fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
     instruments::prepare_examples(&cache_directory(&app)?).map_err(|e| e.to_string())
 }
 
+/// The contents of a file in the app's config directory, or `None` if it does not exist yet.
+#[command]
+fn read_app_file(app: AppHandle, name: String) -> Result<Option<String>, String> {
+    app_files::read(&config_directory(&app)?, &name)
+}
+
+/// Replaces a file in the app's config directory.
+#[command]
+fn write_app_file(app: AppHandle, name: String, contents: String) -> Result<(), String> {
+    app_files::write(&config_directory(&app)?, &name, &contents)
+}
+
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_cache_dir().map_err(|e| e.to_string())
+}
+
+/// `%APPDATA%\kahuna` on Windows, `~/Library/Application Support/kahuna` on macOS, `~/.config/kahuna` on Linux.
+fn config_directory(app: &AppHandle) -> Result<PathBuf, String> {
+    app.path().config_dir().map(|directory| directory.join("kahuna")).map_err(|e| e.to_string())
 }
 
 type JobId = u64;

@@ -33,10 +33,9 @@ describe('toLibraryView', () => {
     expect(recent.entries[0]).toMatchObject({ detail: 'me/velvet-keys · 1.2.0', badge: null, openable: true });
   });
 
-  it('marks missing and invalid instruments and does not open them', () => {
+  it('marks invalid instruments and does not open them', () => {
     const sources = {
       recent: [
-        { name: 'Gone', path: '/home/a/gone', status: 'missing' as const },
         { name: 'Broken', path: '/home/a/broken', status: 'invalid' as const, problem: 'Invalid instrument.toml' },
       ],
       examples: [],
@@ -45,7 +44,6 @@ describe('toLibraryView', () => {
     const [section] = toLibraryView(sources);
 
     expect(section.entries).toMatchObject([
-      { detail: '/home/a/gone', badge: 'Missing', openable: false },
       { detail: 'Invalid instrument.toml', badge: 'Invalid', openable: false },
     ]);
   });

@@ -1,7 +1,7 @@
 /* Public API of the settings context. */
 
 export { SettingsService } from './application/SettingsService';
-export { LocalSettingsRepository } from './infrastructure/LocalSettingsRepository';
+export { JsonSettingsRepository } from './infrastructure/JsonSettingsRepository';
 export { SettingsContext } from './presentation/SettingsContext';
 export { SettingsTile } from './presentation/SettingsTile';
 export { DocumentTheme } from './presentation/DocumentTheme';

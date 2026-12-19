@@ -5,7 +5,8 @@ import { parseInstrumentHandle } from '../domain/InstrumentHandle';
 import { parseInstrumentName } from '../domain/InstrumentName';
 import { parseVersion } from '../domain/Version';
 import type { Instrument } from '../domain/Instrument';
-import { TauriWorkspace, type KeyValueStore } from './TauriWorkspace';
+import type { JsonStore } from '../../shared/application/JsonStore';
+import { TauriWorkspace } from './TauriWorkspace';
 
 const METADATA = { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' };
 const MINE = '/home/me/instruments/aurora-veil';
@@ -26,35 +27,50 @@ describe('TauriWorkspace', () => {
 
   describe('recent instruments', () => {
     it('shows the metadata and refreshes the cached name', async () => {
-      store.write('kahuna-recent-instruments', JSON.stringify([{ path: MINE, name: 'Old Name' }]));
+      store.write('instruments', [{ path: MINE, name: 'Old Name' }]);
       backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
 
       const [entry] = await workspace.recent();
 
       expect(entry).toMatchObject({ path: MINE, name: 'Aurora Veil', status: 'found', metadata: METADATA });
-      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
+      expect(store.read('instruments')).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
     });
 
-    it('keeps the cached name of missing and invalid instruments', async () => {
-      store.write('kahuna-recent-instruments', JSON.stringify([
-        { path: '/gone', name: 'Gone' },
-        { path: '/broken', name: 'Broken' },
-      ]));
+    it('keeps the cached name of invalid instruments', async () => {
+      store.write('instruments', [{ path: '/broken', name: 'Broken' }]);
       backend.instruments.set('/broken', { status: 'invalid', message: 'Invalid instrument.toml: oops' });
 
       const entries = await workspace.recent();
 
       expect(entries).toMatchObject([
-        { path: '/gone', name: 'Gone', status: 'missing' },
         { path: '/broken', name: 'Broken', status: 'invalid', problem: 'Invalid instrument.toml: oops' },
       ]);
     });
 
+    it('removes instruments that no longer exist from the list and from the store', async () => {
+      store.write('instruments', [
+        { path: '/gone', name: 'Gone' },
+        { path: MINE, name: 'Aurora Veil' },
+        { path: '/broken', name: 'Broken' },
+      ]);
+      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
+      backend.instruments.set('/broken', { status: 'invalid', message: 'Invalid instrument.toml: oops' });
+
+      const entries = await workspace.recent();
+
+      expect(entries.map((entry) => entry.path)).toEqual([MINE, '/broken']);
+      expect(store.read('instruments')).toEqual([
+        { path: MINE, name: 'Aurora Veil' },
+        { path: '/broken', name: 'Broken' },
+      ]);
+    });
+
     it('survives unusable stored data', async () => {
-      store.write('kahuna-recent-instruments', '{ not json');
+      store.write('instruments', 'not a list');
       expect(await workspace.recent()).toEqual([]);
 
-      store.write('kahuna-recent-instruments', JSON.stringify([{ path: 1 }, 'x', { path: '/a', name: 'A' }]));
+      store.write('instruments', [{ path: 1 }, 'x', { path: '/a', name: 'A' }]);
+      backend.instruments.set('/a', { status: 'found', metadata: { ...METADATA, name: 'A' }, readOnly: false });
       expect(await workspace.recent()).toMatchObject([{ path: '/a', name: 'A' }]);
     });
   });
@@ -74,13 +90,13 @@ describe('TauriWorkspace', () => {
 
   describe('load', () => {
     it('opens an instrument and moves it to the front of the recent list', async () => {
-      store.write('kahuna-recent-instruments', JSON.stringify([{ path: '/other', name: 'Other' }]));
+      store.write('instruments', [{ path: '/other', name: 'Other' }]);
       backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
 
       const instrument = await workspace.load(MINE);
 
       expect(instrument).toMatchObject({ location: MINE, name: 'Aurora Veil', access: 'editable', version: '0.1.0' });
-      expect(JSON.parse(store.read('kahuna-recent-instruments')!).map((item: { path: string }) => item.path)).toEqual([MINE, '/other']);
+      expect((store.read('instruments') as Array<{ path: string }>).map((item) => item.path)).toEqual([MINE, '/other']);
     });
 
     it('opens examples read-only and does not remember them', async () => {
@@ -89,7 +105,7 @@ describe('TauriWorkspace', () => {
       const instrument = await workspace.load(EXAMPLE);
 
       expect(instrument.access).toBe('read-only');
-      expect(store.read('kahuna-recent-instruments')).toBeNull();
+      expect(store.read('instruments')).toBeUndefined();
     });
 
     it('fails for missing and invalid instruments', async () => {
@@ -109,7 +125,7 @@ describe('TauriWorkspace', () => {
         details: { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
       }]);
       expect(workspace.newInstrumentDefaults()).toEqual({ parentDirectory: '/home/me/instruments', creator: 'kahuna-studio' });
-      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
+      expect(store.read('instruments')).toEqual([{ path: MINE, name: 'Aurora Veil' }]);
     });
 
     it('copies the instrument through the backend and remembers the copy', async () => {
@@ -124,11 +140,11 @@ describe('TauriWorkspace', () => {
       }]);
       expect(backend.saved).toEqual([]);
       expect(workspace.newInstrumentDefaults()).toEqual({ parentDirectory: '/home/me/more', creator: 'kahuna-studio' });
-      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([{ path: '/home/me/more/my-veil', name: 'My Veil' }]);
+      expect(store.read('instruments')).toEqual([{ path: '/home/me/more/my-veil', name: 'My Veil' }]);
     });
 
     it('moves the instrument through the backend and replaces it in the recent list', async () => {
-      store.write('kahuna-recent-instruments', JSON.stringify([{ path: MINE, name: 'Aurora Veil' }, { path: '/other', name: 'Other' }]));
+      store.write('instruments', [{ path: MINE, name: 'Aurora Veil' }, { path: '/other', name: 'Other' }]);
       const moved = { ...instrument(), location: '/home/me/more/aurora-veil' };
 
       await workspace.move(instrument(), moved);
@@ -138,7 +154,7 @@ describe('TauriWorkspace', () => {
         target: '/home/me/more/aurora-veil',
         details: { name: 'Aurora Veil', creator: 'kahuna-studio', handle: 'aurora-veil', version: '0.1.0' },
       }]);
-      expect(JSON.parse(store.read('kahuna-recent-instruments')!)).toEqual([
+      expect(store.read('instruments')).toEqual([
         { path: '/home/me/more/aurora-veil', name: 'Aurora Veil' },
         { path: '/other', name: 'Other' },
       ]);
@@ -148,7 +164,7 @@ describe('TauriWorkspace', () => {
       backend.failCopy = 'Cannot copy';
 
       await expect(workspace.copy(instrument(), { ...instrument(), location: '/x' })).rejects.toThrow('Cannot copy');
-      expect(store.read('kahuna-recent-instruments')).toBeNull();
+      expect(store.read('instruments')).toBeUndefined();
     });
 
     it('treats everything that is not missing as existing', async () => {
@@ -222,14 +238,14 @@ class FakeBackend {
   };
 }
 
-class MemoryStore implements KeyValueStore {
-  private readonly values = new Map<string, string>();
+class MemoryStore implements JsonStore {
+  private readonly values = new Map<string, unknown>();
 
-  public read(key: string): string | null {
-    return this.values.get(key) ?? null;
+  public read(key: string): unknown {
+    return this.values.get(key);
   }
 
-  public write(key: string, value: string): void {
+  public write(key: string, value: unknown): void {
     this.values.set(key, value);
   }
 }

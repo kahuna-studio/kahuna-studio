@@ -1,7 +1,7 @@
 import type { Instrument } from '../domain/Instrument';
 
-/** What was found at the path of an instrument: usable, gone, or present but broken. */
-export type InstrumentStatus = 'found' | 'missing' | 'invalid';
+/** What was found at the path of an instrument: usable, or present but broken. */
+export type InstrumentStatus = 'found' | 'invalid';
 
 /** The contents of `instrument.toml`. */
 export interface InstrumentMetadata {
@@ -31,6 +31,7 @@ export interface NewInstrumentDefaults {
 
 /** Port: where instruments are stored. Implemented by the file system adapter (Tauri). */
 export interface InstrumentRepository {
+  /** The recently used instruments, newest first. Instruments that no longer exist are removed from the list. */
   recent(): Promise<InstrumentEntry[]>;
   examples(): Promise<InstrumentEntry[]>;
   exists(location: string): Promise<boolean>;

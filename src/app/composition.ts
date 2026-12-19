@@ -1,6 +1,6 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
 import { InMemoryEventBus } from '../infrastructure/InMemoryEventBus';
-import { readItem, writeItem } from '../infrastructure/browserStorage';
+import { openAppFile, openMemoryFile } from '../infrastructure/appStorage';
 import {
   InstrumentQueries,
   InstrumentSession,
@@ -10,7 +10,8 @@ import {
 } from '../instrument-management';
 import { DemoAudioEngine, ExecutionService, type ExecutionEvent } from '../execution';
 import { PatchService } from '../patching';
-import { LocalSettingsRepository, SettingsService } from '../settings';
+import { JsonSettingsRepository, SettingsService } from '../settings';
+import type { JsonStore } from '../shared/application/JsonStore';
 
 /** Every domain event in the app. Contexts only see the subset they publish or consume. */
 export type AppEvent = InstrumentEvent | ExecutionEvent;
@@ -19,10 +20,14 @@ export type AppEvent = InstrumentEvent | ExecutionEvent;
  * Composition root: creates adapters and services and wires them to one event bus.
  * The only place that knows concrete infrastructure classes. Picks the Tauri adapters inside the app and mocks in a browser.
  */
-export function createServices() {
+export async function createServices() {
+  const [settingsStore, recentInstrumentsStore] = await Promise.all([
+    openStorage(SETTINGS_FILE),
+    openStorage(RECENT_INSTRUMENTS_FILE),
+  ]);
   const events = new InMemoryEventBus<AppEvent>();
   const workspace = isTauri()
-    ? new TauriWorkspace(invoke, { read: readItem, write: writeItem })
+    ? new TauriWorkspace(invoke, recentInstrumentsStore)
     : new MockWorkspace(); // `npm run dev` in a browser
   const patching = new PatchService(events);
   const session = new InstrumentSession(workspace, events);
@@ -35,8 +40,16 @@ export function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(new DemoAudioEngine(), events, events),
     patching,
-    settings: new SettingsService(new LocalSettingsRepository()),
+    settings: new SettingsService(new JsonSettingsRepository(settingsStore)),
   };
 }
 
-export type AppServices = ReturnType<typeof createServices>;
+export type AppServices = Awaited<ReturnType<typeof createServices>>;
+
+/* Files in the user's config directory (`%APPDATA%\kahuna` on Windows). */
+const SETTINGS_FILE = 'settings.json';
+const RECENT_INSTRUMENTS_FILE = 'recent-instruments.json';
+
+function openStorage(fileName: string): Promise<JsonStore> {
+  return isTauri() ? openAppFile(fileName, invoke) : Promise.resolve(openMemoryFile());
+}

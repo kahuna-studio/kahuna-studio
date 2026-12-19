@@ -12,7 +12,7 @@ export interface LibraryEntryView {
   detail: string;
   /** Examples open read-only; they can be saved as an editable copy. */
   readOnly: boolean;
-  /** Instruments that are missing or invalid cannot be opened. */
+  /** Invalid instruments cannot be opened. */
   badge: 'Missing' | 'Invalid' | null;
   openable: boolean;
 }
@@ -64,7 +64,6 @@ function detailOf(entry: InstrumentEntry, displayPath: string): string {
 }
 
 function badgeOf(entry: InstrumentEntry): LibraryEntryView['badge'] {
-  if (entry.status === 'missing') return 'Missing';
   if (entry.status === 'invalid') return 'Invalid';
   return null;
 }
