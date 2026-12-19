@@ -10,7 +10,7 @@ import {
 } from '../instrument-management';
 import { DemoAudioEngine, ExecutionService, NoCpuMonitor, TauriCpuMonitor, type ExecutionEvent } from '../execution';
 import { PatchService } from '../patching';
-import { JsonSettingsRepository, SettingsService } from '../settings';
+import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
 import type { JsonStore } from '../shared/application/JsonStore';
 
 /** Every domain event in the app. Contexts only see the subset they publish or consume. */
@@ -30,6 +30,7 @@ export async function createServices() {
     ? new TauriWorkspace(invoke, recentInstrumentsStore)
     : new MockWorkspace(); // `npm run dev` in a browser
   const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
+  const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
   const patching = new PatchService(events);
   const session = new InstrumentSession(workspace, events);
 
@@ -41,7 +42,7 @@ export async function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
     patching,
-    settings: new SettingsService(new JsonSettingsRepository(settingsStore)),
+    settings: new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog),
   };
 }
 

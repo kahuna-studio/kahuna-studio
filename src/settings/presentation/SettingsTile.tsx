@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Tile, TileBody } from '../../workbench';
 import { useStore } from '../../shared/presentation/useStore';
+import { DeviceSettings } from './DeviceSettings';
 import { useSettings } from './SettingsContext';
 import { THEME_SWATCHES, type ThemeSwatch } from './themeCatalog';
 import { settingsTile } from './tileInfo';
@@ -31,6 +32,7 @@ export function SettingsTile() {
           <button className="font-size" disabled={true}>{fontSize.toString()}%</button>
           <button className="font-size-button small" disabled={!settings.canIncreaseFontSize()} onClick={() => settings.increaseFontSize()}>+</button>
         </div>
+        <DeviceSettings />
       </TileBody>
     </Tile>
   );

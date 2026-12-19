@@ -1,9 +1,11 @@
 mod app_files;
 mod cpu;
+mod devices;
 mod instruments;
 
 use anyhow::Result;
 use cpu::CpuMonitor;
+use devices::DeviceLists;
 use instruments::{InstrumentDetails, InstrumentStatus};
 
 use std::{
@@ -28,6 +30,7 @@ pub fn run() {
             read_app_file,
             write_app_file,
             cpu_load,
+            list_devices,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -200,13 +203,22 @@ fn cpu_load(monitor: State<CpuMonitor>) -> f32 {
     monitor.load()
 }
 
+/// The names of the audio and MIDI devices that can be selected in the settings.
+#[command]
+async fn list_devices() -> Result<DeviceLists, String> {
+    // The system APIs can block for a moment, so they stay off the main thread.
+    tauri::async_runtime::spawn_blocking(devices::list_devices)
+        .await
+        .map_err(|e| e.to_string())
+}
+
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_cache_dir().map_err(|e| e.to_string())
 }
 
-/// `%APPDATA%\kahuna` on Windows, `~/Library/Application Support/kahuna` on macOS, `~/.config/kahuna` on Linux.
+/// `%APPDATA%\kahuna-studio` on Windows, `~/Library/Application Support/kahuna-studio` on macOS, `~/.config/kahuna-studio` on Linux.
 fn config_directory(app: &AppHandle) -> Result<PathBuf, String> {
-    app.path().config_dir().map(|directory| directory.join("kahuna")).map_err(|e| e.to_string())
+    app.path().config_dir().map(|directory| directory.join("kahuna-studio")).map_err(|e| e.to_string())
 }
 
 type JobId = u64;

@@ -42,4 +42,28 @@ describe('JsonSettingsRepository', () => {
     expect(repository.loadThemeId()).toBeNull();
     expect(repository.loadFontSize()).toBeNull();
   });
+
+  it('stores the devices under their kind and loads them back', () => {
+    const store = new MemoryStore();
+    const repository = new JsonSettingsRepository(store);
+
+    repository.saveDevice('audioOutput', 'Speakers');
+    repository.saveDevice('midiInput', 'Keyboard');
+
+    expect(store.values.get('audioOutput')).toBe('Speakers');
+    expect(repository.loadDevice('audioOutput')).toBe('Speakers');
+    expect(repository.loadDevice('midiInput')).toBe('Keyboard');
+    expect(repository.loadDevice('midiOutput')).toBeNull();
+  });
+
+  it('loads the system default after it was selected again, and ignores devices of the wrong type', () => {
+    const store = new MemoryStore();
+    const repository = new JsonSettingsRepository(store);
+    repository.saveDevice('audioOutput', 'Speakers');
+    repository.saveDevice('audioOutput', null);
+    store.write('midiInput', 7);
+
+    expect(repository.loadDevice('audioOutput')).toBeNull();
+    expect(repository.loadDevice('midiInput')).toBeNull();
+  });
 });

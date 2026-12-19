@@ -1,4 +1,5 @@
 import type { JsonStore } from '../../shared/application/JsonStore';
+import type { DeviceKind } from '../domain/Device';
 import type { SettingsRepository } from '../application/SettingsRepository';
 
 const THEME_KEY = 'theme';
@@ -28,5 +29,15 @@ export class JsonSettingsRepository implements SettingsRepository {
 
   public saveFontSize(size: number): void {
     this.store.write(FONT_SIZE_KEY, size);
+  }
+
+  /** The device kinds are the keys in the file: `audioOutput`, `audioInput`, `midiInput`, `midiOutput`. */
+  public loadDevice(kind: DeviceKind): string | null {
+    const value = this.store.read(kind);
+    return typeof value === 'string' ? value : null;
+  }
+
+  public saveDevice(kind: DeviceKind, name: string | null): void {
+    this.store.write(kind, name);
   }
 }

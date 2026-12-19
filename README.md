@@ -88,13 +88,14 @@ part of the tool’s philosophy.
 | `instrument-management` | Load instruments (recent, examples, new) and instrument details (saving, "save as", closing) |
 | `patching` | Patch model and read-only patch view |
 | `execution` | Run/stop button (disabled for now) and CPU indicator |
-| `settings` | Theme and font size |
+| `settings` | Theme, font size, audio and MIDI devices |
 | `workbench` | Tile layout, keyboard navigation, status bar |
 | `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
 | `app` | Composition root, where adapters are wired to services |
 
 `src-tauri/` contains the Tauri backend. `app_files.rs` reads and writes the JSON files of the app in the config
-directory. `cpu.rs` measures the CPU load of the machine with the `sysinfo` crate (macOS, Windows, Linux) for the
+directory. `devices.rs` lists the audio and MIDI devices (`cpal`, `midir`) for the `list_devices` command; on Linux
+`cpal` needs the ALSA headers (`libasound2-dev`). `cpu.rs` measures the CPU load of the machine with the `sysinfo` crate (macOS, Windows, Linux) for the
 `cpu_load` command. `instruments.rs` reads and writes `instrument.toml`, copies instrument
 directories and writes the examples to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the
 compiler repository. Both are pinned to the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
@@ -144,7 +145,12 @@ Implemented so far:
 - Execution: the run/stop button is always disabled until the compiler and the audio engine are connected. The toolbar
   shows the CPU load of the machine, read by the backend command `cpu_load` once per second (in a browser, where it
   cannot be measured, it shows `CPU –`). Audio and MIDI indicators will return together with the engine.
-- Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in `settings.json` in the config directory of the app (see "App files" below).
+- Settings: five themes (Velvet, Slate, Ember, Moss, Paper), font size, and the audio output, audio input, MIDI input
+  and MIDI output. Each device kind has a select with the system default (for MIDI: "None") and the devices that are
+  connected; "Refresh" lists them again. The last selection is stored in `settings.json` in the config directory of the
+  app (see "App files" below) under the keys `audioOutput`, `audioInput`, `midiInput` and `midiOutput`, as the device
+  name or `null` for the default. A stored device that is not connected stays selected and the settings show an
+  error. The engine does not use the selection yet. In a browser no devices can be listed.
 - App files: the Studio keeps `settings.json` and `recent-instruments.json` in the config directory of the user
   (`%APPDATA%\kahuna` on Windows, `~/Library/Application Support/kahuna` on macOS, `~/.config/kahuna` on Linux). The
   files are read once at start and written after every change by the backend commands `read_app_file` and
