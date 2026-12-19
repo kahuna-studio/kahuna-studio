@@ -11,7 +11,7 @@ export function DeviceSettings() {
   const { lists, refresh } = useDeviceLists();
 
   return (
-    <>
+    <section className="settings-section">
       <div className="device-title-row">
         <p className="section-title">AUDIO AND MIDI DEVICES</p>
         <button className="device-refresh" type="button" onClick={refresh}>Refresh</button>
@@ -27,7 +27,7 @@ export function DeviceSettings() {
           />
         ))}
       </div>
-    </>
+    </section>
   );
 }
 

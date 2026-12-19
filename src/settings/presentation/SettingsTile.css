@@ -1,3 +1,7 @@
+.settings-section { padding: 24px 0; border-top: 1px solid var(--node-border); }
+.settings-section:first-child { padding-top: 0; border-top: 0; }
+.settings-section:last-child { padding-bottom: 0; }
+.settings-section .section-title { margin: 0 0 14px; }
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; max-width: 680px; }
 .theme-card {
   display: flex;
@@ -30,15 +34,19 @@
   border: 1px solid var(--node-border);
   background: linear-gradient(135deg, var(--sw-bg) 50%, var(--sw) 50%);
 }
-.device-title-row { display: flex; align-items: baseline; gap: 14px; margin-top: 28px; }
-.device-title-row .section-title { margin-top: 0; }
-.device-refresh { padding: 2px 10px; }
-.device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 20px; max-width: 680px; }
+.device-title-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; max-width: 680px; margin-bottom: 14px; }
+.device-title-row .section-title { margin: 0; }
+.device-refresh { padding: 6px 12px; font-size: 0.75rem; line-height: 1.2; }
+.device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 18px 20px; max-width: 680px; }
 .device-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .device-field label { color: var(--muted-2); font: 0.5625rem monospace; letter-spacing: 1px; text-transform: uppercase; }
 .device-field select {
-  padding: 8px 10px;
-  background: var(--node);
+  appearance: none;
+  padding: 8px 40px 8px 10px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a8a8a' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-color: var(--node);
   color: inherit;
   border: 1px solid var(--node-border);
   border-radius: 6px;
