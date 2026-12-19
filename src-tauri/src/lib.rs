@@ -1,19 +1,22 @@
 mod app_files;
+mod cpu;
 mod instruments;
 
 use anyhow::Result;
+use cpu::CpuMonitor;
 use instruments::{InstrumentDetails, InstrumentStatus};
 
 use std::{
     fs,
     path::{Path, PathBuf},
 };
-use tauri::{AppHandle, Manager, command};
+use tauri::{AppHandle, Manager, State, command};
 use tauri_plugin_dialog::DialogExt;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .manage(CpuMonitor::new())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -24,6 +27,7 @@ pub fn run() {
             list_examples,
             read_app_file,
             write_app_file,
+            cpu_load,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -188,6 +192,12 @@ fn read_app_file(app: AppHandle, name: String) -> Result<Option<String>, String>
 #[command]
 fn write_app_file(app: AppHandle, name: String, contents: String) -> Result<(), String> {
     app_files::write(&config_directory(&app)?, &name, &contents)
+}
+
+/// CPU load of the whole machine since the previous call, from 0.0 (idle) to 1.0 (all cores busy).
+#[command]
+fn cpu_load(monitor: State<CpuMonitor>) -> f32 {
+    monitor.load()
 }
 
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {

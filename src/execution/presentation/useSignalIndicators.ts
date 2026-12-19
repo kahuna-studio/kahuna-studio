@@ -9,12 +9,11 @@ export interface SignalIndicators {
   midiOut: boolean;
   audioIn: MeterView;
   audioOut: MeterView;
-  cpu: string;
 }
 
 const MIDI_HOLD_MS = 90;
 const CLIP_HOLD_MS = 700;
-const SILENCE: SignalFrame = { audioIn: 0, audioOut: 0, midiIn: false, midiOut: false, cpuLoad: 0 };
+const SILENCE: SignalFrame = { audioIn: 0, audioOut: 0, midiIn: false, midiOut: false };
 
 /** Turns engine frames into indicator state. Short events are held long enough to be seen. */
 export function useSignalIndicators(): SignalIndicators {
@@ -37,7 +36,6 @@ export function useSignalIndicators(): SignalIndicators {
     midiIn,
     midiOut,
     audioIn: meterView(frame.audioIn, clipIn),
-    audioOut: meterView(frame.audioOut, clipOut),
-    cpu: cpuLabel(frame.cpuLoad),
+    audioOut: meterView(frame.audioOut, clipOut)
   };
 }

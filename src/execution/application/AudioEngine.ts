@@ -1,5 +1,5 @@
-import type { Unsubscribe } from '../../shared/application/EventBus';
 import type { ExecutionTarget } from '../domain/Execution';
+import type { Unsubscribe } from '../../shared/application/EventBus';
 
 /** One measurement of the engine's inputs and outputs, emitted many times per second. */
 export interface SignalFrame {
@@ -9,8 +9,6 @@ export interface SignalFrame {
   /** MIDI activity since the previous frame. */
   midiIn: boolean;
   midiOut: boolean;
-  /** 0–1. */
-  cpuLoad: number;
 }
 
 /** Port: the real-time audio/MIDI engine. */

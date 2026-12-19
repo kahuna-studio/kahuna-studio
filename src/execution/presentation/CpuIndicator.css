@@ -1,0 +1,10 @@
+.cpu {
+  color: var(--muted);
+  font: 0.625rem monospace;
+  letter-spacing: .5px;
+  display: flex;
+}
+.cpu .value {
+  width: 2rem;
+  text-align: right;
+}

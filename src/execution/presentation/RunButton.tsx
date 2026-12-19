@@ -7,12 +7,14 @@ export function RunButton() {
   const state = useStore(execution.execution);
   const running = state.status === 'running';
 
+  // Always disabled for now: the compiler and the audio engine are not connected yet.
+  // Enable it again with `disabled={state.status === 'no-target'}`.
   return (
     <button
       className={`run ${running ? 'running' : ''}`}
       type="button"
-      disabled={state.status === 'no-target'}
-      title={state.status === 'no-target' ? 'Load an instrument to run it' : undefined}
+      disabled
+      title="Running instruments is not available yet"
       onClick={() => execution.toggle().catch((error: unknown) => console.error(error))}
     >
       {running ? '■ Stop' : '▶ Run'}

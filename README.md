@@ -87,14 +87,15 @@ part of the tool’s philosophy.
 |---|---|
 | `instrument-management` | Load instruments (recent, examples, new) and instrument details (saving, "save as", closing) |
 | `patching` | Patch model and read-only patch view |
-| `execution` | Run/stop button and signal indicators |
+| `execution` | Run/stop button (disabled for now) and CPU indicator |
 | `settings` | Theme and font size |
 | `workbench` | Tile layout, keyboard navigation, status bar |
 | `shared`, `infrastructure` | Result type, event bus, state store, React helpers |
 | `app` | Composition root, where adapters are wired to services |
 
 `src-tauri/` contains the Tauri backend. `app_files.rs` reads and writes the JSON files of the app in the config
-directory. `instruments.rs` reads and writes `instrument.toml`, copies instrument
+directory. `cpu.rs` measures the CPU load of the machine with the `sysinfo` crate (macOS, Windows, Linux) for the
+`cpu_load` command. `instruments.rs` reads and writes `instrument.toml`, copies instrument
 directories and writes the examples to the cache directory; it uses `kahuna-patch` and `kahuna-examples` from the
 compiler repository. Both are pinned to the same compiler revision (`rev` in `src-tauri/Cargo.toml`), so format, examples and compiler agree. Update the
 three `kahuna-*` dependencies together.
@@ -140,7 +141,9 @@ Implemented so far:
 - Patch view: displays the patch of the loaded instrument as nodes and wires, with zoom and an optional grid. Patches
   cannot be edited yet. A new instrument starts with a default patch (MIDI input → voice manager → oscillator →
   audio output).
-- Execution: run/stop button and signal indicators (audio in/out, MIDI in) driven by a simulated engine.
+- Execution: the run/stop button is always disabled until the compiler and the audio engine are connected. The toolbar
+  shows the CPU load of the machine, read by the backend command `cpu_load` once per second (in a browser, where it
+  cannot be measured, it shows `CPU –`). Audio and MIDI indicators will return together with the engine.
 - Settings: five themes (Velvet, Slate, Ember, Moss, Paper) and font size, stored in `settings.json` in the config directory of the app (see "App files" below).
 - App files: the Studio keeps `settings.json` and `recent-instruments.json` in the config directory of the user
   (`%APPDATA%\kahuna` on Windows, `~/Library/Application Support/kahuna` on macOS, `~/.config/kahuna` on Linux). The

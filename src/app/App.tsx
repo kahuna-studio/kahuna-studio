@@ -1,7 +1,7 @@
 import { ShortcutsTile, Workbench } from '../workbench';
 import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { PatchTile } from '../patching';
-import { RunButton, SignalIndicators } from '../execution';
+import { CpuIndicator, RunButton, SignalIndicators } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
 import { useStore } from '../shared/presentation/useStore';
@@ -23,7 +23,7 @@ export function App({ services }: { services: AppServices }) {
         startTileId={START_TILE_ID}
         instrumentName={instrument?.name ?? null}
         instrumentRequiredHint={INSTRUMENT_REQUIRED_HINT}
-        toolbar={<><SignalIndicators /><RunButton /></>}
+        toolbar={<><SignalIndicators /><CpuIndicator /><RunButton /></>}
       >
         <WorkbenchPolicies events={services.events} />
         <ShortcutsTile />

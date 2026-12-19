@@ -12,7 +12,6 @@ export function SignalIndicators() {
       <MidiIndicator label="OUT" active={indicators.midiOut} />
       <AudioMeter label="IN" meter={indicators.audioIn} />
       <AudioMeter label="OUT" meter={indicators.audioOut} />
-      <span>{indicators.cpu}</span>
     </div>
   );
 }

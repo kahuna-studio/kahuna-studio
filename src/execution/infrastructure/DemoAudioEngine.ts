@@ -34,29 +34,12 @@ export class DemoAudioEngine implements AudioEngine {
   }
 
   private emit() {
-    const frame = this.running ? this.runningFrame() : idleFrame();
+    const frame = {
+      audioIn: 0,
+      audioOut: 0,
+      midiIn: false,
+      midiOut: false
+    }
     this.listeners.forEach((listener) => listener(frame));
   }
-
-  private runningFrame(): SignalFrame {
-    this.phase += 0.09;
-    const spike = Math.random() < 0.015 ? 0.7 : 0;
-    return {
-      audioIn: 0.04 + 0.05 * Math.random(),
-      audioOut: 0.35 + 0.2 * Math.sin(this.phase) + 0.1 * Math.random() + spike,
-      midiIn: Math.random() < 0.08,
-      midiOut: Math.random() < 0.04,
-      cpuLoad: 0.1 + 0.04 * Math.random(),
-    };
-  }
-}
-
-function idleFrame(): SignalFrame {
-  return {
-    audioIn: 0.04 + 0.05 * Math.random(),
-    audioOut: 0,
-    midiIn: Math.random() < 0.08,
-    midiOut: false,
-    cpuLoad: 0.01 + 0.01 * Math.random(),
-  };
 }

@@ -8,7 +8,7 @@ import {
   TauriWorkspace,
   type InstrumentEvent,
 } from '../instrument-management';
-import { DemoAudioEngine, ExecutionService, type ExecutionEvent } from '../execution';
+import { DemoAudioEngine, ExecutionService, NoCpuMonitor, TauriCpuMonitor, type ExecutionEvent } from '../execution';
 import { PatchService } from '../patching';
 import { JsonSettingsRepository, SettingsService } from '../settings';
 import type { JsonStore } from '../shared/application/JsonStore';
@@ -29,6 +29,7 @@ export async function createServices() {
   const workspace = isTauri()
     ? new TauriWorkspace(invoke, recentInstrumentsStore)
     : new MockWorkspace(); // `npm run dev` in a browser
+  const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
   const patching = new PatchService(events);
   const session = new InstrumentSession(workspace, events);
 
@@ -38,7 +39,7 @@ export async function createServices() {
   return {
     events,
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
-    execution: new ExecutionService(new DemoAudioEngine(), events, events),
+    execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
     patching,
     settings: new SettingsService(new JsonSettingsRepository(settingsStore)),
   };

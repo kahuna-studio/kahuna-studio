@@ -5,6 +5,7 @@ import type { InstrumentEvent } from '../../instrument-management';
 import { NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
 import { executionStarted, executionStopped, type ExecutionEvent } from '../domain/events';
 import type { AudioEngine, SignalFrame } from './AudioEngine';
+import type { CpuMonitor } from './CpuMonitor';
 
 /**
  * Starts and stops the engine for the loaded instrument. State changes happen synchronously,
@@ -15,14 +16,17 @@ export class ExecutionService {
   public readonly execution: ReadableStore<Execution> = this.store;
 
   private readonly engine: AudioEngine;
+  private readonly cpu: CpuMonitor;
   private readonly events: EventPublisher<ExecutionEvent>;
 
   constructor(
     engine: AudioEngine,
+    cpu: CpuMonitor,
     events: EventPublisher<ExecutionEvent>,
     instrumentEvents: EventSubscriber<InstrumentEvent>,
   ) {
     this.engine = engine;
+    this.cpu = cpu;
     this.events = events;
     instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => this.switchTarget(instrument));
     instrumentEvents.subscribe('InstrumentClosed', () => this.switchTarget(null));
@@ -58,6 +62,10 @@ export class ExecutionService {
     this.events.publish(executionStopped(result.value.target));
     await this.engine.stop();
     return result;
+  }
+
+  public onCpuLoad(listener: (load: number) => void): Unsubscribe {
+    return this.cpu.onLoad(listener);
   }
 
   public onSignals(listener: (frame: SignalFrame) => void): Unsubscribe {
