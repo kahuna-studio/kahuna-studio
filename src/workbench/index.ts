@@ -1,9 +1,9 @@
 /* Public API of the workbench: the application frame that hosts the views of all contexts. */
 
 export { Workbench } from './presentation/Workbench';
-export { Tile, TileBody } from './presentation/Tile';
-export { ShortcutsTile } from './presentation/ShortcutsTile';
-export { shortcutsTile } from './presentation/tileInfo';
+export { Tile, TileBody } from './presentation/tile-world/Tile';
+export { ShortcutsTile } from './presentation/shortcuts/ShortcutsTile';
+export { shortcutsTile } from './presentation/shortcuts/tileInfo';
 export { useWorkbench, useNavigationLock, type WorkbenchApi } from './presentation/WorkbenchContext';
-export type { TileInfo, TileLayout, TilePlacement } from './presentation/tileGrid';
-export type { Notifier } from './presentation/useStatus';
+export type { TileInfo, TileLayout, TilePlacement } from './presentation/tile-world/tileGrid';
+export type { Notifier } from './presentation/status-bar/useStatus';

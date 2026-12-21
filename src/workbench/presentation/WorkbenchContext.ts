@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect } from 'react';
-import type { TileLayout } from './tileGrid';
-import type { Notifier } from './useStatus';
+import type { TileLayout } from './tile-world/tileGrid';
+import type { Notifier } from './status-bar/useStatus';
 
 export interface WorkbenchApi {
   layout: TileLayout;

@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
 import { Tile, TileBody } from '../../workbench';
 import { useStore } from '../../shared/presentation/useStore';
-import { DeviceSettings } from './DeviceSettings';
+import { DeviceSettings } from './device/DeviceSettings';
 import { useSettings } from './SettingsContext';
-import { THEME_SWATCHES, type ThemeSwatch } from './themeCatalog';
+import { THEME_SWATCHES, type ThemeSwatch } from './theme/themeCatalog';
 import { settingsTile } from './tileInfo';
 import './SettingsTile.css';
 

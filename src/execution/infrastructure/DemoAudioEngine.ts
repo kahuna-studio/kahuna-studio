@@ -1,5 +1,5 @@
 import type { Unsubscribe } from '../../shared/application/EventBus';
-import type { AudioEngine, SignalFrame } from '../application/AudioEngine';
+import type { AudioEngine, IoFrame } from '../application/AudioEngine';
 
 const FRAME_MS = 60;
 
@@ -8,9 +8,7 @@ const FRAME_MS = 60;
  * are always active (external sources); output appears only while running.
  */
 export class DemoAudioEngine implements AudioEngine {
-  private readonly listeners = new Set<(frame: SignalFrame) => void>();
-  private running = false;
-  private phase = 0;
+  private readonly listeners = new Set<(frame: IoFrame) => void>();
   private timer: ReturnType<typeof setInterval> | undefined;
 
   public async start(): Promise<void> {
@@ -21,7 +19,7 @@ export class DemoAudioEngine implements AudioEngine {
     this.running = false;
   }
 
-  public onFrame(listener: (frame: SignalFrame) => void): Unsubscribe {
+  public onFrame(listener: (frame: IoFrame) => void): Unsubscribe {
     this.listeners.add(listener);
     this.timer ??= setInterval(() => this.emit(), FRAME_MS);
     return () => {

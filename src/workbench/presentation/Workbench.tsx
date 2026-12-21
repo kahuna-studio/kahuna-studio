@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
-import { Toolbar } from './Toolbar';
-import { TileWorld } from './TileWorld';
-import { StatusBar } from './StatusBar';
+import { Toolbar } from './toolbar/Toolbar';
+import { TileWorld } from './tile-world/TileWorld';
+import { StatusBar } from './status-bar/StatusBar';
 import { WorkbenchContext, type WorkbenchApi } from './WorkbenchContext';
-import { useTileNavigation, type BlockedMove } from './useTileNavigation';
-import { useGlobalShortcuts } from './useGlobalShortcuts';
-import { createNavigationLocks } from './navigationLocks';
-import { useStatus } from './useStatus';
-import type { TileInfo, TileLayout } from './tileGrid';
+import { useTileNavigation, type BlockedMove } from './tile-world/useTileNavigation';
+import { useGlobalShortcuts } from './shortcuts/useGlobalShortcuts';
+import { createNavigationLocks } from './tile-world/navigationLocks';
+import { useStatus } from './status-bar/useStatus';
+import type { TileInfo, TileLayout } from './tile-world/tileGrid';
 import './Workbench.css';
 
 interface WorkbenchProps {

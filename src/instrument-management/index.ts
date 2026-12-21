@@ -17,7 +17,8 @@ export type { FileDialogs } from './application/FileDialogs';
 export { MockWorkspace } from './infrastructure/MockWorkspace';
 export { TauriWorkspace, type Invoke } from './infrastructure/TauriWorkspace';
 
-export { InstrumentManagementContext } from './presentation/InstrumentManagementContext';
-export { LoadInstrumentsTile } from './presentation/LoadInstrumentsTile';
-export { InstrumentDetailsTile } from './presentation/InstrumentDetailsTile';
-export { loadInstrumentsTile, instrumentDetailsTile } from './presentation/tileInfo';
+export { InstrumentManagementContext } from './presentation/shared/InstrumentManagementContext';
+export { LoadInstrumentsTile } from './presentation/load-instruments/LoadInstrumentsTile';
+export { InstrumentDetailsTile } from './presentation/instrument-details/InstrumentDetailsTile';
+export { loadInstrumentsTile } from './presentation/load-instruments/tileInfo';
+export { instrumentDetailsTile } from './presentation/instrument-details/tileInfo';

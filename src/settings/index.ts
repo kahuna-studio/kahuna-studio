@@ -6,5 +6,5 @@ export { NoDeviceCatalog } from './infrastructure/NoDeviceCatalog';
 export { TauriDeviceCatalog } from './infrastructure/TauriDeviceCatalog';
 export { SettingsContext } from './presentation/SettingsContext';
 export { SettingsTile } from './presentation/SettingsTile';
-export { DocumentTheme } from './presentation/DocumentTheme';
+export { DocumentTheme } from './presentation/theme/DocumentTheme';
 export { settingsTile } from './presentation/tileInfo';

@@ -4,7 +4,7 @@ import type { Result } from '../../shared/domain/Result';
 import type { InstrumentEvent } from '../../instrument-management';
 import { NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
 import { executionStarted, executionStopped, type ExecutionEvent } from '../domain/events';
-import type { AudioEngine, SignalFrame } from './AudioEngine';
+import type { AudioEngine, IoFrame } from './AudioEngine';
 import type { CpuMonitor } from './CpuMonitor';
 
 /**
@@ -68,7 +68,7 @@ export class ExecutionService {
     return this.cpu.onLoad(listener);
   }
 
-  public onSignals(listener: (frame: SignalFrame) => void): Unsubscribe {
+  public onIo(listener: (frame: IoFrame) => void): Unsubscribe {
     return this.engine.onFrame(listener);
   }
 
