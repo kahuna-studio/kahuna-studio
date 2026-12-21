@@ -12,11 +12,9 @@ export class DemoAudioEngine implements AudioEngine {
   private timer: ReturnType<typeof setInterval> | undefined;
 
   public async start(): Promise<void> {
-    this.running = true;
   }
 
   public async stop(): Promise<void> {
-    this.running = false;
   }
 
   public onFrame(listener: (frame: IoFrame) => void): Unsubscribe {
