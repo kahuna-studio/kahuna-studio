@@ -16,7 +16,7 @@ Kahuna Studio is a workspace for building interactive audio instruments in its v
 - The Studio is planned to combine a visual patch editor, a UI editor, and a module code editor.
 - Instruments can be exported as standalone executables or as DAW plugins.
 - Kahuna Studio is planned to include the workspace, a tool to load different compiler versions as required by the 
-  concrete projects or libraries, a package manager, and a CLI – all bundled in a single application with
+  concrete projects or libraries, and a package manager – all bundled in a single application with
   no external dependencies.
 
 ---
@@ -87,23 +87,29 @@ part of the tool’s philosophy.
 
 ## Current state
 
-| Feature                      | kahuna-compiler               | Kahuna Studio                   |
-|------------------------------|-------------------------------|---------------------------------|
-| Instrument management        | ✅                            | ✅                              |
-| Patching                     | ✅                            | ❌                              |
-| Standard units               | ✅                            | ❌                              |
-| Polyphony and unison         | ✅                            | ❌                              |
-| Custom units and libraries   | 🟡 only `kahuna-std` usable   | ❌                              |
-| Audio and MIDI devices       | ✅                            | 🟡 selection only, not used     |
-| Running and live patching    | ✅                            | ❌                              |
-| Standalone export            | ✅                            | ❌                              |
-| Plugin export (VST3, CLAP)   | ❌                            | ❌                              |
-| Automation parameters        | ❌                            | ❌                              |
-| Instrument UI editor         | –                             | ❌                              |
-| Workbench (keyboard, themes) | –                             | ✅                              |
-| Settings persistence         | –                             | ✅                              |
-| Kahuna DSL                   | 🟡 parser only                | –                               |
-| Module code editor           | –                             | ❌                              |
+| Feature                              | kahuna-compiler             | Kahuna Studio               |
+|--------------------------------------|-----------------------------|-----------------------------|
+| Workbench (keyboard, themes)         | –                           | ✅                          |
+| Settings persistence                 | –                           | ✅                          |
+| Instrument management                | ✅                          | ✅                          |
+| Patching                             | ✅                          | ❌                          |
+| Patch diagnostics                    | 🟡 first error only         | ❌                          |
+| Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
+| Standalone export                    | ✅                          | ❌                          |
+| Running and live patching            | ✅                          | ❌                          |
+| Standard units                       | ✅                          | ❌                          |
+| Polyphony and unison                 | ✅                          | ❌                          |
+| Custom units and libraries           | 🟡 only `kahuna-std` usable | ❌                          |
+| Plugin export (VST3, CLAP)           | ❌                          | ❌                          |
+| Automation parameters                | ❌                          | ❌                          |
+| Presets                              | ❌                          | ❌                          |
+| Patch format versioning              | ❌                          | ❌                          |
+| Library versioning and compatibility | ❌                          | ❌                          |
+| Toolchain version per instrument     | ❌                          | ❌                          |
+| Toolchain management                 | –                           | ❌                          |
+| Instrument UI editor                 | –                           | ❌                          |
+| Kahuna DSL                           | 🟡 parser only              | –                           |
+| Module code editor                   | –                           | ❌                          |
 
 ✅ done · 🟡 partial · ❌ not yet · – not part of this component
 
