@@ -1,4 +1,5 @@
 import { invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import { InMemoryEventBus } from '../infrastructure/InMemoryEventBus';
 import { openAppFile, openMemoryFile } from '../infrastructure/appStorage';
 import {
@@ -11,6 +12,8 @@ import {
 import { DemoAudioEngine, ExecutionService, NoCpuMonitor, TauriCpuMonitor, type ExecutionEvent } from '../execution';
 import { PatchService } from '../patching';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
+import { TauriWindowControls, type WindowFrame } from '../workbench';
+import { isMac } from '../shared/platform';
 import type { JsonStore } from '../shared/application/JsonStore';
 
 /** Every domain event in the app. Contexts only see the subset they publish or consume. */
@@ -39,6 +42,7 @@ export async function createServices() {
 
   return {
     events,
+    windowFrame: openWindowFrame(),
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
     patching,
@@ -51,6 +55,13 @@ export type AppServices = Awaited<ReturnType<typeof createServices>>;
 /* Files in the user's config directory (`%APPDATA%\kahuna` on Windows). */
 const SETTINGS_FILE = 'settings.json';
 const RECENT_INSTRUMENTS_FILE = 'recent-instruments.json';
+
+/* macOS keeps its own window buttons (`tauri.macos.conf.json`), elsewhere the window has no decorations. */
+function openWindowFrame(): WindowFrame {
+  if (!isTauri()) return { kind: 'browser' };
+  if (isMac()) return { kind: 'traffic-lights' };
+  return { kind: 'toolbar-buttons', controls: new TauriWindowControls(getCurrentWindow()) };
+}
 
 function openStorage(fileName: string): Promise<JsonStore> {
   return isTauri() ? openAppFile(fileName, invoke) : Promise.resolve(openMemoryFile());

@@ -1,0 +1,14 @@
+/* Full toolbar height and flush with the right edge, so the screen corner of a maximized window hits "Close". */
+.window-buttons { display: flex; align-self: stretch; }
+.window-buttons button {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: var(--ctl-text);
+}
+.window-buttons button:hover { background: var(--meter-track); color: var(--text); }
+.window-buttons button.close:hover { background: var(--deny); color: #fff; }

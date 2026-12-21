@@ -1,12 +1,22 @@
 import type { ReactNode } from 'react';
+import type { WindowFrame } from '../../application/WindowFrame';
+import { WindowButtons } from './WindowButtons';
 import './Toolbar.css';
 
-export function Toolbar({ children }: { children: ReactNode }) {
+interface ToolbarProps {
+  windowFrame: WindowFrame;
+  children: ReactNode;
+}
+
+/** The top bar of the app. It also serves as the title bar: its free area drags the window. */
+export function Toolbar({ windowFrame, children }: ToolbarProps) {
+  // Tauri only drags by the element carrying the attribute, not by its children.
   return (
-    <header className="toolbar">
-      <div className="logo"><img src="/toolbar-logo.png" alt="KAHUNA STUDIO" /></div>
-      <div className="spacer" />
+    <header className={`toolbar ${windowFrame.kind}`} data-tauri-drag-region>
+      <div className="logo" data-tauri-drag-region><img src="/toolbar-logo.png" alt="KAHUNA STUDIO" /></div>
+      <div className="spacer" data-tauri-drag-region />
       {children}
+      {windowFrame.kind === 'toolbar-buttons' && <WindowButtons controls={windowFrame.controls} />}
     </header>
   );
 }

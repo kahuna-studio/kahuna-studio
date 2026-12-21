@@ -8,6 +8,7 @@ import { useGlobalShortcuts } from './shortcuts/useGlobalShortcuts';
 import { createNavigationLocks } from './tile-world/navigationLocks';
 import { useStatus } from './status-bar/useStatus';
 import type { TileInfo, TileLayout } from './tile-world/tileGrid';
+import type { WindowFrame } from '../application/WindowFrame';
 import './Workbench.css';
 
 interface WorkbenchProps {
@@ -18,6 +19,7 @@ interface WorkbenchProps {
   /** Status message when the user tries to reach a tile that needs an instrument. */
   instrumentRequiredHint: string;
   toolbar: ReactNode;
+  windowFrame: WindowFrame;
   children: ReactNode;
 }
 
@@ -28,6 +30,7 @@ export function Workbench({
   instrumentName,
   instrumentRequiredHint,
   toolbar,
+  windowFrame,
   children,
 }: WorkbenchProps) {
   const status = useStatus(instrumentName ? `Instrument “${instrumentName}” loaded` : 'No instrument loaded');
@@ -60,7 +63,7 @@ export function Workbench({
   return (
     <WorkbenchContext.Provider value={api}>
       <div className="app">
-        <Toolbar>{toolbar}</Toolbar>
+        <Toolbar windowFrame={windowFrame}>{toolbar}</Toolbar>
         <TileWorld currentTile={navigation.currentTile} denial={status.denial}>
           {children}
         </TileWorld>

@@ -76,6 +76,10 @@ part of the tool’s philosophy.
 
 - The Studio frontend is written in TypeScript with React. It is embedded in a Tauri application whose backend is
   written in Rust.
+- The window has no title bar of its own: the toolbar drags it and, on Windows and Linux, holds the buttons to
+  minimize, maximize and close it. macOS keeps its native buttons, placed inside the toolbar. The macOS window
+  settings are in `src-tauri/tauri.macos.conf.json`, which replaces the whole window list of `tauri.conf.json`, so
+  changes to the window have to be made in both files.
 - The Kahuna compiler lives in a separate repository:
   [codeberg.org/kahuna-studio/kahuna-compiler](https://codeberg.org/kahuna-studio/kahuna-compiler).
 
@@ -86,21 +90,20 @@ part of the tool’s philosophy.
 | Feature                      | kahuna-compiler               | Kahuna Studio                   |
 |------------------------------|-------------------------------|---------------------------------|
 | Instrument management        | ✅                            | ✅                              |
-| Theming                      | –                             | ✅                              |
-| Settings persistence         | –                             | ✅                              |
 | Patching                     | ✅                            | ❌                              |
 | Standard units               | ✅                            | ❌                              |
 | Polyphony and unison         | ✅                            | ❌                              |
 | Custom units and libraries   | 🟡 only `kahuna-std` usable   | ❌                              |
+| Audio and MIDI devices       | ✅                            | 🟡 selection only, not used     |
 | Running and live patching    | ✅                            | ❌                              |
 | Standalone export            | ✅                            | ❌                              |
 | Plugin export (VST3, CLAP)   | ❌                            | ❌                              |
 | Automation parameters        | ❌                            | ❌                              |
-| Audio and MIDI devices       | 🟡 MIDI in, audio out         | 🟡 selection only, not used     |
 | Instrument UI editor         | –                             | ❌                              |
-| Module code editor           | –                             | ❌                              |
-| Kahuna DSL                   | 🟡 parser only                | –                               |
 | Workbench (keyboard, themes) | –                             | ✅                              |
+| Settings persistence         | –                             | ✅                              |
+| Kahuna DSL                   | 🟡 parser only                | –                               |
+| Module code editor           | –                             | ❌                              |
 
 ✅ done · 🟡 partial · ❌ not yet · – not part of this component
 

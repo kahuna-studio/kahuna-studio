@@ -1,6 +1,8 @@
 /* Public API of the workbench: the application frame that hosts the views of all contexts. */
 
 export { Workbench } from './presentation/Workbench';
+export { TauriWindowControls } from './infrastructure/TauriWindowControls';
+export type { WindowControls, WindowFrame } from './application/WindowFrame';
 export { Tile, TileBody } from './presentation/tile-world/Tile';
 export { ShortcutsTile } from './presentation/shortcuts/ShortcutsTile';
 export { shortcutsTile } from './presentation/shortcuts/tileInfo';

@@ -23,6 +23,7 @@ export function App({ services }: { services: AppServices }) {
         startTileId={START_TILE_ID}
         instrumentName={instrument?.name ?? null}
         instrumentRequiredHint={INSTRUMENT_REQUIRED_HINT}
+        windowFrame={services.windowFrame}
         toolbar={<><IoIndicators /><CpuIndicator /><RunButton /></>}
       >
         <WorkbenchPolicies events={services.events} />
