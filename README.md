@@ -85,8 +85,14 @@ part of the tool’s philosophy.
   a process: `catalog` for the units a patch can use, `analyze` for the errors of a patch. It takes the executable
   named by the environment variable `KAHUNA_COMPILER`, else `kahuna-compiler` from the `PATH`. In a browser
   (`npm run dev`) a mock takes its place.
-- The patch is held in the format of the compiler's `patch.json` (`src/patching/domain/Patch.ts`). Patches are not
-  loaded or saved yet: every opened instrument shows `src/patching/domain/defaultPatch.json`.
+- The patch is held in the format of the compiler's `patch.json` (`src/patching/domain/Patch.ts`). Opening an
+  instrument reads its `patch.json` and asks the compiler for the catalog. An instrument without the file shows
+  `src/patching/domain/defaultPatch.json`. Patches are not saved yet.
+- The patch is drawn with [React Flow](https://reactflow.dev), used only in `src/patching/presentation`: units with
+  the ports the catalog names, regions as frames around their nodes, modulations as dashed cables. Positions are
+  computed (`patchLayout.ts`). The canvas can be panned and zoomed, nothing on it can be changed yet.
+- The patch is not shown, and the reason is given instead, if the `kahuna` entry of the instrument does not admit
+  the toolchain 0.1.0, if `patch.json` cannot be parsed, or if the compiler cannot deliver the catalog.
 
 ---
 
@@ -97,7 +103,7 @@ part of the tool’s philosophy.
 | Workbench (keyboard, themes)         | –                           | ✅                          |
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
-| Patching                             | ✅                          | ❌                          |
+| Patching                             | ✅                          | 🟡 view only                |
 | Patch diagnostics                    | ✅                          | ❌                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |

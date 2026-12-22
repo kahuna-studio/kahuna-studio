@@ -10,7 +10,13 @@ import {
   type InstrumentEvent,
 } from '../instrument-management';
 import { DemoAudioEngine, ExecutionService, NoCpuMonitor, TauriCpuMonitor, type ExecutionEvent } from '../execution';
-import { MockPatchCompiler, PatchService, TauriPatchCompiler } from '../patching';
+import {
+  MockPatchCompiler,
+  MockPatchRepository,
+  PatchService,
+  TauriPatchCompiler,
+  TauriPatchRepository,
+} from '../patching';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
 import { TauriWindowControls, type WindowFrame } from '../workbench';
 import { isMac } from '../shared/platform';
@@ -34,8 +40,9 @@ export async function createServices() {
     : new MockWorkspace(); // `npm run dev` in a browser
   const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
   const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
-  const patching = new PatchService(events);
+  const patchRepository = isTauri() ? new TauriPatchRepository(invoke) : new MockPatchRepository();
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
+  const patching = new PatchService(events, patchRepository, patchCompiler);
   const session = new InstrumentSession(workspace, events);
 
   // Closing or switching instruments must not lose unsaved patch edits.
@@ -47,7 +54,6 @@ export async function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
     patching,
-    patchCompiler,
     settings: new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog),
   };
 }

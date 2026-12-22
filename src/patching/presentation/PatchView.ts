@@ -1,79 +1,98 @@
-import { allNodes, parsePortReference, type PatchDocument, type PatchNode, type Port } from '../domain/Patch';
+import type { Catalog, PortDescription } from '../domain/Catalog';
+import {
+  allNodes,
+  parsePortReference,
+  type PatchDocument,
+  type PatchNode,
+  type Port,
+} from '../domain/Patch';
+import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
 
-/* View model of the patch editor: where nodes, ports and wires are drawn. Positions are a
-   presentation concern; until they are stored with the patch, nodes are laid out in
-   columns by their distance from the signal sources. Without the catalog, a node shows the
-   ports that have a cable, and regions are not drawn as frames. Pure functions. */
+/* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
+   Positions are a presentation concern; until they are stored with the patch, they are computed.
+   Pure functions. */
 
-export const NODE_WIDTH = 155;
-export const NODE_HEIGHT = 64;
+export const NODE_WIDTH = 176;
+const HEADER_HEIGHT = 42;
+const PORT_ROW_HEIGHT = 20;
+const NODE_PADDING = 8;
+/** The room inside of a region for the ports it offers to its nodes, such as the voice of `poly`. */
+export const LANE_PORT_WIDTH = 110;
 
 export interface PatchView {
-  width: number;
-  height: number;
+  /** Regions come before the nodes inside of them. */
   nodes: NodeView[];
   wires: WireView[];
 }
 
-export interface NodeView {
+export interface NodeView extends Box {
   id: string;
-  kindLabel: string;
-  name: string;
-  x: number;
-  y: number;
-  ports: PortView[];
+  /** The enclosing region; `x` and `y` are relative to it. */
+  parentId?: string;
+  isRegion: boolean;
+  caption: string;
+  inputs: PortView[];
+  /** The outputs of a region face its inside. */
+  outputs: PortView[];
 }
 
 export interface PortView {
-  key: string;
+  id: string;
   name: string;
-  side: 'in' | 'out';
+  kind?: PortDescription['kind'];
   /** Vertical position relative to the node. */
   offsetY: number;
 }
 
 export interface WireView {
-  key: string;
-  path: string;
-}
-
-interface Point {
-  x: number;
-  y: number;
+  id: string;
+  source: string;
+  sourcePort: string;
+  target: string;
+  targetPort: string;
+  kind?: PortDescription['kind'];
+  isModulation: boolean;
 }
 
 interface Cable {
   from: Port;
   to: Port;
+  isModulation: boolean;
 }
 
-interface ConnectedPorts {
-  inputs: string[];
-  outputs: string[];
+interface NodePorts {
+  inputs: PortView[];
+  outputs: PortView[];
 }
 
-type Ports = Map<string, ConnectedPorts>;
-
-const MARGIN = 40;
-const COLUMN_GAP = 100;
-const ROW_GAP = 40;
-
-export function toPatchView(patch: PatchDocument): PatchView {
+export function toPatchView(patch: PatchDocument, catalog: Catalog): PatchView {
   const patchNodes = allNodes(patch);
   const cables = readCables(patch, new Set(patchNodes.map((node) => node.id)));
-  const ports = connectedPorts(patchNodes, cables);
-  const positions = layoutNodes(patchNodes, cables);
-  const nodes = patchNodes.map((node) => toNodeView(node, positions.get(node.id)!, ports.get(node.id)!));
-  const wires = cables.map(({ from, to }) => ({
-    key: `${from.node}.${portName(from)}->${to.node}.${portName(to)}`,
-    path: wirePath(portPoint(ports, positions, from, 'out'), portPoint(ports, positions, to, 'in')),
-  }));
+  const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, catalog, cables)]));
+  const boxes = layoutPatch(patch.nodes, cables.map(({ from, to }) => ({ from: from.node, to: to.node })), {
+    unit: (node) => unitSize(ports.get(node.id)!),
+    region: (node) => regionFrame(ports.get(node.id)!),
+  });
+  const parents = parentsOf(patchNodes);
 
   return {
-    width: Math.max(0, ...nodes.map((node) => node.x + NODE_WIDTH)) + MARGIN,
-    height: Math.max(0, ...nodes.map((node) => node.y + NODE_HEIGHT)) + MARGIN,
-    nodes,
-    wires,
+    nodes: patchNodes.map((node) => ({
+      id: node.id,
+      ...(parents.has(node.id) && { parentId: parents.get(node.id) }),
+      isRegion: node.kind === 'region',
+      caption: captionOf(node, catalog),
+      ...boxes.get(node.id)!,
+      ...ports.get(node.id)!,
+    })),
+    wires: cables.map(({ from, to, isModulation }) => ({
+      id: `${from.node}.${portName(from)}->${to.node}.${portName(to)}`,
+      source: from.node,
+      sourcePort: portName(from),
+      target: to.node,
+      targetPort: portName(to),
+      kind: ports.get(from.node)!.outputs.find((port) => port.id === portName(from))?.kind,
+      isModulation,
+    })),
   };
 }
 
@@ -82,82 +101,98 @@ function readCables(patch: PatchDocument, nodeIds: Set<string>): Cable[] {
   return (patch.edges ?? []).flatMap((edge) => {
     const from = parsePortReference(edge.from);
     const to = parsePortReference(edge.to);
-    return from && to && nodeIds.has(from.node) && nodeIds.has(to.node) ? [{ from, to }] : [];
+    const isModulation = edge.amount !== undefined && edge.amount !== null;
+    return from && to && nodeIds.has(from.node) && nodeIds.has(to.node) ? [{ from, to, isModulation }] : [];
   });
 }
 
-function connectedPorts(nodes: PatchNode[], cables: Cable[]): Ports {
-  return new Map(nodes.map((node) => [node.id, {
-    inputs: distinct(cables.filter((cable) => cable.to.node === node.id).map((cable) => portName(cable.to))),
-    outputs: distinct(cables.filter((cable) => cable.from.node === node.id).map((cable) => portName(cable.from))),
-  }]));
+/* The ports the catalog names, and those that have a cable without being named, e.g. of an unknown unit. */
+function portsOf(node: PatchNode, catalog: Catalog, cables: Cable[]): NodePorts {
+  const description = describe(node, catalog);
+  const connectedInputs = cables.filter((cable) => cable.to.node === node.id).map((cable) => cable.to);
+  const connectedOutputs = cables.filter((cable) => cable.from.node === node.id).map((cable) => cable.from);
+  const inputs = listPorts(description?.inputs ?? [], connectedInputs);
+  const outputs = listPorts(description?.outputs ?? [], connectedOutputs);
+  /* A region has both on its left side, its outputs below its inputs. */
+  const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
+
+  return { inputs: inRows(inputs, 0), outputs: inRows(outputs, firstOutputRow) };
 }
 
-function distinct(names: string[]): string[] {
-  return [...new Set(names)];
+function describe(node: PatchNode, catalog: Catalog) {
+  switch (node.kind) {
+    case 'interface':
+      return catalog.interfaces.find((candidate) => candidate.interface === node.interface);
+    case 'merge':
+      return catalog.merge;
+    default:
+      return catalog.units.find((candidate) => candidate.unit === unitOf(node));
+  }
+}
+
+/* A variadic input appears once per connection. */
+function listPorts(described: PortDescription[], connected: Port[]): Omit<PortView, 'offsetY'>[] {
+  const known = described.flatMap(({ name, kind, arity }) => {
+    const indexed = connected
+      .filter((port) => port.port === name && port.index !== undefined)
+      .sort((first, second) => first.index! - second.index!)
+      .map(portName);
+    const ids = arity === 'variadic' && indexed.length > 0 ? [...new Set(indexed)] : [name];
+    return ids.map((id) => ({ id, name: id, kind }));
+  });
+  const unknown = [...new Set(connected.map(portName))]
+    .filter((id) => !known.some((port) => port.id === id))
+    .map((id) => ({ id, name: id }));
+  return [...known, ...unknown];
+}
+
+function inRows(ports: Omit<PortView, 'offsetY'>[], firstRow: number): PortView[] {
+  return ports.map((port, row) => ({
+    ...port,
+    offsetY: HEADER_HEIGHT + (firstRow + row) * PORT_ROW_HEIGHT + PORT_ROW_HEIGHT / 2,
+  }));
 }
 
 function portName({ port, index }: Port): string {
   return index === undefined ? port : `${port}[${index}]`;
 }
 
-function toNodeView(node: PatchNode, position: Point, ports: ConnectedPorts): NodeView {
+function unitSize({ inputs, outputs }: NodePorts): Size {
+  return { width: NODE_WIDTH, height: heightOfRows(Math.max(inputs.length, outputs.length)) };
+}
+
+function regionFrame({ inputs, outputs }: NodePorts): Frame {
   return {
-    id: node.id,
-    kindLabel: node.kind.toUpperCase(),
-    name: node.id,
-    ...position,
-    ports: [...portViews(ports.inputs, 'in'), ...portViews(ports.outputs, 'out')],
+    insetLeft: outputs.length > 0 ? LANE_PORT_WIDTH + 2 * FRAME_PADDING : FRAME_PADDING,
+    insetTop: HEADER_HEIGHT + NODE_PADDING,
+    minHeight: heightOfRows(inputs.length + outputs.length),
   };
 }
 
-function portViews(ports: readonly string[], side: PortView['side']): PortView[] {
-  return ports.map((name, index) => ({ key: `${side}:${name}`, name, side, offsetY: portOffset(index, ports.length) }));
+function heightOfRows(rows: number): number {
+  return HEADER_HEIGHT + rows * PORT_ROW_HEIGHT + NODE_PADDING;
 }
 
-function portOffset(index: number, count: number): number {
-  return (NODE_HEIGHT * (index + 1)) / (count + 1);
-}
-
-function layoutNodes(nodes: PatchNode[], cables: Cable[]): Map<string, Point> {
-  const depths = nodeDepths(nodes, cables);
-  const rowsUsed = new Map<number, number>();
-  const positions = new Map<string, Point>();
-
-  for (const node of nodes) {
-    const depth = depths.get(node.id)!;
-    const row = rowsUsed.get(depth) ?? 0;
-    rowsUsed.set(depth, row + 1);
-    positions.set(node.id, {
-      x: MARGIN + depth * (NODE_WIDTH + COLUMN_GAP),
-      y: MARGIN + row * (NODE_HEIGHT + ROW_GAP),
-    });
-  }
-  return positions;
-}
-
-/* Longest path from any source, relaxed once per node, so feedback loops terminate. */
-function nodeDepths(nodes: PatchNode[], cables: Cable[]): Map<string, number> {
-  const depths = new Map(nodes.map((node) => [node.id, 0]));
-  for (let pass = 0; pass < nodes.length; pass++) {
-    for (const { from, to } of cables) {
-      const candidate = depths.get(from.node)! + 1;
-      if (candidate > depths.get(to.node)! && candidate < nodes.length) depths.set(to.node, candidate);
+function captionOf(node: PatchNode, catalog: Catalog): string {
+  switch (node.kind) {
+    case 'interface':
+      return node.interface;
+    case 'merge':
+      return `merge · ${node.mode}`;
+    default: {
+      const name = catalog.units.find((candidate) => candidate.unit === unitOf(node))?.shortName;
+      const caption = name ?? `${unitOf(node)} (unknown)`;
+      return node.kind === 'region' ? `${caption} · ${node.lanes} lanes` : caption;
     }
   }
-  return depths;
 }
 
-function portPoint(ports: Ports, positions: Map<string, Point>, port: Port, side: PortView['side']): Point {
-  const names = ports.get(port.node)![side === 'in' ? 'inputs' : 'outputs'];
-  const position = positions.get(port.node)!;
-  return {
-    x: position.x + (side === 'in' ? 0 : NODE_WIDTH),
-    y: position.y + portOffset(names.indexOf(portName(port)), names.length),
-  };
+function unitOf(node: Exclude<PatchNode, { kind: 'interface' | 'merge' }>): string {
+  return node.kind === 'region' ? node.region : node.unit;
 }
 
-function wirePath(from: Point, to: Point): string {
-  const bend = Math.max(40, Math.abs(to.x - from.x) / 2);
-  return `M ${from.x} ${from.y} C ${from.x + bend} ${from.y}, ${to.x - bend} ${to.y}, ${to.x} ${to.y}`;
+function parentsOf(nodes: PatchNode[]): Map<string, string> {
+  return new Map(
+    nodes.flatMap((node) => (node.kind === 'region' ? node.nodes.map((child) => [child.id, node.id] as const) : [])),
+  );
 }

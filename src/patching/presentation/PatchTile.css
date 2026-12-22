@@ -1,40 +1,62 @@
-.patch-viewport { position: absolute; inset: 0; overflow: hidden; }
-.patch-viewport.grid {
-  background-image: radial-gradient(var(--node-border) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
+.patch-viewport { position: absolute; inset: 42px 0 0; }
 
-.patch-canvas {
+.patch-message {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%) scale(var(--zoom, 1));
-  transition: transform .2s ease;
+  inset: 50% 10% auto;
+  transform: translateY(-50%);
+  margin: 0;
+  text-align: center;
+  white-space: pre-wrap;
+  color: var(--muted);
+  font: 0.75rem monospace;
 }
-.patch-wires { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
-.patch-wires path { fill: none; stroke: var(--accent); stroke-width: 2; opacity: .8; }
+.patch-message.failed { color: var(--deny); }
 
-.node {
-  position: absolute;
-  background: var(--node);
+.patch-viewport .react-flow {
+  --xy-background-color: transparent;
+  --xy-edge-stroke: var(--accent);
+  --xy-edge-stroke-width: 1.5;
+  --xy-attribution-background-color: transparent;
+}
+.patch-viewport .react-flow__attribution { bottom: auto; top: 0; opacity: .5; }
+.patch-viewport .react-flow__edge.event path { stroke: var(--text); }
+.patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
+
+.node, .region {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   border: 1px solid var(--node-border);
   border-radius: 7px;
-  padding: 12px;
-  box-shadow: 0 8px 20px var(--node-sh);
 }
-.node small { display: block; color: var(--node-sub); font: 0.5625rem monospace; margin-bottom: 7px; }
-.node strong { font-size: 0.75rem; }
-.node .port {
+.node { background: var(--node); box-shadow: 0 8px 20px var(--node-sh); }
+.region { background: var(--edge-soft); border-style: dashed; }
+
+.node header, .region header { padding: 7px 10px 0; line-height: 1.3; white-space: nowrap; }
+.node small, .region small { display: block; color: var(--node-sub); font: 0.5625rem monospace; }
+.node strong, .region strong { font-size: 0.75rem; color: var(--text); }
+
+.port-name {
   position: absolute;
-  width: 12px;
-  height: 12px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font: 0.5625rem monospace;
+  white-space: nowrap;
+}
+.port-name.in { left: 10px; }
+.port-name.out { right: 10px; }
+.region .port-name.lane { right: auto; left: 10px; }
+
+.patch-viewport .react-flow__handle.port {
+  width: 10px;
+  height: 10px;
   background: var(--port);
   border: 2px solid var(--port-ring);
+  cursor: inherit;
 }
+.patch-viewport .react-flow__handle.port.event { border-radius: 2px; }
 
-.zoom { position: absolute; right: 16px; bottom: 15px; display: flex; gap: 4px; }
+.zoom { position: absolute; right: 16px; bottom: 15px; z-index: 5; display: flex; gap: 4px; }
 .zoom button {
   background: var(--ctl-bg);
   border: 1px solid var(--ctl-border);
@@ -45,14 +67,11 @@
 }
 .zoom button:hover, .zoom button.active { border-color: var(--accent); color: var(--text); }
 
-@media (prefers-reduced-motion: reduce) {
-  .patch-canvas { transition: none; }
-}
-
 .patch-notice {
   position: absolute;
   left: 20px;
   bottom: 15px;
+  z-index: 5;
   margin: 0;
   padding: 5px 10px;
   border: 1px solid var(--node-border);

@@ -29,6 +29,7 @@ pub fn run() {
             copy_instrument,
             move_instrument,
             list_examples,
+            read_patch,
             read_app_file,
             write_app_file,
             cpu_load,
@@ -187,6 +188,12 @@ fn move_instrument(source: String, target: String, details: InstrumentDetails) -
 #[command]
 fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
     instruments::prepare_examples(&cache_directory(&app)?).map_err(|e| e.to_string())
+}
+
+/// The text of the `patch.json` of the instrument at `path`, or `None` if it has none yet.
+#[command]
+fn read_patch(path: String) -> Result<Option<String>, String> {
+    instruments::read_patch(Path::new(&path))
 }
 
 /// The contents of a file in the app's config directory, or `None` if it does not exist yet.

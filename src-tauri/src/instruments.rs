@@ -6,6 +6,7 @@
 //! `lib.rs` only pass arguments through.
 
 use kahuna_patch::instrument::{INSTRUMENT_FILE, InstrumentMetadata};
+use kahuna_patch::patch_graph::PatchGraph;
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -16,6 +17,10 @@ use std::path::{Path, PathBuf};
 /// The toolchain requirement written into new instruments. It has to include the version of the
 /// pinned compiler.
 const NEW_INSTRUMENT_TOOLCHAIN: &str = "0.1";
+
+/// The toolchain whose `patch.json` the Studio reads.
+const STUDIO_TOOLCHAIN: Version = Version::new(0, 1, 0);
+const PATCH_FILE: &str = "patch.json";
 
 /// What the Studio finds at a stored path. Sent to the webview as `{ "status": "found", ... }`.
 #[derive(Debug, PartialEq, Serialize)]
@@ -60,6 +65,24 @@ pub fn read_instrument(directory: &Path, examples_directory: &Path) -> Instrumen
         Ok(None) => InstrumentStatus::Missing,
         Err(message) => InstrumentStatus::Invalid { message },
     }
+}
+
+/// The text of the `patch.json` of the instrument in `directory`, `None` if it has none yet. Refused if
+/// the instrument requires a toolchain whose patches the Studio does not know, or if the patch cannot
+/// be read.
+pub fn read_patch(directory: &Path) -> Result<Option<String>, String> {
+    InstrumentMetadata::from_dir_for_toolchain(directory, &STUDIO_TOOLCHAIN).map_err(|error| format!("{error:#}"))?;
+
+    let file = directory.join(PATCH_FILE);
+    let contents = match fs::read_to_string(&file) {
+        Ok(contents) => contents,
+        Err(error) if is_absent(&error) => return Ok(None),
+        Err(error) => return Err(format!("Cannot read {}: {error}", file.display())),
+    };
+    contents
+        .parse::<PatchGraph>()
+        .map_err(|diagnostics| format!("Cannot read {}:\n{diagnostics}", file.display()))?;
+    Ok(Some(contents))
 }
 
 /// Writes `instrument.toml` into `directory`, which is created if needed. A new instrument requires
@@ -468,6 +491,42 @@ mod tests {
             let status = read_instrument(Path::new(directory), &examples_directory(cache.path()));
             assert!(matches!(status, InstrumentStatus::Found { read_only: true, .. }), "{directory}");
         }
+    }
+
+    #[test]
+    fn reads_the_patch_of_every_example() {
+        let cache = TestDirectory::empty();
+
+        for example in prepare_examples(cache.path()).unwrap() {
+            assert!(read_patch(Path::new(&example)).unwrap().is_some(), "{example}");
+        }
+    }
+
+    #[test]
+    fn an_instrument_without_patch_file_has_no_patch_yet() {
+        let directory = TestDirectory::with_instrument(VALID);
+
+        assert_eq!(read_patch(directory.path()), Ok(None));
+    }
+
+    #[test]
+    fn the_patch_of_another_toolchain_is_not_read() {
+        let directory = TestDirectory::with_instrument(&VALID.replace("kahuna = \"0.1\"", "kahuna = \"0.2\""));
+        fs::write(directory.path().join("patch.json"), r#"{"nodes":[]}"#).unwrap();
+
+        let reason = read_patch(directory.path()).unwrap_err();
+
+        assert!(reason.contains("0.2") && reason.contains("0.1.0"), "{reason}");
+    }
+
+    #[test]
+    fn a_patch_that_cannot_be_parsed_is_refused_with_the_reason() {
+        let directory = TestDirectory::with_instrument(VALID);
+        fs::write(directory.path().join("patch.json"), r#"{"nodes":[{"id":"a","kind":"gadget"}]}"#).unwrap();
+
+        let reason = read_patch(directory.path()).unwrap_err();
+
+        assert!(reason.contains("gadget"), "{reason}");
     }
 
     #[test]

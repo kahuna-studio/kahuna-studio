@@ -1,38 +1,74 @@
 import { describe, expect, it } from 'vitest';
+import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchDocument } from '../domain/Patch';
-import { NODE_HEIGHT, NODE_WIDTH, toPatchView } from './PatchView';
+import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
+import { toPatchView, type NodeView, type PatchView } from './PatchView';
 
-const patch = defaultPatch as PatchDocument;
+const catalog: Catalog = await new MockPatchCompiler().catalog();
+const view = toPatchView(defaultPatch as PatchDocument, catalog);
+
+const node = (id: string, patchView: PatchView = view) => patchView.nodes.find((candidate) => candidate.id === id)!;
+const portIds = (ports: NodeView['inputs']) => ports.map((port) => port.id);
+
+function overlap(first: NodeView, second: NodeView) {
+  return first.x < second.x + second.width && second.x < first.x + first.width
+    && first.y < second.y + second.height && second.y < first.y + first.height;
+}
 
 describe('toPatchView', () => {
-  it('places every node, also those of regions, right of its sources', () => {
-    const view = toPatchView(patch);
-    const x = (id: string) => view.nodes.find((node) => node.id === id)!.x;
-
-    expect(view.nodes).toHaveLength(9);
-    expect(x('midi_in_0')).toBeLessThan(x('voices_0'));
-    expect(x('voices_0')).toBeLessThan(x('freq_0'));
-    expect(x('voices_merge_0')).toBeLessThan(x('audio_out_0'));
+  it('shows every port of the catalog, connected or not', () => {
+    expect(portIds(node('adsr_0').inputs)).toEqual(['gate', 'attack', 'decay', 'sustain', 'release']);
   });
 
-  it('shows the connected ports, variadic ones with their index', () => {
-    const vca = toPatchView(patch).nodes.find((node) => node.id === 'vca_0')!;
-
-    expect(vca.ports.map((port) => port.key)).toEqual(['in:in[0]', 'in:in[1]', 'out:out']);
+  it('shows a variadic input once per connection', () => {
+    expect(portIds(node('vca_0').inputs)).toEqual(['in[0]', 'in[1]']);
   });
 
-  it('draws one wire per edge, starting at the output port', () => {
-    const view = toPatchView(patch);
-    const source = view.nodes[0];
+  it('frames the nodes of a region, which list after it', () => {
+    const region = node('voices_0');
+    const children = view.nodes.filter((candidate) => candidate.parentId === region.id);
 
-    expect(view.wires).toHaveLength(10);
-    expect(view.wires[0].path.startsWith(`M ${source.x + NODE_WIDTH} ${source.y + NODE_HEIGHT / 2}`)).toBe(true);
+    expect(region.isRegion).toBe(true);
+    expect(children.length).toBeGreaterThan(0);
+    for (const child of children) {
+      expect(view.nodes.indexOf(child)).toBeGreaterThan(view.nodes.indexOf(region));
+      expect(child.x).toBeGreaterThan(0);
+      expect(child.x + child.width).toBeLessThan(region.width);
+      expect(child.y + child.height).toBeLessThan(region.height);
+    }
+  });
+
+  it('places sources left of their targets and no node on another one', () => {
+    expect(node('midi_in_0').x).toBeLessThan(node('voices_0').x);
+    expect(node('voices_0').x).toBeLessThan(node('audio_out_0').x);
+    for (const first of view.nodes) {
+      const siblings = view.nodes.filter((other) => other !== first && other.parentId === first.parentId);
+      expect(siblings.filter((other) => overlap(first, other))).toEqual([]);
+    }
+  });
+
+  it('draws one wire per edge, between ports that the nodes have', () => {
+    expect(view.wires).toHaveLength(defaultPatch.edges.length);
+    for (const wire of view.wires) {
+      expect(portIds(node(wire.source).outputs)).toContain(wire.sourcePort);
+      expect(portIds(node(wire.target).inputs)).toContain(wire.targetPort);
+    }
+  });
+
+  it('shows the cabled ports of a unit the catalog does not know', () => {
+    const unknown = toPatchView({
+      nodes: [{ kind: 'module', id: 'a', unit: 'x/y' }, { kind: 'module', id: 'b', unit: 'x/y' }],
+      edges: [{ from: 'a.out', to: 'b.in' }],
+    }, catalog);
+
+    expect(node('a', unknown).caption).toBe('x/y (unknown)');
+    expect(portIds(node('b', unknown).inputs)).toEqual(['in']);
   });
 
   it('leaves out edges to unknown nodes', () => {
     const dangling: PatchDocument = { nodes: [], edges: [{ from: 'a.out', to: 'b.in' }] };
 
-    expect(toPatchView(dangling)).toMatchObject({ nodes: [], wires: [] });
+    expect(toPatchView(dangling, catalog)).toEqual({ nodes: [], wires: [] });
   });
 });
