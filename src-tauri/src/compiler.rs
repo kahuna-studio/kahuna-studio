@@ -80,6 +80,13 @@ impl Compiler {
 mod tests {
     use super::*;
 
+    const DEFAULT_PATCH: &str = include_str!("../../src/patching/domain/defaultPatch.json");
+
+    #[test]
+    fn the_default_patch_of_the_editor_can_be_read() {
+        assert!(DEFAULT_PATCH.parse::<kahuna_patch::patch_graph::PatchGraph>().is_ok());
+    }
+
     #[test]
     fn a_compiler_that_is_not_there_is_named_with_the_variable_that_sets_it() {
         let error = Compiler::new("/nonexistent/kahuna-compiler").analyze(Path::new("."), "{}").unwrap_err();
@@ -102,6 +109,7 @@ mod tests {
 
         assert!(!catalog["units"].as_array().unwrap().is_empty());
         assert_eq!(compiler.analyze(instrument, &patch).unwrap(), Value::Array(Vec::new()));
+        assert_eq!(compiler.analyze(instrument, DEFAULT_PATCH).unwrap(), Value::Array(Vec::new()));
         assert_eq!(compiler.analyze(instrument, "not json").unwrap()[0]["code"], "invalid_json");
         assert!(!instrument.join(".kahuna").exists());
         let _ = fs::remove_dir_all(&cache);

@@ -85,6 +85,8 @@ part of the tool’s philosophy.
   a process: `catalog` for the units a patch can use, `analyze` for the errors of a patch. It takes the executable
   named by the environment variable `KAHUNA_COMPILER`, else `kahuna-compiler` from the `PATH`. In a browser
   (`npm run dev`) a mock takes its place.
+- The patch is held in the format of the compiler's `patch.json` (`src/patching/domain/Patch.ts`). Patches are not
+  loaded or saved yet: every opened instrument shows `src/patching/domain/defaultPatch.json`.
 
 ---
 

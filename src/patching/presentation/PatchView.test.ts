@@ -1,24 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { createDefaultPatch } from '../domain/defaultPatch';
-import { EMPTY_PATCH } from '../domain/Patch';
-import { NODE_HEIGHT, toPatchView } from './PatchView';
+import defaultPatch from '../domain/defaultPatch.json';
+import type { PatchDocument } from '../domain/Patch';
+import { NODE_HEIGHT, NODE_WIDTH, toPatchView } from './PatchView';
+
+const patch = defaultPatch as PatchDocument;
 
 describe('toPatchView', () => {
-  it('places a signal chain in successive columns on one row', () => {
-    const view = toPatchView(createDefaultPatch());
-    const xs = view.nodes.map((node) => node.x);
-    expect(xs).toEqual([...xs].sort((a, b) => a - b));
-    expect(new Set(view.nodes.map((node) => node.y)).size).toBe(1);
+  it('places every node, also those of regions, right of its sources', () => {
+    const view = toPatchView(patch);
+    const x = (id: string) => view.nodes.find((node) => node.id === id)!.x;
+
+    expect(view.nodes).toHaveLength(9);
+    expect(x('midi_in_0')).toBeLessThan(x('voices_0'));
+    expect(x('voices_0')).toBeLessThan(x('freq_0'));
+    expect(x('voices_merge_0')).toBeLessThan(x('audio_out_0'));
   });
 
-  it('draws one wire per connection, starting at the output port', () => {
-    const view = toPatchView(createDefaultPatch());
+  it('shows the connected ports, variadic ones with their index', () => {
+    const vca = toPatchView(patch).nodes.find((node) => node.id === 'vca_0')!;
+
+    expect(vca.ports.map((port) => port.key)).toEqual(['in:in[0]', 'in:in[1]', 'out:out']);
+  });
+
+  it('draws one wire per edge, starting at the output port', () => {
+    const view = toPatchView(patch);
     const source = view.nodes[0];
-    expect(view.wires).toHaveLength(3);
-    expect(view.wires[0].path.startsWith(`M ${source.x + 155} ${source.y + NODE_HEIGHT / 2}`)).toBe(true);
+
+    expect(view.wires).toHaveLength(10);
+    expect(view.wires[0].path.startsWith(`M ${source.x + NODE_WIDTH} ${source.y + NODE_HEIGHT / 2}`)).toBe(true);
   });
 
-  it('handles an empty patch', () => {
-    expect(toPatchView(EMPTY_PATCH)).toMatchObject({ nodes: [], wires: [] });
+  it('leaves out edges to unknown nodes', () => {
+    const dangling: PatchDocument = { nodes: [], edges: [{ from: 'a.out', to: 'b.in' }] };
+
+    expect(toPatchView(dangling)).toMatchObject({ nodes: [], wires: [] });
   });
 });

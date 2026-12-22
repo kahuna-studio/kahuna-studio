@@ -1,12 +1,12 @@
 import type { EventSubscriber } from '../../shared/application/EventBus';
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
-import { createDefaultPatch } from '../domain/defaultPatch';
-import type { Patch } from '../domain/Patch';
+import defaultPatch from '../domain/defaultPatch.json';
+import type { PatchDocument } from '../domain/Patch';
 
 export interface LoadedPatch {
   instrument: InstrumentReference;
-  patch: Patch;
+  patch: PatchDocument;
   /** Patches of read-only instruments can be viewed, not edited. */
   readOnly: boolean;
 }
@@ -21,7 +21,7 @@ export class PatchService {
 
   constructor(instrumentEvents: EventSubscriber<InstrumentEvent>) {
     instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => {
-      this.store.set({ instrument, patch: createDefaultPatch(), readOnly: instrument.access === 'read-only' });
+      this.store.set({ instrument, patch: defaultPatch as PatchDocument, readOnly: instrument.access === 'read-only' });
     });
 
     // The patch in memory carries over to the copy; once patches are stored, write it there.

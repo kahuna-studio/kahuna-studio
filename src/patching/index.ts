@@ -1,6 +1,6 @@
 /* Public API of the patching context (core domain). */
 
-export type { Patch, PatchNode, Connection, PortRef } from './domain/Patch';
+export type { PatchDocument, PatchNode, Edge, PortReference } from './domain/Patch';
 export { PatchService, type LoadedPatch } from './application/PatchService';
 export type { PatchCompiler } from './application/PatchCompiler';
 export type { Catalog, UnitDescription, PortDescription, InterfaceDescription, MergeDescription } from './domain/Catalog';

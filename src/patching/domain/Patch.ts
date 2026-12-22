@@ -1,67 +1,83 @@
-import { err, ok, type Result } from '../../shared/domain/Result';
+/* The patch of an instrument in the format of `patch.json`, as `schemas/patch.schema.json` of the
+   compiler describes it. Loaded objects may carry fields that these types don't name: a change
+   copies the objects it touches (`{ ...node }`), so that such fields are kept. */
 
-/* The patch: nodes with typed ports and the connections between them. Immutable;
-   every change returns a new Patch or an error explaining why it is not allowed. */
-
-export type NodeKind = 'interface' | 'module' | 'operator';
-
-export interface PatchNode {
-  readonly id: string;
-  readonly kind: NodeKind;
-  readonly name: string;
-  readonly inputs: readonly string[];
-  readonly outputs: readonly string[];
+export interface PatchDocument {
+  readonly $schema?: string;
+  /** The nodes outside of all regions; a region lists the nodes inside of it. */
+  readonly nodes: readonly PatchNode[];
+  /** One list for the whole patch: node ids are unique across all regions. */
+  readonly edges?: readonly Edge[];
+  /** Values of unconnected input ports, by port, e.g. `"adsr_0.release": 1.5`. */
+  readonly defaults?: Readonly<Record<PortReference, DefaultValue>>;
 }
 
-export interface PortRef {
-  readonly node: string;
-  readonly port: string;
+export type PatchNode = InterfaceNode | RegionNode | UnitNode | MergeNode;
+
+export interface InterfaceNode {
+  readonly kind: 'interface';
+  readonly id: string;
+  readonly interface: 'midi_in' | 'midi_out' | 'audio_in' | 'audio_out';
+}
+
+/** A frame around `nodes` that runs them once per lane. */
+export interface RegionNode {
+  readonly kind: 'region';
+  readonly id: string;
+  /** The unit of the region, e.g. `kahuna-std/poly`. */
+  readonly region: string;
+  readonly lanes: number;
+  readonly nodes: readonly PatchNode[];
+}
+
+export interface UnitNode {
+  readonly kind: 'module' | 'converter' | 'operator';
+  readonly id: string;
+  /** `library/name`, e.g. `kahuna-std/adsr`. */
+  readonly unit: string;
+}
+
+/** Combines the lanes of the region it is in; the one way out of a region. */
+export interface MergeNode {
+  readonly kind: 'merge';
+  readonly id: string;
+  readonly mode: 'average' | 'sum';
 }
 
 /** Signal flows from an output port to an input port. */
-export interface Connection {
-  readonly from: PortRef;
-  readonly to: PortRef;
+export interface Edge {
+  readonly from: PortReference;
+  readonly to: PortReference;
+  /** Makes the edge a modulation: `amount` times the source is added to the value of the port. */
+  readonly amount?: number | null;
 }
 
-export interface Patch {
-  readonly nodes: readonly PatchNode[];
-  readonly connections: readonly Connection[];
+/** `node.port`, with the index of the connection for variadic inputs: `vca_0.in[1]`. */
+export type PortReference = string;
+
+export type DefaultValue = number | boolean;
+
+export interface Port {
+  readonly node: string;
+  readonly port: string;
+  readonly index?: number;
 }
 
-export type PatchError =
-  | { type: 'duplicate-node'; node: string }
-  | { type: 'unknown-output'; port: PortRef }
-  | { type: 'unknown-input'; port: PortRef }
-  | { type: 'input-already-connected'; port: PortRef };
+const PORT_REFERENCE = /^([A-Za-z_][A-Za-z0-9_-]*)\.([A-Za-z_][A-Za-z0-9_]*)(?:\[([0-9]+)])?$/;
 
-export const EMPTY_PATCH: Patch = { nodes: [], connections: [] };
-
-export function addNode(patch: Patch, node: PatchNode): Result<Patch, PatchError> {
-  if (patch.nodes.some((existing) => existing.id === node.id)) {
-    return err({ type: 'duplicate-node', node: node.id });
-  }
-  return ok({ ...patch, nodes: [...patch.nodes, node] });
+/** All nodes of the patch, those inside of regions following their region. */
+export function allNodes(patch: PatchDocument): PatchNode[] {
+  return withNestedNodes(patch.nodes);
 }
 
-/** An input accepts one connection; an output can feed any number of inputs. */
-export function connect(patch: Patch, from: PortRef, to: PortRef): Result<Patch, PatchError> {
-  if (!hasPort(patch, from, 'outputs')) return err({ type: 'unknown-output', port: from });
-  if (!hasPort(patch, to, 'inputs')) return err({ type: 'unknown-input', port: to });
-  if (patch.connections.some((connection) => samePort(connection.to, to))) {
-    return err({ type: 'input-already-connected', port: to });
-  }
-  return ok({ ...patch, connections: [...patch.connections, { from, to }] });
+/** `null` for a text that is no port reference. */
+export function parsePortReference(reference: PortReference): Port | null {
+  const match = PORT_REFERENCE.exec(reference);
+  if (!match) return null;
+  const [, node, port, index] = match;
+  return index === undefined ? { node, port } : { node, port, index: Number(index) };
 }
 
-export function findNode(patch: Patch, id: string): PatchNode | undefined {
-  return patch.nodes.find((node) => node.id === id);
-}
-
-function hasPort(patch: Patch, ref: PortRef, side: 'inputs' | 'outputs'): boolean {
-  return findNode(patch, ref.node)?.[side].includes(ref.port) ?? false;
-}
-
-function samePort(a: PortRef, b: PortRef): boolean {
-  return a.node === b.node && a.port === b.port;
+function withNestedNodes(nodes: readonly PatchNode[]): PatchNode[] {
+  return nodes.flatMap((node) => (node.kind === 'region' ? [node, ...withNestedNodes(node.nodes)] : [node]));
 }
