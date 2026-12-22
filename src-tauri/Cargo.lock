@@ -2076,7 +2076,7 @@ dependencies = [
 [[package]]
 name = "kahuna-compiler"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=8f95d6ba0f97561149f5afab076b06ce1ccb8e4c#8f95d6ba0f97561149f5afab076b06ce1ccb8e4c"
 dependencies = [
  "clap",
  "eyre",
@@ -2092,6 +2092,7 @@ dependencies = [
  "proc-macro2",
  "quote",
  "salsa",
+ "semver",
  "serde",
  "serde_json",
  "similar",
@@ -2102,7 +2103,7 @@ dependencies = [
 [[package]]
 name = "kahuna-core"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=8f95d6ba0f97561149f5afab076b06ce1ccb8e4c#8f95d6ba0f97561149f5afab076b06ce1ccb8e4c"
 dependencies = [
  "serde",
 ]
@@ -2110,7 +2111,7 @@ dependencies = [
 [[package]]
 name = "kahuna-examples"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=8f95d6ba0f97561149f5afab076b06ce1ccb8e4c#8f95d6ba0f97561149f5afab076b06ce1ccb8e4c"
 dependencies = [
  "include_dir",
  "kahuna-patch",
@@ -2119,7 +2120,7 @@ dependencies = [
 [[package]]
 name = "kahuna-patch"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=8f95d6ba0f97561149f5afab076b06ce1ccb8e4c#8f95d6ba0f97561149f5afab076b06ce1ccb8e4c"
 dependencies = [
  "eyre",
  "schemars 1.2.3",
@@ -2156,7 +2157,7 @@ dependencies = [
 [[package]]
 name = "kahuna-unit-syntax"
 version = "0.1.0"
-source = "git+https://codeberg.org/kahuna-studio/kahuna-compiler?rev=4a08ac642838037827a47bd801a8e06dc09e07d4#4a08ac642838037827a47bd801a8e06dc09e07d4"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=8f95d6ba0f97561149f5afab076b06ce1ccb8e4c#8f95d6ba0f97561149f5afab076b06ce1ccb8e4c"
 dependencies = [
  "heck",
  "kahuna-core",

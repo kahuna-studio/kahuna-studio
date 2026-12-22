@@ -81,7 +81,7 @@ part of the tool’s philosophy.
   settings are in `src-tauri/tauri.macos.conf.json`, which replaces the whole window list of `tauri.conf.json`, so
   changes to the window have to be made in both files.
 - The Kahuna compiler lives in a separate repository:
-  [codeberg.org/kahuna-studio/kahuna-compiler](https://codeberg.org/kahuna-studio/kahuna-compiler).
+  [github.com/kahuna-studio/kahuna-compiler](https://github.com/kahuna-studio/kahuna-compiler).
 
 ---
 
@@ -105,7 +105,7 @@ part of the tool’s philosophy.
 | Presets                              | ❌                          | ❌                          |
 | Patch format versioning              | ❌                          | ❌                          |
 | Library versioning and compatibility | ❌                          | ❌                          |
-| Toolchain version per instrument     | ❌                          | ❌                          |
+| Toolchain version per instrument     | ✅                          | 🟡 written, not selectable  |
 | Toolchain management                 | –                           | ❌                          |
 | Instrument UI editor                 | –                           | ❌                          |
 | Kahuna DSL                           | 🟡 parser only              | –                           |
