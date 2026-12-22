@@ -81,7 +81,7 @@ pub fn save_instrument(directory: &Path, details: InstrumentDetails) -> Result<(
 pub fn copy_instrument(source: &Path, target: &Path, details: InstrumentDetails) -> Result<(), String> {
     ensure_copyable(source, target)?;
     // Check the details before anything is written, so invalid ones leave no copy behind.
-    validated(details.clone(), FileSettings::default())?;
+    validated(details.clone(), FileSettings::for_new_instrument())?;
 
     let result = copy_directory(source, target)
         .map_err(|error| format!("Cannot copy {} to {}: {error}", source.display(), target.display()))
@@ -97,7 +97,7 @@ pub fn copy_instrument(source: &Path, target: &Path, details: InstrumentDetails)
 /// `copy_instrument` apply. If anything fails, the instrument is back at `source`.
 pub fn move_instrument(source: &Path, target: &Path, details: InstrumentDetails) -> Result<(), String> {
     ensure_copyable(source, target)?;
-    validated(details.clone(), FileSettings::default())?;
+    validated(details.clone(), FileSettings::for_new_instrument())?;
 
     move_directory(source, target)
         .map_err(|error| format!("Cannot move {} to {}: {error}", source.display(), target.display()))?;
@@ -213,7 +213,7 @@ fn read_file_settings(directory: &Path) -> Result<Option<FileSettings>, String> 
     let metadata = parsed(&contents)?;
     let table: toml::Table = contents.parse().map_err(|error| format!("Invalid {INSTRUMENT_FILE}: {error}"))?;
     Ok(Some(FileSettings {
-        toolchain: table.get("kahuna").and_then(toml::Value::as_str).map(str::to_string),
+        toolchain: table.get("kahuna").and_then(toml::Value::as_str).unwrap_or_default().to_string(),
         libraries: metadata.libraries,
     }))
 }
@@ -228,9 +228,13 @@ fn read_contents(directory: &Path) -> Result<Option<String>, String> {
 }
 
 fn parsed(contents: &str) -> Result<InstrumentMetadata, String> {
-    contents
-        .parse::<InstrumentMetadata>()
-        .map_err(|error| format!("Invalid {INSTRUMENT_FILE}: {error}"))
+    let invalid = |problem: String| format!("Invalid {INSTRUMENT_FILE}: {problem}");
+    let metadata = contents.parse::<InstrumentMetadata>().map_err(|error| invalid(error.to_string()))?;
+    let table: toml::Table = contents.parse().map_err(|error: toml::de::Error| invalid(error.to_string()))?;
+    if !table.contains_key("kahuna") {
+        return Err(invalid(format!("the `kahuna` entry is missing, e.g. kahuna = \"{NEW_INSTRUMENT_TOOLCHAIN}\"")));
+    }
+    Ok(metadata)
 }
 
 fn is_absent(error: &io::Error) -> bool {
@@ -259,16 +263,15 @@ fn validated(details: InstrumentDetails, settings: FileSettings) -> Result<Strin
 }
 
 /// The part of `instrument.toml` that the webview does not edit.
-#[derive(Default)]
 struct FileSettings {
-    toolchain: Option<String>,
+    toolchain: String,
     libraries: BTreeMap<String, toml::Value>,
 }
 
 impl FileSettings {
     fn for_new_instrument() -> Self {
         Self {
-            toolchain: Some(NEW_INSTRUMENT_TOOLCHAIN.to_string()),
+            toolchain: NEW_INSTRUMENT_TOOLCHAIN.to_string(),
             libraries: BTreeMap::new(),
         }
     }
@@ -281,8 +284,7 @@ struct InstrumentToml {
     handle: String,
     creator: String,
     version: Version,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    kahuna: Option<String>,
+    kahuna: String,
     libraries: BTreeMap<String, toml::Value>,
 }
 
@@ -302,7 +304,7 @@ mod tests {
     use super::*;
     use std::path::PathBuf;
 
-    const VALID: &str = "name = \"Aurora Veil\"\nhandle = \"aurora-veil\"\ncreator = \"kahuna-studio\"\nversion = \"0.1.0\"\n";
+    const VALID: &str = "name = \"Aurora Veil\"\nhandle = \"aurora-veil\"\ncreator = \"kahuna-studio\"\nversion = \"0.1.0\"\nkahuna = \"0.1\"\n";
 
     #[test]
     fn reads_the_metadata_of_an_instrument() {
@@ -403,7 +405,7 @@ mod tests {
 
     #[test]
     fn saving_keeps_the_toolchain_requirement_as_written() {
-        let directory = TestDirectory::with_instrument(&format!("{VALID}kahuna = \">=0.1, <0.3\"\n"));
+        let directory = TestDirectory::with_instrument(&VALID.replace("\"0.1\"\n", "\">=0.1, <0.3\"\n"));
 
         save_instrument(directory.path(), details("Renamed", "aurora-veil", "0.1.0")).unwrap();
 
@@ -412,12 +414,15 @@ mod tests {
     }
 
     #[test]
-    fn saving_adds_no_toolchain_requirement_to_an_existing_instrument() {
-        let directory = TestDirectory::with_instrument(VALID);
+    fn an_instrument_without_toolchain_requirement_is_invalid_and_stays_as_it_is() {
+        let contents = VALID.replace("kahuna = \"0.1\"\n", "");
+        let directory = TestDirectory::with_instrument(&contents);
 
-        save_instrument(directory.path(), details("Renamed", "aurora-veil", "0.1.0")).unwrap();
+        let status = read_instrument(directory.path(), Path::new("/examples"));
 
-        assert!(!fs::read_to_string(directory.path().join(INSTRUMENT_FILE)).unwrap().contains("kahuna = "));
+        assert!(matches!(&status, InstrumentStatus::Invalid { message } if message.contains("`kahuna`")), "{status:?}");
+        assert!(save_instrument(directory.path(), details("Renamed", "aurora-veil", "0.1.0")).is_err());
+        assert_eq!(fs::read_to_string(directory.path().join(INSTRUMENT_FILE)).unwrap(), contents);
     }
 
     #[test]

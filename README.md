@@ -81,7 +81,10 @@ part of the tool’s philosophy.
   settings are in `src-tauri/tauri.macos.conf.json`, which replaces the whole window list of `tauri.conf.json`, so
   changes to the window have to be made in both files.
 - The Kahuna compiler lives in a separate repository:
-  [github.com/kahuna-studio/kahuna-compiler](https://github.com/kahuna-studio/kahuna-compiler).
+  [github.com/kahuna-studio/kahuna-compiler](https://github.com/kahuna-studio/kahuna-compiler). The Studio runs it as
+  a process: `catalog` for the units a patch can use, `analyze` for the errors of a patch. It takes the executable
+  named by the environment variable `KAHUNA_COMPILER`, else `kahuna-compiler` from the `PATH`. In a browser
+  (`npm run dev`) a mock takes its place.
 
 ---
 
@@ -93,7 +96,7 @@ part of the tool’s philosophy.
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
 | Patching                             | ✅                          | ❌                          |
-| Patch diagnostics                    | 🟡 first error only         | ❌                          |
+| Patch diagnostics                    | ✅                          | ❌                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |
 | Running and live patching            | ✅                          | ❌                          |
@@ -122,6 +125,10 @@ Before running Kahuna Studio, ensure the prerequisites are installed:
 - Node.js (including npm): See https://docs.npmjs.com/downloading-and-installing-node-js-and-npm to install.
 - Rust (including cargo): See https://rustup.rs to install.
 - The system libraries required by Tauri: See https://tauri.app/start/prerequisites/.
+
+- The Kahuna compiler, with its `catalog` and `analyze` commands. Build it in a checkout of its repository with
+  `cargo build --release -p kahuna-compiler` and keep the checkout, as the compiler uses the crates next to its
+  sources. Point `KAHUNA_COMPILER` to `target/release/kahuna-compiler`.
 
 Then, from the repository root:
 

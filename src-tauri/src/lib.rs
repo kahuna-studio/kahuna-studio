@@ -1,9 +1,11 @@
 mod app_files;
+mod compiler;
 mod cpu;
 mod devices;
 mod instruments;
 
 use anyhow::Result;
+use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::DeviceLists;
 use instruments::{InstrumentDetails, InstrumentStatus};
@@ -31,6 +33,8 @@ pub fn run() {
             write_app_file,
             cpu_load,
             list_devices,
+            compiler_catalog,
+            compiler_analyze,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -210,6 +214,24 @@ async fn list_devices() -> Result<DeviceLists, String> {
     tauri::async_runtime::spawn_blocking(devices::list_devices)
         .await
         .map_err(|e| e.to_string())
+}
+
+/// The units, interfaces and merges a patch of the instrument at `path` can be made of.
+#[command]
+async fn compiler_catalog(app: AppHandle, path: String) -> Result<serde_json::Value, String> {
+    let cache = cache_directory(&app)?;
+    // The compiler runs cargo, so it stays off the main thread.
+    tauri::async_runtime::spawn_blocking(move || Compiler::from_environment().catalog(Path::new(&path), &cache))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// The errors of `patch`, checked for the instrument at `path`; empty for a valid patch.
+#[command]
+async fn compiler_analyze(path: String, patch: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || Compiler::from_environment().analyze(Path::new(&path), &patch))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
