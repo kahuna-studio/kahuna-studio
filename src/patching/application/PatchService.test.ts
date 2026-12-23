@@ -12,11 +12,18 @@ const copy: InstrumentReference = { location: '/home/y', name: 'Y', handle: 'y',
 const at = new Date();
 const stored: PatchDocument = { nodes: [{ kind: 'interface', id: 'midi_in_0', interface: 'midi_in' }] };
 
-function setUp(load: PatchRepository['load']) {
+function setUp(load: () => Promise<PatchDocument | null>, instrument = example) {
   const events = new InMemoryEventBus<InstrumentEvent>();
-  const service = new PatchService(events, { load }, new MockPatchCompiler());
-  const open = () => events.publish({ type: 'InstrumentOpened', occurredAt: at, instrument: example });
-  return { events, service, open };
+  const saves: unknown[] = [];
+  const repository: PatchRepository = {
+    load: async () => ({ patch: await load(), layout: null }),
+    save: async (...saved) => {
+      saves.push(saved);
+    },
+  };
+  const service = new PatchService(events, repository, new MockPatchCompiler());
+  const open = () => events.publish({ type: 'InstrumentOpened', occurredAt: at, instrument });
+  return { events, service, open, saves };
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -48,6 +55,25 @@ describe('PatchService', () => {
     await settled();
 
     expect(service.loaded.get()).toMatchObject({ status: 'failed', reason: 'requires Kahuna 0.2' });
+  });
+
+  it('saves the patch of an editable instrument', async () => {
+    const { service, open, saves } = setUp(() => Promise.resolve(stored), copy);
+    open();
+    await settled();
+
+    expect(await service.save()).toEqual({ ok: true, value: copy });
+    expect(saves).toEqual([[copy.location, stored, null]]);
+  });
+
+  it('saves nothing of a read-only instrument, or without a loaded patch', async () => {
+    const { service, open, saves } = setUp(() => Promise.resolve(stored));
+
+    expect(await service.save()).toEqual({ ok: false, error: 'nothing-loaded' });
+    open();
+    await settled();
+    expect(await service.save()).toEqual({ ok: false, error: 'read-only' });
+    expect(saves).toEqual([]);
   });
 
   it('keeps the patch on save as and drops it on close', async () => {

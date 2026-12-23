@@ -1,4 +1,5 @@
 import type { Catalog, PortDescription } from '../domain/Catalog';
+import type { PatchLayout } from '../domain/Layout';
 import {
   allNodes,
   parsePortReference,
@@ -9,7 +10,7 @@ import {
 import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
-   Positions are a presentation concern; until they are stored with the patch, they are computed.
+   Positions come from the layout of the patch; those it does not name are computed.
    Pure functions. */
 
 export const NODE_WIDTH = 176;
@@ -65,14 +66,14 @@ interface NodePorts {
   outputs: PortView[];
 }
 
-export function toPatchView(patch: PatchDocument, catalog: Catalog): PatchView {
+export function toPatchView(patch: PatchDocument, catalog: Catalog, layout: PatchLayout | null = null): PatchView {
   const patchNodes = allNodes(patch);
   const cables = readCables(patch, new Set(patchNodes.map((node) => node.id)));
   const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, catalog, cables)]));
   const boxes = layoutPatch(patch.nodes, cables.map(({ from, to }) => ({ from: from.node, to: to.node })), {
     unit: (node) => unitSize(ports.get(node.id)!),
     region: (node) => regionFrame(ports.get(node.id)!),
-  });
+  }, layout);
   const parents = parentsOf(patchNodes);
 
   return {

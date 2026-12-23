@@ -6,10 +6,13 @@ import { PatchCanvas } from './PatchCanvas';
 import { toPatchView } from './PatchView';
 import { usePatching } from './PatchingContext';
 import { patchTile } from './tileInfo';
+import { useSaveShortcut } from './useSaveShortcut';
 import './PatchTile.css';
 
 export function PatchTile() {
-  const loaded = useStore(usePatching().loaded);
+  const patching = usePatching();
+  const loaded = useStore(patching.loaded);
+  useSaveShortcut(patching);
 
   return (
     <Tile id={patchTile.id} scope={loaded?.instrument.name ?? 'Instrument'} hidden={!loaded}>
@@ -20,7 +23,7 @@ export function PatchTile() {
 
 function PatchContents({ loaded }: { loaded: LoadedPatch }) {
   const view = useMemo(
-    () => (loaded.status === 'ready' ? toPatchView(loaded.patch, loaded.catalog) : null),
+    () => (loaded.status === 'ready' ? toPatchView(loaded.patch, loaded.catalog, loaded.layout) : null),
     [loaded],
   );
 

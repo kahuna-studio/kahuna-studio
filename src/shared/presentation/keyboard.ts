@@ -1,5 +1,13 @@
 import { isMac } from '../platform';
 
-/* The shortcut modifier is Alt everywhere; on macOS the key is labelled Option (⌥). */
+/* The modifier of the Studio's shortcuts is Alt everywhere; on macOS the key is labelled Option (⌥).
+   Commands that every application has, such as saving, use the one of the platform instead. */
 
 export const MODIFIER_LABEL = isMac() ? '⌥' : 'Alt';
+export const COMMAND_LABEL = isMac() ? '⌘' : 'Ctrl';
+
+/** Ctrl (⌘ on macOS) with the letter `key` and no other modifier. */
+export function isCommand(event: KeyboardEvent, key: string): boolean {
+  const command = isMac() ? event.metaKey : event.ctrlKey;
+  return command && !event.altKey && !event.shiftKey && event.key.toLowerCase() === key;
+}

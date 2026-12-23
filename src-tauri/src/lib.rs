@@ -8,7 +8,7 @@ use anyhow::Result;
 use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::DeviceLists;
-use instruments::{InstrumentDetails, InstrumentStatus};
+use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 
 use std::{
     fs,
@@ -30,6 +30,7 @@ pub fn run() {
             move_instrument,
             list_examples,
             read_patch,
+            save_patch,
             read_app_file,
             write_app_file,
             cpu_load,
@@ -190,10 +191,17 @@ fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
     instruments::prepare_examples(&cache_directory(&app)?).map_err(|e| e.to_string())
 }
 
-/// The text of the `patch.json` of the instrument at `path`, or `None` if it has none yet.
+/// The texts of the patch and layout files of the instrument at `path`.
 #[command]
-fn read_patch(path: String) -> Result<Option<String>, String> {
+fn read_patch(path: String) -> Result<PatchFiles, String> {
     instruments::read_patch(Path::new(&path))
+}
+
+/// Writes the patch of the instrument at `path` and, if given, its layout.
+#[command]
+fn save_patch(app: AppHandle, path: String, patch: String, layout: Option<String>) -> Result<(), String> {
+    let examples = instruments::examples_directory(&cache_directory(&app)?);
+    instruments::save_patch(Path::new(&path), &examples, &patch, layout.as_deref())
 }
 
 /// The contents of a file in the app's config directory, or `None` if it does not exist yet.

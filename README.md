@@ -87,12 +87,22 @@ part of the tool’s philosophy.
   (`npm run dev`) a mock takes its place.
 - The patch is held in the format of the compiler's `patch.json` (`src/patching/domain/Patch.ts`). Opening an
   instrument reads its `patch.json` and asks the compiler for the catalog. An instrument without the file shows
-  `src/patching/domain/defaultPatch.json`. Patches are not saved yet.
+  `src/patching/domain/defaultPatch.json`.
+- Ctrl + S (⌘ S on macOS) saves the patch of an instrument; examples are read-only. `patch.json` is written with
+  two spaces of indentation, fields in the order they were read, including those the Studio does not know. Numbers
+  are written in their shortest form (`1.0` becomes `1`), which means the same to the compiler.
+- Node positions are kept in `patch.layout.json`, apart from the patch, so that moving a node leaves `patch.json`
+  unchanged. The file is only written for instruments that have one:
+  ```json
+  { "nodes": { "adsr_0": { "x": 240, "y": 80 } } }
+  ```
+  Positions are keyed by node id and relative to the enclosing region.
 - The patch is drawn with [React Flow](https://reactflow.dev), used only in `src/patching/presentation`: units with
-  the ports the catalog names, regions as frames around their nodes, modulations as dashed cables. Positions are
-  computed (`patchLayout.ts`). The canvas can be panned and zoomed, nothing on it can be changed yet.
+  the ports the catalog names, regions as frames around their nodes, modulations as dashed cables. Nodes without a
+  stored position are placed automatically (`patchLayout.ts`). The canvas can be panned and zoomed, nothing on it
+  can be changed yet.
 - The patch is not shown, and the reason is given instead, if the `kahuna` entry of the instrument does not admit
-  the toolchain 0.1.0, if `patch.json` cannot be parsed, or if the compiler cannot deliver the catalog.
+  the toolchain 0.1.0, if `patch.json` or `patch.layout.json` cannot be parsed, or if the compiler cannot deliver the catalog.
 
 ---
 

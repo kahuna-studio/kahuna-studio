@@ -1,8 +1,10 @@
+import type { PatchLayout, Position } from '../domain/Layout';
 import type { PatchNode } from '../domain/Patch';
 
 /* Where the nodes of a patch are drawn. Each region is laid out on its own, inside out: its nodes are
    placed in columns by their distance from the signal sources, then the region takes part in the
-   layout around it as one box. Positions are relative to the enclosing region. Pure functions. */
+   layout around it as one box. A node with a stored position is put there instead. Positions are relative
+   to the enclosing region. Pure functions. */
 
 export interface Box {
   x: number;
@@ -34,45 +36,60 @@ export interface Measures {
   region: (node: PatchNode) => Frame;
 }
 
+interface Context {
+  links: Link[];
+  measures: Measures;
+  stored: PatchLayout | null;
+  boxes: Map<string, Box>;
+}
+
 export const FRAME_PADDING = 24;
 const MARGIN = 0;
 const COLUMN_GAP = 80;
 const ROW_GAP = 28;
 
-export function layoutPatch(nodes: readonly PatchNode[], links: Link[], measures: Measures): Map<string, Box> {
-  const boxes = new Map<string, Box>();
-  layoutContainer(nodes, links, measures, boxes);
-  return boxes;
-}
-
-/* Places `nodes` and everything inside of them into `boxes`, and returns the size they take together. */
-function layoutContainer(
+export function layoutPatch(
   nodes: readonly PatchNode[],
   links: Link[],
   measures: Measures,
-  boxes: Map<string, Box>,
-): Size {
-  const sizes = new Map(nodes.map((node) => [node.id, nodeSize(node, links, measures, boxes)]));
-  const siblingLinks = liftLinks(nodes, links);
-  const placed = placeInColumns(columnsOf(nodes, siblingLinks), sizes, siblingLinks);
-  placed.forEach((box, id) => boxes.set(id, box));
-  return boundsOf([...placed.values()]);
+  stored: PatchLayout | null = null,
+): Map<string, Box> {
+  const context: Context = { links, measures, stored, boxes: new Map() };
+  layoutContainer(nodes, { x: MARGIN, y: MARGIN }, context);
+  return context.boxes;
 }
 
-function nodeSize(node: PatchNode, links: Link[], measures: Measures, boxes: Map<string, Box>): Size {
-  if (node.kind !== 'region') return measures.unit(node);
+/* Places `nodes`, starting at `origin`, and everything inside of them into `boxes`, and returns how
+   far they reach. */
+function layoutContainer(nodes: readonly PatchNode[], origin: Position, context: Context): Size {
+  const sizes = new Map(nodes.map((node) => [node.id, nodeSize(node, context)]));
+  const siblingLinks = liftLinks(nodes, context.links);
+  const computed = placeInColumns(columnsOf(nodes, siblingLinks), sizes, siblingLinks);
+  const placed = [...computed].map(([id, box]): [string, Box] => [
+    id,
+    { ...box, ...(storedPosition(id, context.stored) ?? { x: origin.x + box.x, y: origin.y + box.y }) },
+  ]);
+  placed.forEach(([id, box]) => context.boxes.set(id, box));
+  return boundsOf(placed.map(([, box]) => box));
+}
 
-  const frame = measures.region(node);
-  const inner = new Map<string, Box>();
-  const content = layoutContainer(node.nodes, links, measures, inner);
-  inner.forEach((box, id) => {
-    const direct = node.nodes.some((child) => child.id === id);
-    boxes.set(id, direct ? { ...box, x: box.x + frame.insetLeft, y: box.y + frame.insetTop } : box);
-  });
+function nodeSize(node: PatchNode, context: Context): Size {
+  if (node.kind !== 'region') return context.measures.unit(node);
+
+  const { insetLeft, insetTop, minHeight } = context.measures.region(node);
+  const reach = layoutContainer(node.nodes, { x: insetLeft, y: insetTop }, context);
   return {
-    width: frame.insetLeft + content.width + FRAME_PADDING,
-    height: Math.max(frame.minHeight, frame.insetTop + content.height + FRAME_PADDING),
+    width: Math.max(insetLeft, reach.width) + FRAME_PADDING,
+    height: Math.max(minHeight, Math.max(insetTop, reach.height) + FRAME_PADDING),
   };
+}
+
+/* An entry without two numbers, e.g. edited by hand, counts as none. */
+function storedPosition(id: string, stored: PatchLayout | null): Position | null {
+  const position = stored?.nodes?.[id];
+  return position && Number.isFinite(position.x) && Number.isFinite(position.y)
+    ? { x: position.x, y: position.y }
+    : null;
 }
 
 /* Links as they appear between `nodes`: an end inside of a region counts as the region. */
@@ -121,10 +138,10 @@ function moveSourcesNextToTargets(depths: Map<string, number>, links: Link[]): M
 /* Within a column, nodes are ordered by the height of their sources, so that fewer cables cross. */
 function placeInColumns(columns: string[][], sizes: Map<string, Size>, links: Link[]): Map<string, Box> {
   const boxes = new Map<string, Box>();
-  let x = MARGIN;
+  let x = 0;
 
   for (const column of columns) {
-    let y = MARGIN;
+    let y = 0;
     for (const id of orderBySources(column, boxes, links)) {
       const size = sizes.get(id)!;
       boxes.set(id, { x, y, ...size });

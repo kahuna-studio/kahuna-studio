@@ -1,8 +1,9 @@
 /* Public API of the patching context (core domain). */
 
 export type { PatchDocument, PatchNode, Edge, PortReference } from './domain/Patch';
-export { PatchService, type LoadedPatch, type PatchContent } from './application/PatchService';
-export type { PatchRepository } from './application/PatchRepository';
+export type { PatchLayout, Position } from './domain/Layout';
+export { PatchService, type LoadedPatch, type PatchContent, type SaveError } from './application/PatchService';
+export type { PatchRepository, StoredPatch } from './application/PatchRepository';
 export type { PatchCompiler } from './application/PatchCompiler';
 export type { Catalog, UnitDescription, PortDescription, InterfaceDescription, MergeDescription } from './domain/Catalog';
 export type { Diagnostic } from './domain/Diagnostic';
@@ -13,3 +14,4 @@ export { MockPatchRepository } from './infrastructure/MockPatchRepository';
 export { PatchingContext } from './presentation/PatchingContext';
 export { PatchTile } from './presentation/PatchTile';
 export { patchTile } from './presentation/tileInfo';
+export { savePatchCommand } from './presentation/savePatchCommand';

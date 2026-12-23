@@ -5,6 +5,7 @@
 //! No Tauri types in here, so everything can be tested without a window. The commands in
 //! `lib.rs` only pass arguments through.
 
+use crate::app_files;
 use kahuna_patch::instrument::{INSTRUMENT_FILE, InstrumentMetadata};
 use kahuna_patch::patch_graph::PatchGraph;
 use semver::Version;
@@ -18,9 +19,11 @@ use std::path::{Path, PathBuf};
 /// pinned compiler.
 const NEW_INSTRUMENT_TOOLCHAIN: &str = "0.1";
 
-/// The toolchain whose `patch.json` the Studio reads.
+/// The toolchain whose `patch.json` the Studio reads and writes.
 const STUDIO_TOOLCHAIN: Version = Version::new(0, 1, 0);
 const PATCH_FILE: &str = "patch.json";
+/// Where the nodes of the patch are drawn. Not part of the patch, so the compiler never reads it.
+const LAYOUT_FILE: &str = "patch.layout.json";
 
 /// What the Studio finds at a stored path. Sent to the webview as `{ "status": "found", ... }`.
 #[derive(Debug, PartialEq, Serialize)]
@@ -67,22 +70,42 @@ pub fn read_instrument(directory: &Path, examples_directory: &Path) -> Instrumen
     }
 }
 
-/// The text of the `patch.json` of the instrument in `directory`, `None` if it has none yet. Refused if
-/// the instrument requires a toolchain whose patches the Studio does not know, or if the patch cannot
-/// be read.
-pub fn read_patch(directory: &Path) -> Result<Option<String>, String> {
-    InstrumentMetadata::from_dir_for_toolchain(directory, &STUDIO_TOOLCHAIN).map_err(|error| format!("{error:#}"))?;
+/// The texts of `patch.json` and `patch.layout.json`, `None` for a file the instrument does not have.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct PatchFiles {
+    pub patch: Option<String>,
+    pub layout: Option<String>,
+}
 
-    let file = directory.join(PATCH_FILE);
-    let contents = match fs::read_to_string(&file) {
-        Ok(contents) => contents,
-        Err(error) if is_absent(&error) => return Ok(None),
-        Err(error) => return Err(format!("Cannot read {}: {error}", file.display())),
-    };
-    contents
-        .parse::<PatchGraph>()
-        .map_err(|diagnostics| format!("Cannot read {}:\n{diagnostics}", file.display()))?;
-    Ok(Some(contents))
+/// Reads the patch and layout of the instrument in `directory`. Refused if the instrument requires a
+/// toolchain whose patches the Studio does not know, or if one of the files cannot be read.
+pub fn read_patch(directory: &Path) -> Result<PatchFiles, String> {
+    ensure_known_toolchain(directory)?;
+
+    let patch = read_file(directory, PATCH_FILE)?;
+    if let Some(contents) = &patch {
+        check_patch(contents).map_err(|problem| format!("Cannot read {}:\n{problem}", directory.join(PATCH_FILE).display()))?;
+    }
+    let layout = read_file(directory, LAYOUT_FILE)?;
+    if let Some(contents) = &layout {
+        check_layout(contents).map_err(|problem| format!("Cannot read {}: {problem}", directory.join(LAYOUT_FILE).display()))?;
+    }
+    Ok(PatchFiles { patch, layout })
+}
+
+/// Replaces `patch.json` of the instrument in `directory` and, if `layout` is given,
+/// `patch.layout.json`. Nothing is written for an example, for an instrument of another toolchain,
+/// or if one of the two texts could not be read back.
+pub fn save_patch(directory: &Path, examples_directory: &Path, patch: &str, layout: Option<&str>) -> Result<(), String> {
+    if directory.starts_with(examples_directory) {
+        return Err("Examples are read-only".to_string());
+    }
+    ensure_known_toolchain(directory)?;
+    check_patch(patch).map_err(|problem| format!("Not a valid patch:\n{problem}"))?;
+    layout.map(check_layout).transpose().map_err(|problem| format!("Not a valid layout: {problem}"))?;
+
+    app_files::write(directory, PATCH_FILE, patch)?;
+    layout.map_or(Ok(()), |contents| app_files::write(directory, LAYOUT_FILE, contents))
 }
 
 /// Writes `instrument.toml` into `directory`, which is created if needed. A new instrument requires
@@ -149,6 +172,22 @@ pub fn prepare_examples(cache_directory: &Path) -> io::Result<Vec<String>> {
 /// Where `prepare_examples` puts the examples; the instruments below it are read-only.
 pub fn examples_directory(cache_directory: &Path) -> std::path::PathBuf {
     cache_directory.join("examples")
+}
+
+fn ensure_known_toolchain(directory: &Path) -> Result<(), String> {
+    InstrumentMetadata::from_dir_for_toolchain(directory, &STUDIO_TOOLCHAIN)
+        .map(|_| ())
+        .map_err(|error| format!("{error:#}"))
+}
+
+fn check_patch(contents: &str) -> Result<(), String> {
+    contents.parse::<PatchGraph>().map(|_| ()).map_err(|diagnostics| diagnostics.to_string())
+}
+
+fn check_layout(contents: &str) -> Result<(), String> {
+    serde_json::from_str::<serde_json::Map<String, serde_json::Value>>(contents)
+        .map(|_| ())
+        .map_err(|error| error.to_string())
 }
 
 /// Refuses sources that are no valid instrument and targets that would clash with the source.
@@ -242,7 +281,12 @@ fn read_file_settings(directory: &Path) -> Result<Option<FileSettings>, String> 
 }
 
 fn read_contents(directory: &Path) -> Result<Option<String>, String> {
-    let file = directory.join(INSTRUMENT_FILE);
+    read_file(directory, INSTRUMENT_FILE)
+}
+
+/// The text of the file `name` of an instrument, `None` if there is no such file.
+fn read_file(directory: &Path, name: &str) -> Result<Option<String>, String> {
+    let file = directory.join(name);
     match fs::read_to_string(&file) {
         Ok(contents) => Ok(Some(contents)),
         Err(error) if is_absent(&error) => Ok(None),
@@ -498,7 +542,7 @@ mod tests {
         let cache = TestDirectory::empty();
 
         for example in prepare_examples(cache.path()).unwrap() {
-            assert!(read_patch(Path::new(&example)).unwrap().is_some(), "{example}");
+            assert!(read_patch(Path::new(&example)).unwrap().patch.is_some(), "{example}");
         }
     }
 
@@ -506,7 +550,7 @@ mod tests {
     fn an_instrument_without_patch_file_has_no_patch_yet() {
         let directory = TestDirectory::with_instrument(VALID);
 
-        assert_eq!(read_patch(directory.path()), Ok(None));
+        assert_eq!(read_patch(directory.path()), Ok(PatchFiles { patch: None, layout: None }));
     }
 
     #[test]
@@ -527,6 +571,61 @@ mod tests {
         let reason = read_patch(directory.path()).unwrap_err();
 
         assert!(reason.contains("gadget"), "{reason}");
+    }
+
+    #[test]
+    fn saves_patch_and_layout_into_their_own_files() {
+        let directory = TestDirectory::with_instrument(VALID);
+        let patch = "{\n  \"nodes\": [],\n  \"future\": 1\n}\n";
+        let layout = "{\"nodes\":{}}";
+
+        save_patch(directory.path(), Path::new("/examples"), patch, Some(layout)).unwrap();
+
+        assert_eq!(
+            read_patch(directory.path()),
+            Ok(PatchFiles { patch: Some(patch.into()), layout: Some(layout.into()) })
+        );
+    }
+
+    #[test]
+    fn saving_without_layout_leaves_the_layout_file_alone() {
+        let directory = TestDirectory::with_instrument(VALID);
+        fs::write(directory.path().join(LAYOUT_FILE), "{}").unwrap();
+
+        save_patch(directory.path(), Path::new("/examples"), r#"{"nodes":[]}"#, None).unwrap();
+
+        assert_eq!(fs::read_to_string(directory.path().join(LAYOUT_FILE)).unwrap(), "{}");
+    }
+
+    #[test]
+    fn nothing_is_saved_that_could_not_be_read_back() {
+        let directory = TestDirectory::with_instrument(VALID);
+        let valid = r#"{"nodes":[]}"#;
+
+        assert!(save_patch(directory.path(), Path::new("/examples"), "[]", None).is_err());
+        assert!(save_patch(directory.path(), Path::new("/examples"), valid, Some("[]")).is_err());
+        assert!(!directory.path().join(PATCH_FILE).exists());
+    }
+
+    #[test]
+    fn examples_and_instruments_of_another_toolchain_are_not_written() {
+        let other = TestDirectory::with_instrument(&VALID.replace("kahuna = \"0.1\"", "kahuna = \"0.2\""));
+        let example = TestDirectory::with_instrument(VALID);
+        let examples = example.path().parent().unwrap();
+
+        assert!(save_patch(other.path(), Path::new("/examples"), r#"{"nodes":[]}"#, None).is_err());
+        assert!(save_patch(example.path(), examples, r#"{"nodes":[]}"#, None).is_err());
+        assert!(!other.path().join(PATCH_FILE).exists() && !example.path().join(PATCH_FILE).exists());
+    }
+
+    #[test]
+    fn a_layout_that_cannot_be_parsed_is_refused_with_the_file_named() {
+        let directory = TestDirectory::with_instrument(VALID);
+        fs::write(directory.path().join(LAYOUT_FILE), "{").unwrap();
+
+        let reason = read_patch(directory.path()).unwrap_err();
+
+        assert!(reason.contains("patch.layout.json"), "{reason}");
     }
 
     #[test]

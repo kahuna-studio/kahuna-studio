@@ -1,8 +1,10 @@
 import type { EventSubscriber } from '../../shared/application/EventBus';
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
+import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
 import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
+import type { PatchLayout } from '../domain/Layout';
 import type { PatchDocument } from '../domain/Patch';
 import type { PatchCompiler } from './PatchCompiler';
 import type { PatchRepository } from './PatchRepository';
@@ -16,7 +18,9 @@ export type LoadedPatch = {
 export type PatchContent =
   | { status: 'loading' }
   | { status: 'failed'; reason: string }
-  | { status: 'ready'; patch: PatchDocument; catalog: Catalog };
+  | { status: 'ready'; patch: PatchDocument; layout: PatchLayout | null; catalog: Catalog };
+
+export type SaveError = 'nothing-loaded' | 'read-only';
 
 /**
  * Holds the patch of the loaded instrument, with the catalog that describes its units, and follows
@@ -41,7 +45,7 @@ export class PatchService {
     this.compiler = compiler;
 
     instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => void this.load(instrument));
-    // The patch in memory carries over to the copy; once patches are stored, write it there.
+    // The patch in memory carries over to the copy, whose files are copies of the stored ones.
     instrumentEvents.subscribe('InstrumentSavedAs', ({ instrument }) => this.rebind(instrument));
     instrumentEvents.subscribe('InstrumentUpdated', ({ instrument }) => this.rebind(instrument));
     instrumentEvents.subscribe('InstrumentClosed', () => this.unload());
@@ -50,6 +54,16 @@ export class PatchService {
   /** False until the patch can be edited; then it tracks changes since the last save. */
   public hasUnsavedChanges(): boolean {
     return false;
+  }
+
+  /** Stores the patch and its layout. Rejects with the reason if they cannot be written. */
+  public async save(): Promise<Result<InstrumentReference, SaveError>> {
+    const loaded = this.store.get();
+    if (loaded?.status !== 'ready') return err('nothing-loaded');
+    if (loaded.readOnly) return err('read-only');
+
+    await this.repository.save(loaded.instrument.location, loaded.patch, loaded.layout);
+    return ok(loaded.instrument);
   }
 
   private async load(instrument: InstrumentReference) {
@@ -63,9 +77,10 @@ export class PatchService {
   private async readContent(location: string): Promise<PatchContent> {
     try {
       // The patch first: why it cannot be read says more than the failure of the catalog would.
-      const patch = (await this.repository.load(location)) ?? (defaultPatch as PatchDocument);
+      const stored = await this.repository.load(location);
       const catalog = await this.compiler.catalog(location);
-      return { status: 'ready', patch, catalog };
+      const patch = stored.patch ?? (defaultPatch as PatchDocument);
+      return { status: 'ready', patch, layout: stored.layout, catalog };
     } catch (error) {
       return { status: 'failed', reason: error instanceof Error ? error.message : String(error) };
     }
@@ -89,6 +104,6 @@ export class PatchService {
   }
 }
 
-function contentOf({ patch, catalog }: Extract<LoadedPatch, { status: 'ready' }>): PatchContent {
-  return { status: 'ready', patch, catalog };
+function contentOf({ patch, layout, catalog }: Extract<LoadedPatch, { status: 'ready' }>): PatchContent {
+  return { status: 'ready', patch, layout, catalog };
 }

@@ -48,6 +48,23 @@ describe('toPatchView', () => {
     }
   });
 
+  it('puts a node where the layout has it and computes the others', () => {
+    const stored = toPatchView(defaultPatch as PatchDocument, catalog, { nodes: { audio_out_0: { x: -40, y: 900 } } });
+
+    expect(node('audio_out_0', stored)).toMatchObject({ x: -40, y: 900 });
+    expect(node('midi_in_0', stored)).toMatchObject({ x: node('midi_in_0').x, y: node('midi_in_0').y });
+  });
+
+  it('grows a region around a node that was moved far out', () => {
+    const stored = toPatchView(defaultPatch as PatchDocument, catalog, { nodes: { adsr_0: { x: 2000, y: 1500 } } });
+    const region = node('voices_0', stored);
+    const moved = node('adsr_0', stored);
+
+    expect(moved).toMatchObject({ x: 2000, y: 1500 });
+    expect(region.width).toBeGreaterThan(moved.x + moved.width);
+    expect(region.height).toBeGreaterThan(moved.y + moved.height);
+  });
+
   it('draws one wire per edge, between ports that the nodes have', () => {
     expect(view.wires).toHaveLength(defaultPatch.edges.length);
     for (const wire of view.wires) {

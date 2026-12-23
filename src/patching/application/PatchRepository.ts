@@ -1,11 +1,19 @@
+import type { PatchLayout } from '../domain/Layout';
 import type { PatchDocument } from '../domain/Patch';
 
-/** Port: where the patch of an instrument is stored. */
+/** What is stored for an instrument; `null` for what it does not have yet. */
+export interface StoredPatch {
+  patch: PatchDocument | null;
+  layout: PatchLayout | null;
+}
+
+/** Port: where the patch of an instrument and its layout are stored. */
 export interface PatchRepository {
   /**
-   * The stored patch, or `null` if the instrument has none yet. Rejects with the reason if the
-   * instrument requires a toolchain whose patches the Studio does not know, or if the patch cannot
-   * be read.
+   * Rejects with the reason if the instrument requires a toolchain whose patches the Studio does
+   * not know, or if something stored cannot be read.
    */
-  load(instrumentPath: string): Promise<PatchDocument | null>;
+  load(instrumentPath: string): Promise<StoredPatch>;
+  /** A layout of `null` leaves the stored one as it is. */
+  save(instrumentPath: string, patch: PatchDocument, layout: PatchLayout | null): Promise<void>;
 }
