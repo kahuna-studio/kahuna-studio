@@ -32,9 +32,9 @@
 .node { background: var(--node); box-shadow: 0 8px 20px var(--node-sh); }
 .region { background: var(--edge-soft); border-style: dashed; }
 
-.node header, .region header { padding: 7px 10px 0; line-height: 1.3; white-space: nowrap; }
+.node header, .region header { padding: 0 10px 5px; line-height: 1.3; white-space: nowrap; text-align: center; border-bottom: 1px solid var(--node-border); }
 .node small, .region small { display: block; color: var(--node-sub); font: 0.5625rem monospace; }
-.node strong, .region strong { font-size: 0.75rem; color: var(--text); }
+.node strong, .region strong { font-size: 0.6rem; color: var(--text); }
 
 .port-name {
   position: absolute;

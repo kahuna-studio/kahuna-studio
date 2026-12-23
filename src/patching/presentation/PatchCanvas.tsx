@@ -111,8 +111,7 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
 function NodeHeader({ view }: { view: NodeView }) {
   return (
     <header>
-      <small>{view.caption}</small>
-      <strong>{view.id}</strong>
+      <strong>{view.caption}</strong>
     </header>
   );
 }
