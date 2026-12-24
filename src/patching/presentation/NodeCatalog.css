@@ -1,0 +1,33 @@
+.catalog {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 36px 24px;
+  background: var(--canvas);
+}
+.catalog header { display: flex; gap: 8px; margin-bottom: 20px; }
+.catalog input {
+  flex: 1;
+  padding: 9px 12px;
+  background: var(--ctl-bg);
+  border: 1px solid var(--ctl-border);
+  border-radius: 5px;
+  outline: none;
+}
+.catalog input:focus { border-color: var(--accent); }
+.catalog-groups { overflow: auto; }
+.catalog section { margin-bottom: 20px; }
+.catalog ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 2px;
+  list-style: none;
+}
+.catalog li button { width: 100%; text-align: left; }
+.catalog strong { display: block; font-size: 0.75rem; }
+.catalog small { display: block; color: var(--node-sub); font: 0.5625rem monospace; }
+.catalog-empty { color: var(--muted); font: 0.75rem monospace; }

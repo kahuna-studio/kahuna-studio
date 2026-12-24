@@ -1,5 +1,7 @@
 .patch-viewport { position: absolute; inset: 42px 0 0; }
 
+.patch-canvas { position: absolute; inset: 0; }
+
 .patch-message {
   position: absolute;
   inset: 50% 10% auto;
@@ -19,6 +21,8 @@
   --xy-attribution-background-color: transparent;
 }
 .patch-viewport .react-flow__attribution { bottom: auto; top: 0; opacity: .5; }
+.patch-viewport .editable .react-flow__node.selected > div { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.patch-viewport .editable .region header { pointer-events: auto; cursor: grab; }
 .patch-viewport .react-flow__edge.event path { stroke: var(--text); }
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
 

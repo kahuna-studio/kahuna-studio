@@ -3,6 +3,8 @@
 export { Workbench } from './presentation/Workbench';
 export { TauriWindowControls } from './infrastructure/TauriWindowControls';
 export type { WindowControls, WindowFrame } from './application/WindowFrame';
+export { TauriCloseGuard } from './infrastructure/TauriCloseGuard';
+export type { CloseGuard } from './application/CloseGuard';
 export { Tile, TileBody } from './presentation/tile-world/Tile';
 export { ShortcutsTile } from './presentation/shortcuts/ShortcutsTile';
 export { shortcutsTile } from './presentation/shortcuts/tileInfo';

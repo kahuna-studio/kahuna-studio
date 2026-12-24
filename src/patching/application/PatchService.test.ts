@@ -5,7 +5,7 @@ import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
 import type { PatchRepository } from './PatchRepository';
-import { PatchService } from './PatchService';
+import { PatchService, type LoadedPatch } from './PatchService';
 
 const example: InstrumentReference = { location: '/opt/x', name: 'X', handle: 'x', access: 'read-only' };
 const copy: InstrumentReference = { location: '/home/y', name: 'Y', handle: 'y', access: 'editable' };
@@ -27,6 +27,18 @@ function setUp(load: () => Promise<PatchDocument | null>, instrument = example) 
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
+
+const sine = { kind: 'module', unit: 'kahuna-std/sine', shortName: 'sine' } as const;
+const placement = { container: null, position: { x: 10, y: 20 } };
+const drawn = { midi_in_0: { x: 0, y: 0 } };
+
+async function setUpEditable() {
+  const setup = setUp(() => Promise.resolve(stored), copy);
+  setup.open();
+  await settled();
+  const ready = () => setup.service.loaded.get() as Extract<LoadedPatch, { status: 'ready' }>;
+  return { ...setup, ready };
+}
 
 describe('PatchService', () => {
   it('loads the stored patch with the catalog', async () => {
@@ -96,5 +108,67 @@ describe('PatchService', () => {
     await settled();
 
     expect(service.loaded.get()).toBeNull();
+  });
+
+  it('stores the drawn positions with an edit, and undoes and redoes it', async () => {
+    const { service, ready } = await setUpEditable();
+
+    expect(service.addNode(sine, placement, drawn)).toBe('sine_0');
+    expect(ready().layout).toEqual({ nodes: { midi_in_0: { x: 0, y: 0 }, sine_0: { x: 10, y: 20 } } });
+    expect(service.hasUnsavedChanges()).toBe(true);
+
+    service.undo();
+    expect(ready()).toMatchObject({ patch: stored, layout: null, modified: false });
+
+    service.redo();
+    expect(ready().patch.nodes).toHaveLength(2);
+    expect(service.hasUnsavedChanges()).toBe(true);
+  });
+
+  it('forgets what could be redone after another edit', async () => {
+    const { service, ready } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+    service.undo();
+
+    service.deleteNodes(['midi_in_0'], drawn);
+    service.redo();
+
+    expect(ready().patch.nodes).toEqual([]);
+    expect(ready().layout).toEqual({ nodes: {} });
+  });
+
+  it('is unmodified after saving, and modified again when undoing past that', async () => {
+    const { service, saves } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+
+    await service.save();
+    expect(service.hasUnsavedChanges()).toBe(false);
+
+    service.undo();
+    expect(service.hasUnsavedChanges()).toBe(true);
+    await service.save();
+    // The stored positions are removed, not left as they are.
+    expect(saves[1]).toEqual([copy.location, stored, {}]);
+  });
+
+  it('does not edit a read-only patch', async () => {
+    const { service, open } = setUp(() => Promise.resolve(stored));
+    open();
+    await settled();
+
+    expect(service.addNode(sine, placement, drawn)).toBeNull();
+    expect(service.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('saves unsaved edits into the copy made by save as', async () => {
+    const { events, service, saves } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+    const other = { ...copy, location: '/home/z' };
+
+    events.publish({ type: 'InstrumentSavedAs', occurredAt: at, instrument: other, previous: copy });
+    await settled();
+
+    expect(saves).toEqual([[other.location, expect.anything(), expect.anything()]]);
+    expect(service.hasUnsavedChanges()).toBe(false);
   });
 });

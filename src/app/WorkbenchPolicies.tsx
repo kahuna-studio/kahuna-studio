@@ -1,16 +1,32 @@
-import { useWorkbench } from '../workbench';
-import { loadInstrumentsTile } from '../instrument-management';
+import { useEffect } from 'react';
+import { useWorkbench, type CloseGuard } from '../workbench';
+import { loadInstrumentsTile, type InstrumentSession } from '../instrument-management';
 import { patchTile } from '../patching';
 import type { EventSubscriber } from '../shared/application/EventBus';
 import { useDomainEvent } from '../shared/presentation/useDomainEvent';
 import type { AppEvent } from './composition';
 
+interface WorkbenchPoliciesProps {
+  events: EventSubscriber<AppEvent>;
+  session: InstrumentSession;
+  closeGuard: CloseGuard;
+}
+
+const UNSAVED_ON_CLOSE_MESSAGE =
+  'There are unsaved changes. Save them, or close the instrument in its details, before closing the window.';
+
 /**
  * How the workbench reacts to domain events: which view to show and what to report.
  * Lives in the app because it connects contexts that do not know each other.
  */
-export function WorkbenchPolicies({ events }: { events: EventSubscriber<AppEvent> }) {
+export function WorkbenchPolicies({ events, session, closeGuard }: WorkbenchPoliciesProps) {
   const { show, notify } = useWorkbench();
+
+  useEffect(() => closeGuard.guard(() => {
+    const allowed = session.allowsLeaving();
+    if (!allowed) notify.error(UNSAVED_ON_CLOSE_MESSAGE);
+    return allowed;
+  }), [closeGuard, session, notify]);
 
   useDomainEvent(events, 'InstrumentOpened', () => {
     notify.clear();

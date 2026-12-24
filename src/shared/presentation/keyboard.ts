@@ -6,8 +6,8 @@ import { isMac } from '../platform';
 export const MODIFIER_LABEL = isMac() ? '⌥' : 'Alt';
 export const COMMAND_LABEL = isMac() ? '⌘' : 'Ctrl';
 
-/** Ctrl (⌘ on macOS) with the letter `key` and no other modifier. */
-export function isCommand(event: KeyboardEvent, key: string): boolean {
+/** Ctrl (⌘ on macOS) with the letter `key`, with Shift only if asked for, and no other modifier. */
+export function isCommand(event: KeyboardEvent, key: string, { shift = false } = {}): boolean {
   const command = isMac() ? event.metaKey : event.ctrlKey;
-  return command && !event.altKey && !event.shiftKey && event.key.toLowerCase() === key;
+  return command && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
 }

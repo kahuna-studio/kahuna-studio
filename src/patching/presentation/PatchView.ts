@@ -19,6 +19,8 @@ const PORT_ROW_HEIGHT = 20;
 const NODE_PADDING = 8;
 /** The room inside of a region for the ports it offers to its nodes, such as the voice of `poly`. */
 export const LANE_PORT_WIDTH = 110;
+/** The room an empty region offers, so that nodes can be put into it. */
+const EMPTY_REGION_HEIGHT = 120;
 
 export interface PatchView {
   /** Regions come before the nodes inside of them. */
@@ -31,6 +33,8 @@ export interface NodeView extends Box {
   /** The enclosing region; `x` and `y` are relative to it. */
   parentId?: string;
   isRegion: boolean;
+  /** Regions only: the top left corner of the room for their nodes. */
+  contentOrigin?: { x: number; y: number };
   caption: string;
   inputs: PortView[];
   /** The outputs of a region face its inside. */
@@ -72,7 +76,7 @@ export function toPatchView(patch: PatchDocument, catalog: Catalog, layout: Patc
   const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, catalog, cables)]));
   const boxes = layoutPatch(patch.nodes, cables.map(({ from, to }) => ({ from: from.node, to: to.node })), {
     unit: (node) => unitSize(ports.get(node.id)!),
-    region: (node) => regionFrame(ports.get(node.id)!),
+    region: (node) => regionFrame(node, ports.get(node.id)!),
   }, layout);
   const parents = parentsOf(patchNodes);
 
@@ -81,6 +85,7 @@ export function toPatchView(patch: PatchDocument, catalog: Catalog, layout: Patc
       id: node.id,
       ...(parents.has(node.id) && { parentId: parents.get(node.id) }),
       isRegion: node.kind === 'region',
+      ...(node.kind === 'region' && { contentOrigin: contentOrigin(ports.get(node.id)!) }),
       caption: captionOf(node, catalog),
       ...boxes.get(node.id)!,
       ...ports.get(node.id)!,
@@ -162,11 +167,23 @@ function unitSize({ inputs, outputs }: NodePorts): Size {
   return { width: NODE_WIDTH, height: heightOfRows(Math.max(inputs.length, outputs.length)) };
 }
 
-function regionFrame({ inputs, outputs }: NodePorts): Frame {
+function regionFrame(node: PatchNode, ports: NodePorts): Frame {
+  const { x: insetLeft, y: insetTop } = contentOrigin(ports);
+  const isEmpty = node.kind === 'region' && node.nodes.length === 0;
+  const portsHeight = heightOfRows(ports.inputs.length + ports.outputs.length);
+
   return {
-    insetLeft: outputs.length > 0 ? LANE_PORT_WIDTH + 2 * FRAME_PADDING : FRAME_PADDING,
-    insetTop: HEADER_HEIGHT + NODE_PADDING,
-    minHeight: heightOfRows(inputs.length + outputs.length),
+    insetLeft,
+    insetTop,
+    minWidth: isEmpty ? insetLeft + NODE_WIDTH + FRAME_PADDING : 0,
+    minHeight: isEmpty ? Math.max(portsHeight, EMPTY_REGION_HEIGHT) : portsHeight,
+  };
+}
+
+function contentOrigin({ outputs }: NodePorts): { x: number; y: number } {
+  return {
+    x: outputs.length > 0 ? LANE_PORT_WIDTH + 2 * FRAME_PADDING : FRAME_PADDING,
+    y: HEADER_HEIGHT + NODE_PADDING,
   };
 }
 

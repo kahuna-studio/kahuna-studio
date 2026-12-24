@@ -28,6 +28,7 @@ export interface Link {
 export interface Frame {
   insetLeft: number;
   insetTop: number;
+  minWidth: number;
   minHeight: number;
 }
 
@@ -76,10 +77,10 @@ function layoutContainer(nodes: readonly PatchNode[], origin: Position, context:
 function nodeSize(node: PatchNode, context: Context): Size {
   if (node.kind !== 'region') return context.measures.unit(node);
 
-  const { insetLeft, insetTop, minHeight } = context.measures.region(node);
+  const { insetLeft, insetTop, minWidth, minHeight } = context.measures.region(node);
   const reach = layoutContainer(node.nodes, { x: insetLeft, y: insetTop }, context);
   return {
-    width: Math.max(insetLeft, reach.width) + FRAME_PADDING,
+    width: Math.max(minWidth, Math.max(insetLeft, reach.width) + FRAME_PADDING),
     height: Math.max(minHeight, Math.max(insetTop, reach.height) + FRAME_PADDING),
   };
 }

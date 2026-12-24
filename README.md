@@ -92,15 +92,30 @@ part of the tool’s philosophy.
   two spaces of indentation, fields in the order they were read, including those the Studio does not know. Numbers
   are written in their shortest form (`1.0` becomes `1`), which means the same to the compiler.
 - Node positions are kept in `patch.layout.json`, apart from the patch, so that moving a node leaves `patch.json`
-  unchanged. The file is only written for instruments that have one:
+  unchanged. The first edit of a patch stores the positions of all nodes as they are drawn, so that those placed
+  automatically stay where they are:
   ```json
   { "nodes": { "adsr_0": { "x": 240, "y": 80 } } }
   ```
   Positions are keyed by node id and relative to the enclosing region.
 - The patch is drawn with [React Flow](https://reactflow.dev), used only in `src/patching/presentation`: units with
   the ports the catalog names, regions as frames around their nodes, modulations as dashed cables. Nodes without a
-  stored position are placed automatically (`patchLayout.ts`). The canvas can be panned and zoomed, nothing on it
-  can be changed yet.
+  stored position are placed automatically (`patchLayout.ts`). The canvas can be panned and zoomed.
+- Editing a patch:
+  - A click on empty canvas, also inside of a region, or `/` opens the catalog. Typing filters it, the arrow keys
+    and Enter pick an entry, Escape closes it. The new node gets an id such as `sine_0`, a region starts with
+    8 lanes.
+  - Nodes are selected by a click (Ctrl, ⌘ or Shift adds to the selection, Shift + drag draws a box) and moved by
+    dragging; a region is selected and dragged by its header. A node belongs to the innermost region that holds its
+    center when it is dropped.
+  - Delete or Backspace removes the selected nodes with their cables, port values and positions; a region takes
+    its nodes with it. The connections of a variadic input are numbered from 0 again.
+  - Ctrl + Z undoes, Ctrl + Shift + Z or Ctrl + Y redoes (⌘ Z and ⌘ Shift + Z on macOS).
+  - Cables, port values and modulation amounts cannot be edited yet. Whether a patch is valid is up to the
+    compiler; the editor does not check it.
+- Unsaved edits are marked on the patch. While there are any, no other instrument is opened and the window does not
+  close; "Close instrument" in the details offers to discard them. "Save as" saves them into the copy. Quitting
+  the app through the macOS menu is not guarded.
 - The patch is not shown, and the reason is given instead, if the `kahuna` entry of the instrument does not admit
   the toolchain 0.1.0, if `patch.json` or `patch.layout.json` cannot be parsed, or if the compiler cannot deliver the catalog.
 
@@ -113,7 +128,7 @@ part of the tool’s philosophy.
 | Workbench (keyboard, themes)         | –                           | ✅                          |
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
-| Patching                             | ✅                          | 🟡 view only                |
+| Patching                             | ✅                          | 🟡 nodes, no cables yet     |
 | Patch diagnostics                    | ✅                          | ❌                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |

@@ -2,7 +2,15 @@
 
 export type { PatchDocument, PatchNode, Edge, PortReference } from './domain/Patch';
 export type { PatchLayout, Position } from './domain/Layout';
-export { PatchService, type LoadedPatch, type PatchContent, type SaveError } from './application/PatchService';
+export {
+  PatchService,
+  type LoadedPatch,
+  type NodeMove,
+  type PatchContent,
+  type Placement,
+  type SaveError,
+} from './application/PatchService';
+export type { NodeTemplate } from './domain/NodeTemplate';
 export type { PatchRepository, StoredPatch } from './application/PatchRepository';
 export type { PatchCompiler } from './application/PatchCompiler';
 export type { Catalog, UnitDescription, PortDescription, InterfaceDescription, MergeDescription } from './domain/Catalog';
@@ -14,4 +22,4 @@ export { MockPatchRepository } from './infrastructure/MockPatchRepository';
 export { PatchingContext } from './presentation/PatchingContext';
 export { PatchTile } from './presentation/PatchTile';
 export { patchTile } from './presentation/tileInfo';
-export { savePatchCommand } from './presentation/savePatchCommand';
+export { patchCommands } from './presentation/patchCommands';

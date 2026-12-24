@@ -18,7 +18,7 @@ import {
   TauriPatchRepository,
 } from '../patching';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
-import { TauriWindowControls, type WindowFrame } from '../workbench';
+import { TauriCloseGuard, TauriWindowControls, type CloseGuard, type WindowFrame } from '../workbench';
 import { isMac } from '../shared/platform';
 import type { JsonStore } from '../shared/application/JsonStore';
 
@@ -51,6 +51,7 @@ export async function createServices() {
   return {
     events,
     windowFrame: openWindowFrame(),
+    closeGuard: openCloseGuard(),
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
     patching,
@@ -69,6 +70,11 @@ function openWindowFrame(): WindowFrame {
   if (!isTauri()) return { kind: 'browser' };
   if (isMac()) return { kind: 'traffic-lights' };
   return { kind: 'toolbar-buttons', controls: new TauriWindowControls(getCurrentWindow()) };
+}
+
+/* A browser tab has nothing to lose that the mocks would keep. */
+function openCloseGuard(): CloseGuard {
+  return isTauri() ? new TauriCloseGuard(getCurrentWindow()) : { guard: () => () => {} };
 }
 
 function openStorage(fileName: string): Promise<JsonStore> {

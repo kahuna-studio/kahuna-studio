@@ -1,6 +1,6 @@
 import { ShortcutsTile, Workbench } from '../workbench';
 import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
-import { PatchTile, savePatchCommand } from '../patching';
+import { PatchTile, patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
@@ -26,8 +26,12 @@ export function App({ services }: { services: AppServices }) {
         windowFrame={services.windowFrame}
         toolbar={<><IoIndicators /><CpuIndicator /><RunButton /></>}
       >
-        <WorkbenchPolicies events={services.events} />
-        <ShortcutsTile commands={[savePatchCommand]} />
+        <WorkbenchPolicies
+          events={services.events}
+          session={services.instruments.session}
+          closeGuard={services.closeGuard}
+        />
+        <ShortcutsTile commands={patchCommands} />
         <SettingsTile />
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
