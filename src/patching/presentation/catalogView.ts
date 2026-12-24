@@ -26,9 +26,14 @@ const GROUP_TITLES: Record<NodeTemplate['kind'], string> = {
 };
 
 /** Groups without a matching entry are left out. */
-export function toCatalogView(catalog: Catalog, filter: string): CatalogGroup[] {
+export function toCatalogView(
+  catalog: Catalog,
+  filter: string,
+  offers: (template: NodeTemplate) => boolean = () => true,
+): CatalogGroup[] {
   const needle = filter.trim().toLowerCase();
   const matches = nodeTemplates(catalog)
+    .filter(offers)
     .map(toEntry)
     .filter((entry) => `${entry.name} ${entry.detail}`.toLowerCase().includes(needle));
 

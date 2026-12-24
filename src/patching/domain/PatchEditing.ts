@@ -1,8 +1,16 @@
 /* Changes of a patch and its layout. Every function returns a new document and leaves the given one
    as it is; objects that are touched are copied, so that fields the types don't name are kept. */
 
+import { err, ok, type Result } from '../../shared/domain/Result';
 import type { PatchLayout, Position } from './Layout';
-import { allNodes, parsePortReference, type Edge, type PatchDocument, type PatchNode } from './Patch';
+import {
+  allNodes,
+  parsePortReference,
+  type Edge,
+  type PatchDocument,
+  type PatchNode,
+  type PortReference,
+} from './Patch';
 import type { NodeTemplate } from './NodeTemplate';
 
 /** The id of a region, or `null` for the outside of all regions. */
@@ -13,6 +21,17 @@ export type Positions = Readonly<Record<string, Position>>;
 
 export const DEFAULT_LANES = 8;
 
+/** The input a cable is connected to: `node.port`, with the index of a connection that exists. */
+export interface InputTarget {
+  readonly reference: PortReference;
+  readonly variadic: boolean;
+}
+
+export type RenameError = 'invalid-id' | 'id-taken';
+
+/* What can stand in front of the dot of a port reference. */
+const NODE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
+
 /** Adds a node made from `template` at the end of a container and names it. */
 export function addNode(
   patch: PatchDocument,
@@ -22,6 +41,63 @@ export function addNode(
   const id = nextFreeId(patch, template);
   const node = createNode(id, template);
   return { patch: { ...patch, nodes: appendTo(patch.nodes, container, [node]) }, id };
+}
+
+/**
+ * Connects an output to an input. A variadic input without an index gets another connection, any
+ * other input has the cable that fed it replaced; modulations of the port stay. The same patch is
+ * returned if the cable already exists.
+ */
+export function connect(patch: PatchDocument, from: PortReference, to: InputTarget): PatchDocument {
+  const edges = patch.edges ?? [];
+  const reference = to.variadic && parsePortReference(to.reference)?.index === undefined
+    ? `${to.reference}[${nextIndex(edges, to.reference)}]`
+    : to.reference;
+  const replaced = edges.find((edge) => edge.to === reference && !isModulation(edge));
+
+  if (replaced?.from === from) return patch;
+  return {
+    ...patch,
+    edges: replaced
+      ? edges.map((edge) => (edge === replaced ? { ...edge, from } : edge))
+      : [...edges, { from, to: reference }],
+  };
+}
+
+/** Removes cables, given as the edge objects of the patch. */
+export function disconnect(patch: PatchDocument, cables: readonly Edge[]): PatchDocument {
+  const removed = (patch.edges ?? []).filter((edge) => cables.includes(edge));
+  if (removed.length === 0) return patch;
+
+  const kept = (patch.edges ?? []).filter((edge) => !removed.includes(edge));
+  return { ...patch, edges: renumberInputs(kept, removed) };
+}
+
+/** Gives a node another id and updates every reference to it, in the edges and the defaults. */
+export function renameNode(patch: PatchDocument, id: string, newId: string): Result<PatchDocument, RenameError> {
+  if (!NODE_ID.test(newId)) return err('invalid-id');
+  if (newId === id) return ok(patch);
+  if (allNodes(patch).some((node) => node.id === newId)) return err('id-taken');
+
+  const renamed = (reference: PortReference) =>
+    parsePortReference(reference)?.node === id ? `${newId}${reference.slice(id.length)}` : reference;
+
+  return ok({
+    ...patch,
+    nodes: withId(patch.nodes, id, newId),
+    ...(patch.edges && {
+      edges: patch.edges.map((edge) => ({ ...edge, from: renamed(edge.from), to: renamed(edge.to) })),
+    }),
+    ...(patch.defaults && {
+      defaults: Object.fromEntries(Object.entries(patch.defaults).map(([port, value]) => [renamed(port), value])),
+    }),
+  });
+}
+
+/** Moves the stored position of a renamed node to its new id, over one left there by an earlier node. */
+export function renamePosition(layout: PatchLayout, id: string, newId: string): PatchLayout {
+  const { [id]: position, [newId]: _stale, ...others } = layout.nodes ?? {};
+  return { ...layout, nodes: { ...others, ...(position && { [newId]: position }) } };
 }
 
 /**
@@ -126,6 +202,25 @@ function moveToContainer(patch: PatchDocument, id: string, destination: Containe
   if (destination !== null && idsWithin(node).includes(destination)) return patch;
 
   return { ...patch, nodes: appendTo(without(patch.nodes, new Set([id])), destination, [node]) };
+}
+
+/* After the highest index in use, which is the number of connections if there are no gaps. */
+function nextIndex(edges: readonly Edge[], input: string): number {
+  const indices = edges
+    .filter((edge) => !isModulation(edge) && inputOf(edge) === input)
+    .map((edge) => parsePortReference(edge.to)?.index ?? -1);
+  return Math.max(-1, ...indices) + 1;
+}
+
+function isModulation(edge: Edge): boolean {
+  return edge.amount !== undefined && edge.amount !== null;
+}
+
+function withId(nodes: readonly PatchNode[], id: string, newId: string): PatchNode[] {
+  return nodes.map((node) => {
+    const renamed = node.id === id ? { ...node, id: newId } : node;
+    return renamed.kind === 'region' ? { ...renamed, nodes: withId(renamed.nodes, id, newId) } : renamed;
+  });
 }
 
 function appendTo(

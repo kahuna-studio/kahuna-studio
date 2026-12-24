@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import defaultPatch from './defaultPatch.json';
 import { allNodes, type PatchDocument } from './Patch';
-import { addNode, containersOf, deleteNodes, moveToContainers, withoutPositions, withPositions } from './PatchEditing';
+import {
+  addNode,
+  connect,
+  containersOf,
+  deleteNodes,
+  disconnect,
+  moveToContainers,
+  renameNode,
+  renamePosition,
+  withoutPositions,
+  withPositions,
+} from './PatchEditing';
 
 const patch = defaultPatch as PatchDocument;
 const ids = (document: PatchDocument) => allNodes(document).map((node) => node.id);
@@ -98,5 +109,72 @@ describe('layout', () => {
 
     expect(withPositions(layout, { b: { x: 5.4, y: 6.6 } })).toEqual({ nodes: { a: { x: 1, y: 2 }, b: { x: 5, y: 7 } } });
     expect(withoutPositions(layout, ['a'])).toEqual({ nodes: { b: { x: 3, y: 4 } } });
+  });
+});
+
+const inputsOf = (document: PatchDocument, node: string) =>
+  document.edges!.filter((edge) => edge.to.startsWith(`${node}.`)).map((edge) => `${edge.from} > ${edge.to}`);
+
+describe('connect', () => {
+  it('replaces the cable of an input and keeps its modulations', () => {
+    const modulation = { from: 'adsr_0.envelope', to: 'sine_0.frequency', amount: 100 };
+    const modulated = { ...patch, edges: [...patch.edges!, modulation] };
+
+    const changed = connect(modulated, 'gate_0.out', { reference: 'sine_0.frequency', variadic: false });
+
+    expect(inputsOf(changed, 'sine_0')).toEqual([
+      'gate_0.out > sine_0.frequency',
+      'adsr_0.envelope > sine_0.frequency',
+    ]);
+  });
+
+  it('gives a variadic input another connection, or replaces the one named', () => {
+    const added = connect(patch, 'freq_0.out', { reference: 'vca_0.in', variadic: true });
+    const replaced = connect(added, 'gate_0.out', { reference: 'vca_0.in[0]', variadic: true });
+
+    expect(inputsOf(replaced, 'vca_0')).toEqual([
+      'gate_0.out > vca_0.in[0]',
+      'adsr_0.envelope > vca_0.in[1]',
+      'freq_0.out > vca_0.in[2]',
+    ]);
+  });
+
+  it('returns the same patch for a cable that exists', () => {
+    expect(connect(patch, 'freq_0.out', { reference: 'sine_0.frequency', variadic: false })).toBe(patch);
+  });
+});
+
+describe('disconnect', () => {
+  it('numbers the remaining connections of a variadic input from 0', () => {
+    const cable = patch.edges!.find((edge) => edge.to === 'vca_0.in[0]')!;
+
+    expect(inputsOf(disconnect(patch, [cable]), 'vca_0')).toEqual(['adsr_0.envelope > vca_0.in[0]']);
+  });
+});
+
+describe('renameNode', () => {
+  it('updates the node, its cables and its port values', () => {
+    const withDefault = { ...patch, defaults: { 'adsr_0.release': 1 } };
+
+    const result = renameNode(withDefault, 'adsr_0', 'envelope');
+    const changed = (result as { value: PatchDocument }).value;
+
+    expect(containersOf(changed).get('envelope')).toBe('voices_0');
+    expect(ids(changed)).not.toContain('adsr_0');
+    expect(inputsOf(changed, 'envelope')).toEqual(['gate_0.out > envelope.gate']);
+    expect(changed.edges!.map((edge) => edge.from)).toContain('envelope.envelope');
+    expect(changed.defaults).toEqual({ 'envelope.release': 1 });
+  });
+
+  it('refuses an id that is taken or cannot be referred to', () => {
+    expect(renameNode(patch, 'adsr_0', 'sine_0')).toEqual({ ok: false, error: 'id-taken' });
+    expect(renameNode(patch, 'adsr_0', 'my env')).toEqual({ ok: false, error: 'invalid-id' });
+    expect(renameNode(patch, 'adsr_0', 'a.b')).toEqual({ ok: false, error: 'invalid-id' });
+  });
+
+  it('moves the stored position along', () => {
+    const layout = { nodes: { adsr_0: { x: 1, y: 2 }, stale: { x: 3, y: 4 } } };
+
+    expect(renamePosition(layout, 'adsr_0', 'stale')).toEqual({ nodes: { stale: { x: 1, y: 2 } } });
   });
 });

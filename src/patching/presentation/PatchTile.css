@@ -25,6 +25,7 @@
 .patch-viewport .editable .region header { pointer-events: auto; cursor: grab; }
 .patch-viewport .react-flow__edge.event path { stroke: var(--text); }
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
+.patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
 .node, .region {
   box-sizing: border-box;
@@ -59,6 +60,10 @@
   cursor: inherit;
 }
 .patch-viewport .react-flow__handle.port.event { border-radius: 2px; }
+.patch-viewport .editable .react-flow__handle.port { cursor: crosshair; }
+.patch-viewport .connecting .react-flow__handle.port.fits { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
+.patch-viewport .connecting .react-flow__handle.port.misfit, .patch-viewport .connecting .port-name.misfit { opacity: .25; }
+.patch-viewport .connecting .port-name.fits { color: var(--text); }
 
 .zoom { position: absolute; right: 16px; bottom: 15px; z-index: 5; display: flex; gap: 4px; }
 .zoom button {
@@ -85,3 +90,30 @@
   font: 0.5625rem monospace;
   letter-spacing: 1px;
 }
+
+.rename {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 10;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid var(--node-border);
+  border-radius: 6px;
+  background: var(--canvas);
+  font: 0.625rem monospace;
+  color: var(--muted);
+}
+.rename input {
+  width: 220px;
+  padding: 6px 9px;
+  background: var(--ctl-bg);
+  border: 1px solid var(--ctl-border);
+  border-radius: 4px;
+  outline: none;
+}
+.rename input:focus { border-color: var(--accent); }
+.rename [role="alert"] { color: var(--deny); }

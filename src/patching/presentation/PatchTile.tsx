@@ -27,7 +27,9 @@ function PatchContents({ loaded }: { loaded: LoadedPatch }) {
   const patching = usePatching();
   const { activeTileId } = useWorkbench();
   const view = useMemo(
-    () => (loaded.status === 'ready' ? toPatchView(loaded.patch, loaded.catalog, loaded.layout) : null),
+    () => (loaded.status === 'ready'
+      ? toPatchView(loaded.patch, loaded.catalog, loaded.layout, { openInputs: !loaded.readOnly })
+      : null),
     [loaded],
   );
   const editing = useMemo(
@@ -66,7 +68,10 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
     catalog,
     add: (template, placement) => patching.addNode(template, placement, drawn),
     move: (moves) => patching.moveNodes(moves, drawn),
-    remove: (ids) => patching.deleteNodes(ids, drawn),
+    connect: (from, to) => patching.connect(from, to, drawn),
+    addConnected: (template, placement, cable) => patching.addConnectedNode(template, placement, cable, drawn),
+    rename: (id, newId) => patching.renameNode(id, newId, drawn),
+    remove: (ids, cables) => patching.remove(ids, cables, drawn),
     undo: () => patching.undo(),
     redo: () => patching.redo(),
   };

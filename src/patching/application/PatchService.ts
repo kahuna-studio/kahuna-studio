@@ -6,15 +6,21 @@ import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
-import type { PatchDocument } from '../domain/Patch';
+import type { Edge, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
+  connect,
   deleteNodes,
+  disconnect,
   moveToContainers,
+  renameNode,
+  renamePosition,
   withoutPositions,
   withPositions,
   type ContainerId,
+  type InputTarget,
   type Positions,
+  type RenameError,
 } from '../domain/PatchEditing';
 import type { PatchCompiler } from './PatchCompiler';
 import type { PatchRepository } from './PatchRepository';
@@ -44,6 +50,11 @@ export interface Placement {
 }
 
 export type NodeMove = Placement & { id: string };
+
+/** The cable of a new node: `port` is its own port, the other end exists. */
+export type NewNodeCable =
+  | { port: string; variadic: boolean; from: PortReference }
+  | { port: string; to: InputTarget };
 
 /** What an edit changes and undo restores. */
 interface PatchState {
@@ -117,12 +128,60 @@ export class PatchService {
     }));
   }
 
-  public deleteNodes(ids: readonly string[], drawn: Positions): void {
+  public connect(from: PortReference, to: InputTarget, drawn: Positions): void {
     this.edit((state) => {
-      const result = deleteNodes(state.patch, ids);
-      if (result.deletedIds.length === 0) return state;
-      return { patch: result.patch, layout: withoutPositions(withPositions(state.layout, drawn), result.deletedIds) };
+      const patch = connect(state.patch, from, to);
+      return patch === state.patch ? state : { patch, layout: withPositions(state.layout, drawn) };
     });
+  }
+
+  /**
+   * Adds a node with a cable to a port that exists, as one edit. Returns the id of the new node, or
+   * `null` if the patch cannot be edited.
+   */
+  public addConnectedNode(
+    template: NodeTemplate,
+    placement: Placement,
+    cable: NewNodeCable,
+    drawn: Positions,
+  ): string | null {
+    let added: string | null = null;
+    this.edit(({ patch, layout }) => {
+      const result = addNode(patch, template, placement.container);
+      added = result.id;
+      const own = `${result.id}.${cable.port}`;
+      return {
+        patch: 'from' in cable
+          ? connect(result.patch, cable.from, { reference: own, variadic: cable.variadic })
+          : connect(result.patch, own, cable.to),
+        layout: withPositions(layout, { ...drawn, [result.id]: placement.position }),
+      };
+    });
+    return added;
+  }
+
+  /** Removes nodes and cables as one edit. */
+  public remove(nodeIds: readonly string[], cables: readonly Edge[], drawn: Positions): void {
+    this.edit((state) => {
+      const disconnected = disconnect(state.patch, cables);
+      const { patch, deletedIds } = deleteNodes(disconnected, nodeIds);
+      if (patch === state.patch) return state;
+      return { patch, layout: withoutPositions(withPositions(state.layout, drawn), deletedIds) };
+    });
+  }
+
+  public renameNode(id: string, newId: string, drawn: Positions): Result<void, RenameError> {
+    let result: Result<void, RenameError> = ok(undefined);
+    this.edit((state) => {
+      const renamed = renameNode(state.patch, id, newId);
+      if (!renamed.ok) {
+        result = err(renamed.error);
+        return state;
+      }
+      if (renamed.value === state.patch) return state;
+      return { patch: renamed.value, layout: renamePosition(withPositions(state.layout, drawn), id, newId) };
+    });
+    return result;
   }
 
   public undo(): void {

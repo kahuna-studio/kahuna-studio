@@ -3,7 +3,7 @@ import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
-import { toPatchView, type NodeView, type PatchView } from './PatchView';
+import { portsCompleting, toPatchView, type NodeView, type PatchView } from './PatchView';
 
 const catalog: Catalog = await new MockPatchCompiler().catalog();
 const view = toPatchView(defaultPatch as PatchDocument, catalog);
@@ -87,5 +87,31 @@ describe('toPatchView', () => {
     const dangling: PatchDocument = { nodes: [], edges: [{ from: 'a.out', to: 'b.in' }] };
 
     expect(toPatchView(dangling, catalog)).toEqual({ nodes: [], wires: [] });
+  });
+});
+
+describe('cables', () => {
+  const patch = defaultPatch as PatchDocument;
+  const editable = toPatchView(patch, catalog, null, { openInputs: true });
+
+  it('offers a free row on a variadic input', () => {
+    expect(portIds(node('vca_0', editable).inputs)).toEqual(['in[0]', 'in[1]', 'in']);
+  });
+
+  it('names the ports that can take the other end of a cable', () => {
+    const fromGate = portsCompleting(editable, {
+      reference: 'gate_0.out',
+      side: 'output',
+      stream: { kind: 'parameter', valueType: 'bool' },
+    });
+
+    expect([...fromGate]).toContain('adsr_0.gate');
+    expect([...fromGate]).not.toContain('adsr_0.attack');
+    expect([...fromGate]).not.toContain('gate_0.out');
+  });
+
+  it('keeps the edge of the patch on its wire', () => {
+    expect(view.wires.map((wire) => wire.edge)).toEqual(patch.edges);
+    expect(view.wires[0].edge).toBe(patch.edges![0]);
   });
 });

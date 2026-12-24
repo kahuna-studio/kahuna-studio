@@ -16,3 +16,11 @@ describe('toCatalogView', () => {
     expect(names('nothing')).toEqual([]);
   });
 });
+
+describe('toCatalogView with a restriction', () => {
+  it('lists only what is offered', async () => {
+    const offered = toCatalogView(await new MockPatchCompiler().catalog(), '', (template) => template.kind === 'merge');
+
+    expect(offered.map((group) => group.title)).toEqual(['MERGE']);
+  });
+});

@@ -130,7 +130,7 @@ describe('PatchService', () => {
     service.addNode(sine, placement, drawn);
     service.undo();
 
-    service.deleteNodes(['midi_in_0'], drawn);
+    service.remove(['midi_in_0'], [], drawn);
     service.redo();
 
     expect(ready().patch.nodes).toEqual([]);
@@ -170,5 +170,44 @@ describe('PatchService', () => {
 
     expect(saves).toEqual([[other.location, expect.anything(), expect.anything()]]);
     expect(service.hasUnsavedChanges()).toBe(false);
+  });
+
+  it('adds a node with its cable as one edit', async () => {
+    const { service, ready } = await setUpEditable();
+    const template = { kind: 'converter', unit: 'kahuna-std/to-freq', shortName: 'to-freq' } as const;
+
+    service.addConnectedNode(
+      template,
+      placement,
+      { port: 'midi_events', variadic: false, from: 'midi_in_0.midi_events' },
+      drawn,
+    );
+    expect(ready().patch.edges).toEqual([{ from: 'midi_in_0.midi_events', to: 'to_freq_0.midi_events' }]);
+
+    service.undo();
+    expect(ready().patch).toBe(stored);
+  });
+
+  it('removes a cable, and records no edit for a cable that exists already', async () => {
+    const { service, ready } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+    const target = { reference: 'sine_0.frequency', variadic: false };
+    service.connect('midi_in_0.midi_events', target, drawn);
+    const connected = ready().patch;
+
+    service.connect('midi_in_0.midi_events', target, drawn);
+    expect(ready().patch).toBe(connected);
+
+    service.remove([], connected.edges!, drawn);
+    expect(ready().patch.edges).toEqual([]);
+  });
+
+  it('renames a node with its position, or says why it cannot', async () => {
+    const { service, ready } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+
+    expect(service.renameNode('sine_0', 'midi_in_0', drawn)).toEqual({ ok: false, error: 'id-taken' });
+    expect(service.renameNode('sine_0', 'carrier', drawn)).toEqual({ ok: true, value: undefined });
+    expect(ready().layout).toEqual({ nodes: { midi_in_0: { x: 0, y: 0 }, carrier: { x: 10, y: 20 } } });
   });
 });

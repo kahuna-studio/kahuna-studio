@@ -1,4 +1,13 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import {
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type MouseEvent,
+} from 'react';
 import {
   Background,
   BackgroundVariant,
@@ -7,21 +16,38 @@ import {
   ReactFlow,
   ReactFlowProvider,
   SelectionMode,
+  useEdgesState,
   useNodesState,
   useReactFlow,
+  useUpdateNodeInternals,
   useViewport,
+  type Connection,
   type Edge,
+  type FinalConnectionState,
   type Node,
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { NodeMove, Placement } from '../application/PatchService';
+import type { NewNodeCable, NodeMove, Placement } from '../application/PatchService';
 import type { Position as PatchPosition } from '../domain/Layout';
 import type { Catalog } from '../domain/Catalog';
 import type { NodeTemplate } from '../domain/NodeTemplate';
+import type { Edge as PatchEdge, PortReference } from '../domain/Patch';
+import type { InputTarget, RenameError } from '../domain/PatchEditing';
+import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
+import type { Result } from '../../shared/domain/Result';
 import { NodeCatalog } from './NodeCatalog';
 import { movesOf, placementAt } from './patchPlacement';
-import { LANE_PORT_WIDTH, type NodeView, type PatchView, type PortView, type WireView } from './PatchView';
+import {
+  LANE_PORT_WIDTH,
+  portKey,
+  portsCompleting,
+  type NodeView,
+  type PatchView,
+  type PortView,
+  type WireView,
+} from './PatchView';
+import { RenameField } from './RenameField';
 import { usePatchShortcuts } from './usePatchShortcuts';
 
 type CanvasNode = Node<{ view: NodeView }>;
@@ -39,7 +65,11 @@ export interface PatchEditing {
   /** Returns the id of the new node. */
   add: (template: NodeTemplate, placement: Placement) => string | null;
   move: (moves: NodeMove[]) => void;
-  remove: (ids: string[]) => void;
+  connect: (from: PortReference, to: InputTarget) => void;
+  /** Returns the id of the new node. */
+  addConnected: (template: NodeTemplate, placement: Placement, cable: NewNodeCable) => string | null;
+  rename: (id: string, newId: string) => Result<void, RenameError>;
+  remove: (ids: string[], cables: PatchEdge[]) => void;
   undo: () => void;
   redo: () => void;
 }
@@ -52,9 +82,27 @@ interface PatchCanvasProps {
   active: boolean;
 }
 
+/** Where the node picked in the catalog goes, and the cable it is to be connected to. */
+interface Adding {
+  placement: Placement;
+  cable?: LooseCable;
+}
+
+/** What the nodes need to know about the editing that is going on. */
+interface Interaction {
+  /** The ports that can take the cable being drawn; `null` while none is drawn. */
+  completing: ReadonlySet<string> | null;
+  connectable: boolean;
+  /** `null` if nodes cannot be renamed. */
+  startRenaming: ((id: string) => void) | null;
+}
+
+const InteractionContext = createContext<Interaction>({ completing: null, connectable: false, startRenaming: null });
+
 /**
  * The patch on a canvas that can be panned and zoomed. With `editing`, a click on empty canvas
- * opens the catalog, and nodes can be selected, moved and deleted.
+ * opens the catalog, nodes can be selected, moved, renamed and deleted, and cables can be drawn
+ * between ports and removed.
  */
 export function PatchCanvas(props: PatchCanvasProps) {
   return (
@@ -67,89 +115,185 @@ export function PatchCanvas(props: PatchCanvasProps) {
 function Flow({ view, editing, active }: PatchCanvasProps) {
   const [grid, setGrid] = useState(false);
   const { nodes, onNodesChange, selectOnly } = useCanvasNodes(view);
-  const edges = useMemo(() => view.wires.map(toCanvasEdge), [view]);
+  const { edges, onEdgesChange } = useCanvasEdges(view);
   const flow = useReactFlow<CanvasNode>();
   const area = useRef<HTMLDivElement>(null);
   const pointer = useRef<PatchPosition | null>(null);
-  /* Where the node picked in the catalog goes; the catalog is open while this is set. */
-  const [adding, setAdding] = useState<Placement | null>(null);
+  /* The catalog is open while this is set. */
+  const [adding, setAdding] = useState<Adding | null>(null);
+  const [loose, setLoose] = useState<LooseCable | null>(null);
+  const [renaming, setRenaming] = useState<string | null>(null);
 
-  /* Leaving the patch closes the catalog. */
+  /* Leaving the patch closes the catalog and the renaming field. */
   if (!active && adding) setAdding(null);
+  if (!active && renaming) setRenaming(null);
 
-  const openCatalogAt = (point: PatchPosition) => setAdding(placementAt(view, flow.screenToFlowPosition(point)));
+  const placementOf = (point: PatchPosition) => placementAt(view, flow.screenToFlowPosition(point));
 
   const handlers = useMemo(() => ({
     onUndo: () => editing?.undo(),
     onRedo: () => editing?.redo(),
-    onDelete: () => editing?.remove(flow.getNodes().filter((node) => node.selected).map((node) => node.id)),
+    onDelete: () => editing?.remove(
+      flow.getNodes().filter((node) => node.selected).map((node) => node.id),
+      view.wires.filter((wire) => flow.getEdge(wire.id)?.selected).map((wire) => wire.edge),
+    ),
     /* At the pointer if it is over the canvas, else in the middle of it. */
     onAdd: () => {
       const bounds = area.current!.getBoundingClientRect();
       const middle = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-      setAdding(placementAt(view, flow.screenToFlowPosition(pointer.current ?? middle)));
+      setAdding({ placement: placementAt(view, flow.screenToFlowPosition(pointer.current ?? middle)) });
+    },
+    onRename: () => {
+      const selected = flow.getNodes().filter((node) => node.selected);
+      if (selected.length === 1) setRenaming(selected[0].id);
     },
   }), [editing, flow, view]);
-  usePatchShortcuts(active && editing !== null && adding === null, handlers);
+  usePatchShortcuts(active && editing !== null && adding === null && renaming === null, handlers);
+
+  const interaction = useMemo<Interaction>(() => ({
+    completing: loose && portsCompleting(view, loose),
+    connectable: editing !== null,
+    startRenaming: editing && setRenaming,
+  }), [view, loose, editing]);
 
   /* A click on empty canvas first drops a selection. */
   const onPaneClick = (event: MouseEvent) => {
-    if (editing && !flow.getNodes().some((node) => node.selected)) openCatalogAt({ x: event.clientX, y: event.clientY });
+    const hasSelection = [...flow.getNodes(), ...flow.getEdges()].some((element) => element.selected);
+    if (editing && !hasSelection) setAdding({ placement: placementOf({ x: event.clientX, y: event.clientY }) });
   };
 
   /* React Flow also reports the drag of a selection rectangle here. */
   const onDragStop = (dragged: CanvasNode[]) => editing?.move(movesOf(view, dragged));
 
+  const onConnect = ({ source, sourceHandle, target, targetHandle }: Connection) => {
+    const port = findPort(view, target, 'input', targetHandle!);
+    editing?.connect(portKey(source, sourceHandle!), {
+      reference: portKey(target, targetHandle!),
+      variadic: port?.variadic ?? false,
+    });
+  };
+
+  /* A cable dropped on empty canvas asks for a node to connect it to. */
+  const onConnectEnd = (event: globalThis.MouseEvent | TouchEvent, connection: FinalConnectionState) => {
+    setLoose(null);
+    const droppedOnCanvas = (event.target as Element).classList.contains('react-flow__pane');
+    if (!droppedOnCanvas || connection.toHandle || !connection.fromHandle) return;
+
+    const point = 'changedTouches' in event ? event.changedTouches[0] : event;
+    const cable = looseCable(view, connection.fromHandle.nodeId, connection.fromHandle.type, connection.fromHandle.id!);
+    if (cable) setAdding({ placement: placementOf({ x: point.clientX, y: point.clientY }), cable });
+  };
+
   const pick = (template: NodeTemplate) => {
-    const id = editing?.add(template, adding!);
+    const { placement, cable } = adding!;
+    const id = cable
+      ? editing?.addConnected(template, placement, newNodeCable(template, editing.catalog, cable))
+      : editing?.add(template, placement);
     if (id) selectOnly(id);
     setAdding(null);
   };
 
+  const rename = (id: string, newId: string) => {
+    const result = editing!.rename(id, newId);
+    if (result.ok) {
+      selectOnly(newId);
+      setRenaming(null);
+    }
+    return result;
+  };
+
   return (
     <div
-      className={`patch-canvas ${editing ? 'editable' : ''}`}
+      className={`patch-canvas ${editing ? 'editable' : ''} ${loose ? 'connecting' : ''}`}
       ref={area}
       onPointerMove={(event) => (pointer.current = { x: event.clientX, y: event.clientY })}
       onPointerLeave={() => (pointer.current = null)}
     >
-      <ReactFlow
-        nodes={nodes}
-        edges={edges}
-        nodeTypes={NODE_TYPES}
-        onNodesChange={onNodesChange}
-        onPaneClick={onPaneClick}
-        onNodeDragStop={(_event, _node, dragged) => onDragStop(dragged)}
-        fitView
-        fitViewOptions={FIT_OPTIONS}
-        minZoom={MIN_ZOOM}
-        maxZoom={MAX_ZOOM}
-        nodesDraggable={editing !== null}
-        elementsSelectable={editing !== null}
-        nodeDragThreshold={DRAG_THRESHOLD}
-        selectionMode={SelectionMode.Full}
-        nodesConnectable={false}
-        nodesFocusable={false}
-        edgesFocusable={false}
-        disableKeyboardA11y
-        deleteKeyCode={null}
-        selectionKeyCode={editing ? 'Shift' : null}
-        multiSelectionKeyCode={editing ? MULTI_SELECTION_KEYS : null}
-        panActivationKeyCode={null}
-      >
-        {grid && <Background variant={BackgroundVariant.Dots} gap={20} color="var(--node-border)" />}
-      </ReactFlow>
+      <InteractionContext.Provider value={interaction}>
+        <ReactFlow
+          nodes={nodes}
+          edges={edges}
+          nodeTypes={NODE_TYPES}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          onPaneClick={onPaneClick}
+          onNodeDragStop={(_event, _node, dragged) => onDragStop(dragged)}
+          onConnectStart={(_event, { nodeId, handleId, handleType }) =>
+            setLoose(looseCable(view, nodeId!, handleType!, handleId!))}
+          onConnect={onConnect}
+          onConnectEnd={onConnectEnd}
+          isValidConnection={({ target, targetHandle, source, sourceHandle }) => {
+            const cable = looseCable(view, source, 'source', sourceHandle!);
+            return cable !== null && portsCompleting(view, cable).has(portKey(target, targetHandle!));
+          }}
+          fitView
+          fitViewOptions={FIT_OPTIONS}
+          minZoom={MIN_ZOOM}
+          maxZoom={MAX_ZOOM}
+          nodesDraggable={editing !== null}
+          elementsSelectable={editing !== null}
+          nodeDragThreshold={DRAG_THRESHOLD}
+          selectionMode={SelectionMode.Full}
+          nodesConnectable={editing !== null}
+          connectOnClick={false}
+          nodesFocusable={false}
+          edgesFocusable={false}
+          disableKeyboardA11y
+          deleteKeyCode={null}
+          selectionKeyCode={editing ? 'Shift' : null}
+          multiSelectionKeyCode={editing ? MULTI_SELECTION_KEYS : null}
+          panActivationKeyCode={null}
+        >
+          {grid && <Background variant={BackgroundVariant.Dots} gap={20} color="var(--node-border)" />}
+        </ReactFlow>
+      </InteractionContext.Provider>
       <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
+      {editing && renaming && (
+        <RenameField id={renaming} onRename={(newId) => rename(renaming, newId)} onClose={() => setRenaming(null)} />
+      )}
       {editing && adding && (
-        <NodeCatalog catalog={editing.catalog} onPick={pick} onClose={() => setAdding(null)} />
+        <NodeCatalog
+          catalog={editing.catalog}
+          offers={adding.cable && ((template) => fittingPort(template, editing.catalog, adding.cable!) !== null)}
+          onPick={pick}
+          onClose={() => setAdding(null)}
+        />
       )}
     </div>
   );
 }
 
+function findPort(view: PatchView, nodeId: string, side: PortSide, portId: string): PortView | undefined {
+  const node = view.nodes.find((candidate) => candidate.id === nodeId);
+  return (side === 'input' ? node?.inputs : node?.outputs)?.find((port) => port.id === portId);
+}
+
+/* The cable that hangs on a handle of the canvas: a `source` is an output, a `target` an input. */
+function looseCable(view: PatchView, nodeId: string, type: 'source' | 'target', portId: string): LooseCable | null {
+  const side: PortSide = type === 'source' ? 'output' : 'input';
+  const port = findPort(view, nodeId, side, portId);
+  if (!port) return null;
+  return {
+    reference: portKey(nodeId, portId),
+    side,
+    stream: port.stream,
+    ...(port.variadic && { variadic: true }),
+  };
+}
+
+/* The catalog only offers templates with a fitting port. */
+function newNodeCable(template: NodeTemplate, catalog: Catalog, loose: LooseCable): NewNodeCable {
+  const port = fittingPort(template, catalog, loose)!;
+  if (loose.side === 'output') {
+    return { port: port.name, variadic: port.arity === 'variadic', from: loose.reference };
+  }
+  return { port: port.name, to: { reference: loose.reference, variadic: loose.variadic ?? false } };
+}
+
 /* The nodes of the view, with what React Flow keeps on them: selection, measures and drag positions. */
 function useCanvasNodes(view: PatchView) {
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>(view.nodes.map(toCanvasNode));
+  const updateNodeInternals = useUpdateNodeInternals();
   const nextSelection = useRef<string | null>(null);
 
   useLayoutEffect(() => {
@@ -163,12 +307,28 @@ function useCanvasNodes(view: PatchView) {
         selected: selected ? nodeView.id === selected : previous?.selected ?? false,
       };
     }));
-  }, [view, setNodes]);
+    /* Ports can change without the node changing its size, which React Flow would not notice. */
+    updateNodeInternals(view.nodes.map((node) => node.id));
+  }, [view, setNodes, updateNodeInternals]);
 
   /* Applies with the next change of the view, which is the one that brings the node. */
   const selectOnly = (id: string) => (nextSelection.current = id);
 
   return { nodes, onNodesChange, selectOnly };
+}
+
+/* The wires of the view, which keep their selection while the patch changes around them. */
+function useCanvasEdges(view: PatchView) {
+  const [edges, setEdges, onEdgesChange] = useEdgesState<Edge>(view.wires.map(toCanvasEdge));
+
+  useLayoutEffect(() => {
+    setEdges((current) => view.wires.map((wire) => ({
+      ...toCanvasEdge(wire),
+      selected: current.find((edge) => edge.id === wire.id)?.selected ?? false,
+    })));
+  }, [view, setEdges]);
+
+  return { edges, onEdgesChange };
 }
 
 function ZoomControls({ grid, onToggleGrid }: { grid: boolean; onToggleGrid: () => void }) {
@@ -200,8 +360,8 @@ function UnitBox({ data: { view } }: NodeProps<CanvasNode>) {
   return (
     <div className="node">
       <NodeHeader view={view} />
-      {view.inputs.map((port) => <PortPin key={port.id} port={port} side="in" />)}
-      {view.outputs.map((port) => <PortPin key={port.id} port={port} side="out" />)}
+      {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
+      {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="out" />)}
     </div>
   );
 }
@@ -210,34 +370,38 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
   return (
     <div className="region">
       <NodeHeader view={view} />
-      {view.inputs.map((port) => <PortPin key={port.id} port={port} side="in" />)}
-      {view.outputs.map((port) => <PortPin key={port.id} port={port} side="lane" />)}
+      {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
+      {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="lane" />)}
     </div>
   );
 }
 
 function NodeHeader({ view }: { view: NodeView }) {
+  const { startRenaming } = useContext(InteractionContext);
+
   return (
-    <header>
+    <header onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
       <strong>{view.caption}</strong>
     </header>
   );
 }
 
 /* A `lane` pin is an output of a region, which sits inside of it and points at its nodes. */
-function PortPin({ port, side }: { port: PortView; side: 'in' | 'out' | 'lane' }) {
+function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side: 'in' | 'out' | 'lane' }) {
+  const { completing, connectable } = useContext(InteractionContext);
+  const fit = completing && (completing.has(portKey(nodeId, port.id)) ? 'fits' : 'misfit');
   const style: CSSProperties = { top: port.offsetY, ...(side === 'lane' && { left: LANE_PORT_WIDTH, right: 'auto' }) };
 
   return (
     <>
-      <span className={`port-name ${side}`} style={{ top: port.offsetY }}>{port.name}</span>
+      <span className={`port-name ${side} ${fit ?? ''}`} style={{ top: port.offsetY }}>{port.name}</span>
       <Handle
         id={port.id}
         type={side === 'in' ? 'target' : 'source'}
         position={side === 'in' ? Position.Left : Position.Right}
-        className={`port ${port.kind ?? ''}`}
+        className={`port ${port.stream.kind ?? ''} ${fit ?? ''}`}
         style={style}
-        isConnectable={false}
+        isConnectable={connectable}
       />
     </>
   );

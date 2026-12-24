@@ -8,13 +8,15 @@ interface NodeCatalogProps {
   catalog: Catalog;
   onPick: (template: NodeTemplate) => void;
   onClose: () => void;
+  /** Narrows what is listed, e.g. to what a cable can be connected to. */
+  offers?: (template: NodeTemplate) => boolean;
 }
 
 /** Everything that can be added to the patch, over the whole canvas. Typing narrows the list. */
-export function NodeCatalog({ catalog, onPick, onClose }: NodeCatalogProps) {
+export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogProps) {
   const [filter, setFilter] = useState('');
   const [highlighted, setHighlighted] = useState(0);
-  const groups = toCatalogView(catalog, filter);
+  const groups = toCatalogView(catalog, filter, offers);
   const entries = groups.flatMap((group) => group.entries);
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -69,7 +71,9 @@ export function NodeCatalog({ catalog, onPick, onClose }: NodeCatalogProps) {
             </ul>
           </section>
         ))}
-        {entries.length === 0 && <p className="catalog-empty">Nothing matches “{filter}”.</p>}
+        {entries.length === 0 && (
+          <p className="catalog-empty">{filter ? `Nothing matches “${filter}”.` : 'Nothing fits this port.'}</p>
+        )}
       </div>
     </div>
   );

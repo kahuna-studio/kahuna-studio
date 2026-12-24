@@ -105,14 +105,24 @@ part of the tool’s philosophy.
   - A click on empty canvas, also inside of a region, or `/` opens the catalog. Typing filters it, the arrow keys
     and Enter pick an entry, Escape closes it. The new node gets an id such as `sine_0`, a region starts with
     8 lanes.
-  - Nodes are selected by a click (Ctrl, ⌘ or Shift adds to the selection, Shift + drag draws a box) and moved by
-    dragging; a region is selected and dragged by its header. A node belongs to the innermost region that holds its
-    center when it is dropped.
-  - Delete or Backspace removes the selected nodes with their cables, port values and positions; a region takes
-    its nodes with it. The connections of a variadic input are numbered from 0 again.
+  - Nodes and cables are selected by a click (Ctrl, ⌘ or Shift adds to the selection, Shift + drag draws a box).
+    Nodes are moved by dragging; a region is selected and dragged by its header. A node belongs to the innermost
+    region that holds its center when it is dropped.
+  - A cable is drawn from one port to another, in either direction. While it is drawn, the ports that can take its
+    other end are highlighted: those with the same kind of stream and value type, where a `number` takes and
+    provides signals and parameters. A merge and an operator provide what is connected to them. A cable to a
+    connected input replaces the one that fed it and keeps the modulations of the port; a variadic input has a free
+    row `in` for another connection.
+  - A cable dropped on empty canvas opens the catalog, narrowed to what has a port that fits. The new node is
+    connected to the first such port. A region is not offered as the source of a cable, as its outputs feed only
+    its own nodes.
+  - F2 or a double click on the header of a node renames it: its cables, port values and position follow the new
+    id.
+  - Delete or Backspace removes the selected nodes and cables. A node takes its cables, port values and position
+    with it; a region takes its nodes with it. The connections of a variadic input are numbered from 0 again.
   - Ctrl + Z undoes, Ctrl + Shift + Z or Ctrl + Y redoes (⌘ Z and ⌘ Shift + Z on macOS).
-  - Cables, port values and modulation amounts cannot be edited yet. Whether a patch is valid is up to the
-    compiler; the editor does not check it.
+  - Port values and modulation amounts cannot be edited yet. Whether a patch is valid is up to the compiler; apart
+    from the fit of the ports while a cable is drawn, the editor does not check it.
 - Unsaved edits are marked on the patch. While there are any, no other instrument is opened and the window does not
   close; "Close instrument" in the details offers to discard them. "Save as" saves them into the copy. Quitting
   the app through the macOS menu is not guarded.
@@ -128,7 +138,7 @@ part of the tool’s philosophy.
 | Workbench (keyboard, themes)         | –                           | ✅                          |
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
-| Patching                             | ✅                          | 🟡 nodes, no cables yet     |
+| Patching                             | ✅                          | 🟡 nodes and cables         |
 | Patch diagnostics                    | ✅                          | ❌                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |
