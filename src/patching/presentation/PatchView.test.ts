@@ -115,3 +115,31 @@ describe('cables', () => {
     expect(view.wires[0].edge).toBe(patch.edges![0]);
   });
 });
+
+describe('values', () => {
+  const patch = defaultPatch as PatchDocument;
+  const port = (patchView: PatchView, nodeId: string, portId: string) =>
+    node(nodeId, patchView).inputs.find((candidate) => candidate.id === portId)!;
+
+  it('shows the value of the patch, else that of the unit', () => {
+    const set = toPatchView({ ...patch, defaults: { 'adsr_0.release': 2 } }, catalog);
+
+    expect(port(set, 'adsr_0', 'release').value).toMatchObject({ current: 2, unitDefault: 0.2, isSet: true });
+    expect(port(set, 'adsr_0', 'attack').value).toMatchObject({ current: 0.01, isSet: false });
+  });
+
+  it('shows none for a connected input', () => {
+    expect(port(view, 'sine_0', 'frequency').value).toBeUndefined();
+  });
+
+  it('offers modulation targets for cables that can modulate', () => {
+    const fromEnvelope = portsCompleting(view, {
+      reference: 'adsr_0.envelope',
+      side: 'output',
+      stream: { kind: 'signal', valueType: 'f32' },
+    });
+
+    expect([...fromEnvelope]).toContain('sine_0.frequency~');
+    expect([...fromEnvelope]).not.toContain('adsr_0.gate~');
+  });
+});

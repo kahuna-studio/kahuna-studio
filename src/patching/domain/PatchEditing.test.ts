@@ -7,9 +7,12 @@ import {
   containersOf,
   deleteNodes,
   disconnect,
+  modulate,
   moveToContainers,
   renameNode,
   renamePosition,
+  setAmount,
+  setDefault,
   withoutPositions,
   withPositions,
 } from './PatchEditing';
@@ -176,5 +179,40 @@ describe('renameNode', () => {
     const layout = { nodes: { adsr_0: { x: 1, y: 2 }, stale: { x: 3, y: 4 } } };
 
     expect(renamePosition(layout, 'adsr_0', 'stale')).toEqual({ nodes: { stale: { x: 1, y: 2 } } });
+  });
+});
+
+describe('setDefault', () => {
+  it('sets and removes the value of an input', () => {
+    const set = setDefault(patch, 'adsr_0.release', 1.5);
+
+    expect(set.defaults).toEqual({ 'adsr_0.release': 1.5 });
+    expect(setDefault(set, 'adsr_0.release', undefined)).not.toHaveProperty('defaults');
+    expect(setDefault(set, 'adsr_0.release', 1.5)).toBe(set);
+    expect(setDefault(patch, 'adsr_0.release', undefined)).toBe(patch);
+  });
+});
+
+describe('modulate', () => {
+  it('gives an input without cable and value the start value', () => {
+    const changed = modulate(patch, 'freq_0.out', 'adsr_0.release', 0.2);
+
+    expect(changed.edges).toContainEqual({ from: 'freq_0.out', to: 'adsr_0.release', amount: 1 });
+    expect(changed.defaults).toEqual({ 'adsr_0.release': 0.2 });
+    expect(modulate(changed, 'freq_0.out', 'adsr_0.release', 0.2)).toBe(changed);
+  });
+
+  it('leaves the values alone for a connected input', () => {
+    expect(modulate(patch, 'adsr_0.envelope', 'sine_0.frequency', 440).defaults).toBeUndefined();
+  });
+});
+
+describe('setAmount', () => {
+  it('changes the amount of a modulation and nothing of a cable', () => {
+    const modulated = modulate(patch, 'adsr_0.envelope', 'sine_0.frequency');
+    const changed = setAmount(modulated, modulated.edges!.at(-1)!, 600);
+
+    expect(changed.edges!.at(-1)).toEqual({ from: 'adsr_0.envelope', to: 'sine_0.frequency', amount: 600 });
+    expect(setAmount(patch, patch.edges![0], 2)).toBe(patch);
   });
 });

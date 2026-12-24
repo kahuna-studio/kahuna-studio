@@ -121,8 +121,16 @@ part of the tool’s philosophy.
   - Delete or Backspace removes the selected nodes and cables. A node takes its cables, port values and position
     with it; a region takes its nodes with it. The connections of a variadic input are numbered from 0 again.
   - Ctrl + Z undoes, Ctrl + Shift + Z or Ctrl + Y redoes (⌘ Z and ⌘ Shift + Z on macOS).
-  - Port values and modulation amounts cannot be edited yet. Whether a patch is valid is up to the compiler; apart
-    from the fit of the ports while a cable is drawn, the editor does not check it.
+  - An input without a cable shows its value next to its name, if it can have one: `f32` and `bool` parameters of
+    modules and inputs of operators. A value set in the patch is framed, else it is the default of the unit. A
+    click on a number opens a field; Enter applies it, Escape or leaving the field discards it, and an empty field
+    goes back to the default of the unit. A click on `true` or `false` switches the value.
+  - While a cable from an `f32` signal or parameter is drawn, the `f32` parameters of modules show a second target
+    `~`. A cable dropped there modulates the input instead of feeding it, with an amount of 1. An input without
+    cable and value is given the default of the unit to start from.
+  - The amount of a modulation stands on its cable and is changed like a value.
+  - Whether a patch is valid is up to the compiler; apart from the fit of the ports while a cable is drawn, the
+    editor does not check it.
 - Unsaved edits are marked on the patch. While there are any, no other instrument is opened and the window does not
   close; "Close instrument" in the details offers to discard them. "Save as" saves them into the copy. Quitting
   the app through the macOS menu is not guarded.
@@ -138,7 +146,7 @@ part of the tool’s philosophy.
 | Workbench (keyboard, themes)         | –                           | ✅                          |
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
-| Patching                             | ✅                          | 🟡 nodes and cables         |
+| Patching                             | ✅                          | 🟡 no diagnostics shown yet |
 | Patch diagnostics                    | ✅                          | ❌                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |

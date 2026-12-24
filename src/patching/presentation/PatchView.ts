@@ -3,18 +3,21 @@ import type { PatchLayout } from '../domain/Layout';
 import {
   allNodes,
   parsePortReference,
+  type DefaultValue,
   type Edge,
   type PatchDocument,
   type PatchNode,
   type Port,
 } from '../domain/Patch';
 import { completes, describeNode, outputStreams, streamOf, type LooseCable, type Stream } from '../domain/Ports';
+import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
 import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
    Positions come from the layout of the patch; those it does not name are computed.
    Pure functions. */
 
+const MODULATION_SUFFIX = '~';
 export const NODE_WIDTH = 176;
 const HEADER_HEIGHT = 42;
 const PORT_ROW_HEIGHT = 20;
@@ -49,8 +52,22 @@ export interface PortView {
   /** What an output provides, or what an input takes. */
   stream: Stream;
   variadic?: boolean;
+  /** The value of an input without a cable; absent if it takes none. */
+  value?: ValueView;
+  /** Set for an input that modulations can lead to. */
+  modulatable?: boolean;
   /** Vertical position relative to the node. */
   offsetY: number;
+}
+
+export interface ValueView {
+  type: ValueInput;
+  /** What applies: the value of the patch, else that of the unit; absent if there is neither. */
+  current?: DefaultValue;
+  /** The default of the unit. */
+  unitDefault?: DefaultValue;
+  /** Whether the patch sets the value. */
+  isSet: boolean;
 }
 
 export interface WireView {
@@ -61,6 +78,8 @@ export interface WireView {
   targetPort: string;
   kind?: PortDescription['kind'];
   isModulation: boolean;
+  /** Modulations only. */
+  amount?: number;
   /** The edge of the patch that the wire draws. */
   edge: Edge;
 }
@@ -91,7 +110,7 @@ export function toPatchView(
   const patchNodes = allNodes(patch);
   const cables = readCables(patch, new Set(patchNodes.map((node) => node.id)));
   const streams = outputStreams(patch, catalog);
-  const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, catalog, cables, streams, options)]));
+  const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, patch, catalog, cables, streams, options)]));
   const boxes = layoutPatch(patch.nodes, cables.map(({ from, to }) => ({ from: from.node, to: to.node })), {
     unit: (node) => unitSize(ports.get(node.id)!),
     region: (node) => regionFrame(node, ports.get(node.id)!),
@@ -116,6 +135,7 @@ export function toPatchView(
       targetPort: portName(to),
       kind: ports.get(from.node)!.outputs.find((port) => port.id === portName(from))?.stream.kind,
       isModulation,
+      ...(typeof edge.amount === 'number' && { amount: edge.amount }),
       edge,
     })),
   };
@@ -125,8 +145,21 @@ export function toPatchView(
 export function portsCompleting(view: PatchView, loose: LooseCable): ReadonlySet<string> {
   return new Set(view.nodes.flatMap((node) => [
     ...node.inputs.filter((port) => completes(loose, 'input', port.stream)).map((port) => portKey(node.id, port.id)),
+    ...node.inputs
+      .filter((port) => port.modulatable && loose.side === 'output' && canModulate(loose.stream))
+      .map((port) => portKey(node.id, modulationHandle(port.id))),
     ...node.outputs.filter((port) => completes(loose, 'output', port.stream)).map((port) => portKey(node.id, port.id)),
   ]));
+}
+
+/** The id of the second target of an input, which takes modulations. */
+export function modulationHandle(portId: string): string {
+  return `${portId}${MODULATION_SUFFIX}`;
+}
+
+/** The input a modulation target belongs to, `null` for the id of a port. */
+export function modulatedPort(handleId: string): string | null {
+  return handleId.endsWith(MODULATION_SUFFIX) ? handleId.slice(0, -MODULATION_SUFFIX.length) : null;
 }
 
 export function portKey(nodeId: string, portId: string): string {
@@ -146,6 +179,7 @@ function readCables(patch: PatchDocument, nodeIds: Set<string>): Cable[] {
 /* The ports the catalog names, and those that have a cable without being named, e.g. of an unknown unit. */
 function portsOf(
   node: PatchNode,
+  patch: PatchDocument,
   catalog: Catalog,
   cables: Cable[],
   streams: (reference: string) => Stream,
@@ -154,13 +188,45 @@ function portsOf(
   const description = describeNode(node, catalog);
   const connectedInputs = cables.filter((cable) => cable.to.node === node.id).map((cable) => cable.to);
   const connectedOutputs = cables.filter((cable) => cable.from.node === node.id).map((cable) => cable.from);
-  const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs);
+  const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs)
+    .map((port) => withValue(port, node, patch, description?.inputs ?? [], cables));
   const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
     .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }));
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
 
   return { inputs: inRows(inputs, 0), outputs: inRows(outputs, firstOutputRow) };
+}
+
+/* An input that is fed by a cable has no value to show: the cable wins. */
+function withValue(
+  port: Omit<PortView, 'offsetY'>,
+  node: PatchNode,
+  patch: PatchDocument,
+  described: PortDescription[],
+  cables: Cable[],
+): Omit<PortView, 'offsetY'> {
+  const description = described.find((candidate) => candidate.name === port.id);
+  if (!description) return port;
+
+  const modulatable = acceptsModulation(node, description);
+  const type = valueInputOf(node, description);
+  const isFed = cables.some((cable) => !cable.isModulation && cable.to.node === node.id && portName(cable.to) === port.id);
+  const stored = patch.defaults?.[portKey(node.id, port.id)];
+  const current = stored ?? description.default;
+
+  return {
+    ...port,
+    ...(modulatable && { modulatable }),
+    ...(type && !isFed && {
+      value: {
+        type,
+        isSet: stored !== undefined,
+        ...(current !== undefined && { current }),
+        ...(description.default !== undefined && { unitDefault: description.default }),
+      },
+    }),
+  };
 }
 
 /* A variadic input appears once per connection. */

@@ -6,15 +6,18 @@ import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
-import type { Edge, PatchDocument, PortReference } from '../domain/Patch';
+import type { DefaultValue, Edge, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
   connect,
   deleteNodes,
   disconnect,
+  modulate,
   moveToContainers,
   renameNode,
   renamePosition,
+  setAmount,
+  setDefault,
   withoutPositions,
   withPositions,
   type ContainerId,
@@ -129,10 +132,20 @@ export class PatchService {
   }
 
   public connect(from: PortReference, to: InputTarget, drawn: Positions): void {
-    this.edit((state) => {
-      const patch = connect(state.patch, from, to);
-      return patch === state.patch ? state : { patch, layout: withPositions(state.layout, drawn) };
-    });
+    this.editPatch((patch) => connect(patch, from, to), drawn);
+  }
+
+  public modulate(from: PortReference, to: PortReference, startValue: DefaultValue | undefined, drawn: Positions): void {
+    this.editPatch((patch) => modulate(patch, from, to, startValue), drawn);
+  }
+
+  public setAmount(cable: Edge, amount: number, drawn: Positions): void {
+    this.editPatch((patch) => setAmount(patch, cable, amount), drawn);
+  }
+
+  /** Sets the value of an input, or removes it with `undefined`. */
+  public setDefault(port: PortReference, value: DefaultValue | undefined, drawn: Positions): void {
+    this.editPatch((patch) => setDefault(patch, port, value), drawn);
   }
 
   /**
@@ -218,6 +231,14 @@ export class PatchService {
     this.past.push(current);
     this.future = [];
     this.apply(loaded, next);
+  }
+
+  /* A change that returns the patch it was given is no edit. */
+  private editPatch(change: (patch: PatchDocument) => PatchDocument, drawn: Positions) {
+    this.edit((state) => {
+      const patch = change(state.patch);
+      return patch === state.patch ? state : { patch, layout: withPositions(state.layout, drawn) };
+    });
   }
 
   private step(from: PatchState[], to: PatchState[]) {

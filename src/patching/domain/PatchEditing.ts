@@ -6,6 +6,7 @@ import type { PatchLayout, Position } from './Layout';
 import {
   allNodes,
   parsePortReference,
+  type DefaultValue,
   type Edge,
   type PatchDocument,
   type PatchNode,
@@ -20,6 +21,7 @@ export type ContainerId = string | null;
 export type Positions = Readonly<Record<string, Position>>;
 
 export const DEFAULT_LANES = 8;
+export const DEFAULT_AMOUNT = 1;
 
 /** The input a cable is connected to: `node.port`, with the index of a connection that exists. */
 export interface InputTarget {
@@ -62,6 +64,41 @@ export function connect(patch: PatchDocument, from: PortReference, to: InputTarg
       ? edges.map((edge) => (edge === replaced ? { ...edge, from } : edge))
       : [...edges, { from, to: reference }],
   };
+}
+
+/**
+ * Adds a modulation of an input by an output. A modulated input needs a value to start from: without
+ * a cable or a value, it is given `startValue`, if there is one. The same patch is returned if the
+ * modulation exists already.
+ */
+export function modulate(
+  patch: PatchDocument,
+  from: PortReference,
+  to: PortReference,
+  startValue?: DefaultValue,
+): PatchDocument {
+  const edges = patch.edges ?? [];
+  if (edges.some((edge) => edge.from === from && edge.to === to && isModulation(edge))) return patch;
+
+  const hasStart = patch.defaults?.[to] !== undefined || edges.some((edge) => edge.to === to && !isModulation(edge));
+  const started = hasStart || startValue === undefined ? patch : setDefault(patch, to, startValue);
+  return { ...started, edges: [...edges, { from, to, amount: DEFAULT_AMOUNT }] };
+}
+
+/** Changes the amount of a modulation, given as the edge object of the patch. */
+export function setAmount(patch: PatchDocument, cable: Edge, amount: number): PatchDocument {
+  if (!patch.edges?.includes(cable) || !isModulation(cable) || cable.amount === amount) return patch;
+  return { ...patch, edges: patch.edges.map((edge) => (edge === cable ? { ...edge, amount } : edge)) };
+}
+
+/** Gives an input a value, or takes it away with `undefined`. */
+export function setDefault(patch: PatchDocument, port: PortReference, value: DefaultValue | undefined): PatchDocument {
+  if (patch.defaults?.[port] === value) return patch;
+
+  const { defaults: previous, ...rest } = patch;
+  const { [port]: _previousValue, ...others } = previous ?? {};
+  const defaults = value === undefined ? others : { ...previous, [port]: value };
+  return Object.keys(defaults).length > 0 ? { ...rest, defaults } : rest;
 }
 
 /** Removes cables, given as the edge objects of the patch. */

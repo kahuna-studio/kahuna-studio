@@ -27,6 +27,47 @@
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
 .patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
+.port-value {
+  margin-left: 5px;
+  padding: 0 3px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--node-sub);
+  font: inherit;
+}
+.port-value.set { color: var(--text); border-color: var(--node-border); }
+button.port-value:hover { border-color: var(--accent); }
+input.port-value { width: 52px; background: var(--ctl-bg); color: var(--text); border-color: var(--accent); outline: none; }
+input.port-value[aria-invalid="true"] { border-color: var(--deny); }
+
+.amount {
+  position: absolute;
+  z-index: 1001;
+  pointer-events: all;
+  font: 0.5625rem monospace;
+  color: var(--text);
+}
+.amount > * { margin: 0; }
+.amount button, .amount input { background: var(--ctl-bg); border: 1px solid var(--node-border); }
+.patch-viewport .amount:not(:has(button, input)) { background: var(--ctl-bg); padding: 0 3px; }
+
+.patch-viewport .react-flow__handle.modulation-target {
+  left: -18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1px dashed var(--accent);
+  background: var(--canvas);
+  color: var(--text);
+  font: 0.625rem monospace;
+  opacity: 0;
+  pointer-events: none;
+}
+.patch-viewport .connecting .react-flow__handle.modulation-target.fits { opacity: 1; pointer-events: all; }
+
 .node, .region {
   box-sizing: border-box;
   width: 100%;
