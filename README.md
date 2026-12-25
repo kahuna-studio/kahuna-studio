@@ -82,9 +82,9 @@ part of the tool’s philosophy.
   changes to the window have to be made in both files.
 - The Kahuna compiler lives in a separate repository:
   [github.com/kahuna-studio/kahuna-compiler](https://github.com/kahuna-studio/kahuna-compiler). The Studio runs it as
-  a process: `catalog` for the units a patch can use, `analyze` for the errors of a patch. It takes the executable
-  named by the environment variable `KAHUNA_COMPILER`, else `kahuna-compiler` from the `PATH`. In a browser
-  (`npm run dev`) a mock takes its place.
+  a process: `catalog` for the units a patch can use, `analyze` for the errors of a patch, `live` to play an
+  instrument. It takes the executable named by the environment variable `KAHUNA_COMPILER`, else `kahuna-compiler`
+  from the `PATH`. In a browser (`npm run dev`) mocks take its place.
 - The patch is held in the format of the compiler's `patch.json` (`src/patching/domain/Patch.ts`). Opening an
   instrument reads its `patch.json` and asks the compiler for the catalog. An instrument without the file shows
   `src/patching/domain/defaultPatch.json`.
@@ -141,6 +141,18 @@ part of the tool’s philosophy.
 - Unsaved edits are marked on the patch. While there are any, no other instrument is opened and the window does not
   close; "Close instrument" in the details offers to discard them. "Save as" saves them into the copy. Quitting
   the app through the macOS menu is not guarded.
+- Run (Ctrl + Enter, ⌘ Enter on macOS, or the button in the toolbar) plays the loaded instrument, examples
+  included, with `kahuna-compiler live`; the same key cancels the start or stops it. It plays the saved
+  `patch.json`: edits are not sent to the running instrument yet.
+  - The compiler builds the instrument below the Studio's cache directory, so nothing is written into the
+    instrument. The first build of an instrument takes a few minutes.
+  - The output panel below the toolbar shows the compiler's output while it builds, why an instrument could not
+    be run or stopped on its own, and the errors of a patch that is not played. Ctrl + Shift + Enter
+    (⌘ Shift + Enter) shows and hides it, Escape closes it.
+  - Stopping, closing or switching the instrument and quitting the Studio end the compiler together with
+    cargo and the host it has started.
+  - The instrument plays on the default devices of the system, not on those selected in the settings, and the
+    level and MIDI indicators stay dark.
 - The patch is not shown, and the reason is given instead, if the `kahuna` entry of the instrument does not admit
   the toolchain 0.1.0, if `patch.json` or `patch.layout.json` cannot be parsed, or if the compiler cannot deliver the catalog.
 
@@ -157,7 +169,7 @@ part of the tool’s philosophy.
 | Patch diagnostics                    | ✅                          | ✅                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |
-| Running and live patching            | ✅                          | ❌                          |
+| Running and live patching            | ✅                          | 🟡 runs the saved patch     |
 | Standard units                       | ✅                          | ❌                          |
 | Polyphony and unison                 | ✅                          | ❌                          |
 | Custom units and libraries           | 🟡 only `kahuna-std` usable | ❌                          |
@@ -184,7 +196,7 @@ Before running Kahuna Studio, ensure the prerequisites are installed:
 - Rust (including cargo): See https://rustup.rs to install.
 - The system libraries required by Tauri: See https://tauri.app/start/prerequisites/.
 
-- The Kahuna compiler, with its `catalog` and `analyze` commands. Build it in a checkout of its repository with
+- The Kahuna compiler, with its `catalog`, `analyze` and `live` commands. Build it in a checkout of its repository with
   `cargo build --release -p kahuna-compiler` and keep the checkout, as the compiler uses the crates next to its
   sources. Point `KAHUNA_COMPILER` to `target/release/kahuna-compiler`.
 

@@ -18,3 +18,36 @@
 }
 .run:disabled { opacity: .45; cursor: default; box-shadow: none; }
 .run.running { background: var(--ctl-bg); border-color: var(--accent); color: var(--text); }
+
+.run-controls { position: relative; display: flex; align-items: center; gap: 8px; }
+.run-output-toggle {
+  border: 1px solid var(--ctl-border);
+  background: var(--ctl-bg);
+  color: var(--ctl-text);
+  padding: 8px 12px;
+  border-radius: 5px;
+}
+.run-output {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(640px, 80vw);
+  padding: 12px 14px;
+  border: 1px solid var(--node-border);
+  border-radius: 8px;
+  background: var(--node);
+  color: var(--text);
+  box-shadow: 0 6px 14px var(--sh-b), 0 12px 26px var(--sh-c);
+  white-space: normal;
+  user-select: text;
+}
+.run-output p { margin: 0 0 8px; }
+.run-output-problem { color: var(--deny); white-space: pre-wrap; }
+.run-output pre {
+  max-height: 40vh;
+  margin: 0;
+  overflow: auto;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: pre-wrap;
+}

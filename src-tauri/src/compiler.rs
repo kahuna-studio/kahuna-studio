@@ -47,11 +47,22 @@ impl Compiler {
         self.run(&["analyze".as_ref(), instrument.as_os_str()], patch)
     }
 
+    /// The command that plays `instrument`, building the host below `output_directory`.
+    pub fn live_command(&self, instrument: &Path, output_directory: &Path) -> Command {
+        let mut command = Command::new(&self.program);
+        command.arg("live").arg(instrument).arg("--output-dir").arg(output_directory);
+        command
+    }
+
+    /// The message for a compiler process that cannot be started.
+    pub fn cannot_run(&self, error: &std::io::Error) -> String {
+        let program = self.program.to_string_lossy();
+        format!("Cannot run the Kahuna compiler '{program}': {error}. Set {COMPILER_VARIABLE} to its executable")
+    }
+
     fn run(&self, arguments: &[&OsStr], input: &str) -> Result<Value, String> {
         let program = self.program.to_string_lossy();
-        let cannot_run = |error: std::io::Error| {
-            format!("Cannot run the Kahuna compiler '{program}': {error}. Set {COMPILER_VARIABLE} to its executable")
-        };
+        let cannot_run = |error: std::io::Error| self.cannot_run(&error);
 
         let mut process = Command::new(&self.program)
             .args(arguments)
@@ -117,10 +128,9 @@ mod tests {
 
     #[cfg(unix)]
     mod with_a_fake_compiler {
+        use super::fake::FakeCompiler;
         use super::*;
-        use std::os::unix::fs::PermissionsExt;
         use std::path::PathBuf;
-        use std::sync::{Mutex, MutexGuard};
 
         #[test]
         fn analyze_passes_the_patch_on_stdin_and_returns_the_answer() {
@@ -162,34 +172,45 @@ mod tests {
             assert!(error.contains("did not answer with JSON"), "{error}");
         }
 
-        /// A shell script in place of the compiler. The tests take turns: a script that is being written
-        /// while another test starts a process cannot be executed.
-        struct FakeCompiler {
-            directory: PathBuf,
-            _turn: MutexGuard<'static, ()>,
+    }
+}
+
+/// Stands in for the compiler in tests.
+#[cfg(all(test, unix))]
+pub mod fake {
+    use super::Compiler;
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::PathBuf;
+    use std::sync::{Mutex, MutexGuard};
+
+    /// A shell script in place of the compiler. The tests take turns: a script that is being written
+    /// while another test starts a process cannot be executed.
+    pub struct FakeCompiler {
+        pub directory: PathBuf,
+        _turn: MutexGuard<'static, ()>,
+    }
+
+    impl FakeCompiler {
+        pub fn new(name: &str, script: &str) -> Self {
+            static TURNS: Mutex<()> = Mutex::new(());
+            let turn = TURNS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let directory = std::env::temp_dir().join(format!("kahuna-studio-fake-{name}-{}", std::process::id()));
+            fs::create_dir_all(&directory).unwrap();
+            let program = directory.join("kahuna-compiler");
+            fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
+            fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+            Self { directory, _turn: turn }
         }
 
-        impl FakeCompiler {
-            fn new(name: &str, script: &str) -> Self {
-                static TURNS: Mutex<()> = Mutex::new(());
-                let turn = TURNS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-                let directory = std::env::temp_dir().join(format!("kahuna-studio-fake-{name}-{}", std::process::id()));
-                fs::create_dir_all(&directory).unwrap();
-                let program = directory.join("kahuna-compiler");
-                fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
-                fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
-                Self { directory, _turn: turn }
-            }
-
-            fn compiler(&self) -> Compiler {
-                Compiler::new(self.directory.join("kahuna-compiler"))
-            }
+        pub fn compiler(&self) -> Compiler {
+            Compiler::new(self.directory.join("kahuna-compiler"))
         }
+    }
 
-        impl Drop for FakeCompiler {
-            fn drop(&mut self) {
-                let _ = fs::remove_dir_all(&self.directory);
-            }
+    impl Drop for FakeCompiler {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.directory);
         }
     }
 }

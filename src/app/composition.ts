@@ -1,4 +1,4 @@
-import { invoke, isTauri } from '@tauri-apps/api/core';
+import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { InMemoryEventBus } from '../infrastructure/InMemoryEventBus';
 import { openAppFile, openMemoryFile } from '../infrastructure/appStorage';
@@ -9,7 +9,15 @@ import {
   TauriWorkspace,
   type InstrumentEvent,
 } from '../instrument-management';
-import { DemoAudioEngine, ExecutionService, NoCpuMonitor, TauriCpuMonitor, type ExecutionEvent } from '../execution';
+import {
+  ExecutionService,
+  MockAudioEngine,
+  NoCpuMonitor,
+  TauriAudioEngine,
+  TauriCpuMonitor,
+  type ExecutionEvent,
+  type OpenChannel,
+} from '../execution';
 import {
   MockPatchCompiler,
   MockPatchRepository,
@@ -39,6 +47,7 @@ export async function createServices() {
     ? new TauriWorkspace(invoke, recentInstrumentsStore)
     : new MockWorkspace(); // `npm run dev` in a browser
   const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
+  const audioEngine = isTauri() ? new TauriAudioEngine(invoke, openChannel) : new MockAudioEngine();
   const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
   const patchRepository = isTauri() ? new TauriPatchRepository(invoke) : new MockPatchRepository();
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
@@ -53,7 +62,7 @@ export async function createServices() {
     windowFrame: openWindowFrame(),
     closeGuard: openCloseGuard(),
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
-    execution: new ExecutionService(new DemoAudioEngine(), cpuMonitor, events, events),
+    execution: new ExecutionService(audioEngine, cpuMonitor, events, events),
     patching,
     settings: new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog),
   };
@@ -64,6 +73,9 @@ export type AppServices = Awaited<ReturnType<typeof createServices>>;
 /* Files in the user's config directory (`%APPDATA%\kahuna` on Windows). */
 const SETTINGS_FILE = 'settings.json';
 const RECENT_INSTRUMENTS_FILE = 'recent-instruments.json';
+
+/* The way the backend streams messages to the frontend. */
+const openChannel: OpenChannel = <T>(onMessage: (message: T) => void) => new Channel<T>(onMessage);
 
 /* macOS keeps its own window buttons (`tauri.macos.conf.json`), elsewhere the window has no decorations. */
 function openWindowFrame(): WindowFrame {

@@ -37,3 +37,6 @@ anyhow = "1.0.100"
 cpal = "0.16"
 midir = "0.10"
 sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

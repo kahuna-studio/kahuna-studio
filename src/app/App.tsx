@@ -1,7 +1,7 @@
 import { ShortcutsTile, Workbench } from '../workbench';
 import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { PatchTile, patchCommands } from '../patching';
-import { CpuIndicator, RunButton, IoIndicators } from '../execution';
+import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
 import { useStore } from '../shared/presentation/useStore';
@@ -30,8 +30,9 @@ export function App({ services }: { services: AppServices }) {
           events={services.events}
           session={services.instruments.session}
           closeGuard={services.closeGuard}
+          hasUnsavedPatch={() => services.patching.hasUnsavedChanges()}
         />
-        <ShortcutsTile commands={patchCommands} />
+        <ShortcutsTile commands={COMMANDS} />
         <SettingsTile />
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
@@ -40,6 +41,8 @@ export function App({ services }: { services: AppServices }) {
     </AppProviders>
   );
 }
+
+const COMMANDS = [...runCommands, ...patchCommands];
 
 const INSTRUMENT_REQUIRED_HINT =
   `No instrument loaded: open or create one (${MODIFIER_LABEL} + ${loadInstrumentsTile.shortcutKey.toUpperCase()})`;

@@ -2,16 +2,31 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryEventBus } from '../../infrastructure/InMemoryEventBus';
 import type { InstrumentEvent } from '../../instrument-management';
 import type { ExecutionEvent } from '../domain/events';
-import type { AudioEngine } from './AudioEngine';
+import type { AudioEngine, EngineEvent } from './AudioEngine';
+import type { ExecutionTarget } from '../domain/Execution';
 import type { CpuMonitor } from './CpuMonitor';
 import { ExecutionService } from './ExecutionService';
 
 const instrument = { name: 'Sine Pad', location: '/x/sine-pad', handle: 'sine-pad', access: 'editable' as const };
 
+/* Plays at once unless `held`; then the test decides with `ready` or `refuse`. */
 class FakeEngine implements AudioEngine {
   public calls: string[] = [];
-  public async start() { this.calls.push('start'); }
+  public held = false;
+  public send: (event: EngineEvent) => void = () => {};
+  public ready: () => void = () => {};
+  public refuse: (reason: unknown) => void = () => {};
+  public start(_target: ExecutionTarget, listener: (event: EngineEvent) => void) {
+    this.calls.push('start');
+    this.send = listener;
+    return new Promise<void>((resolve, reject) => {
+      this.ready = resolve;
+      this.refuse = reject;
+      if (!this.held) resolve();
+    });
+  }
   public async stop() { this.calls.push('stop'); }
+  public onFrame() { return () => {}; }
 }
 
 class FakeCpuMonitor implements CpuMonitor {
@@ -31,6 +46,8 @@ describe('ExecutionService', () => {
     published = [];
     bus.subscribe('ExecutionStarted', (event) => published.push(`${event.type} ${event.target.name}`));
     bus.subscribe('ExecutionStopped', (event) => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('ExecutionFailed', (event) => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('PatchRejected', (event) => published.push(`${event.type} ${event.target.name}`));
   });
 
   const open = () => bus.publish({ type: 'InstrumentOpened', occurredAt: new Date(), instrument });
@@ -66,5 +83,69 @@ describe('ExecutionService', () => {
     bus.publish({ type: 'InstrumentSavedAs', occurredAt: new Date(), instrument: copy, previous: instrument });
     expect(service.execution.get()).toEqual({ status: 'running', target: { name: 'My Pad', location: '/home/my-pad' } });
     expect(engine.calls).toEqual(['start']);
+  });
+
+  it('is starting until the engine plays, and shows its output', async () => {
+    engine.held = true;
+    open();
+    const started = service.start();
+    engine.send({ type: 'output', line: 'Compiling' });
+    expect(service.execution.get().status).toBe('starting');
+    expect(service.report.get().output).toEqual(['Compiling']);
+    expect(published).toEqual([]);
+
+    engine.ready();
+    await started;
+    expect(service.execution.get().status).toBe('running');
+    expect(published).toEqual(['ExecutionStarted Sine Pad']);
+  });
+
+  it('can be stopped while starting, and ignores what the stopped run still reports', async () => {
+    engine.held = true;
+    open();
+    const started = service.start();
+    await service.toggle();
+    engine.send({ type: 'output', line: 'late' });
+    engine.refuse(new Error('killed'));
+
+    expect(await started).toEqual({ ok: false, error: 'not-running' });
+    expect(service.execution.get().status).toBe('stopped');
+    expect(service.report.get()).toEqual({ output: [], failure: null, rejection: null });
+    expect(published).toEqual(['ExecutionStopped Sine Pad']);
+  });
+
+  it('keeps the reason if the engine cannot start', async () => {
+    engine.held = true;
+    open();
+    const started = service.start();
+    engine.refuse('Cannot run the Kahuna compiler');
+
+    expect(await started).toEqual({ ok: false, error: 'failed' });
+    expect(service.execution.get().status).toBe('stopped');
+    expect(service.report.get().failure).toBe('Cannot run the Kahuna compiler');
+    expect(published).toEqual(['ExecutionFailed Sine Pad']);
+  });
+
+  it('stops if the engine ends on its own', async () => {
+    open();
+    await service.start();
+    engine.send({ type: 'ended', reason: 'no audio output' });
+
+    expect(service.execution.get().status).toBe('stopped');
+    expect(service.report.get().failure).toBe('no audio output');
+    expect(published).toEqual(['ExecutionStarted Sine Pad', 'ExecutionFailed Sine Pad']);
+  });
+
+  it('keeps running with a rejected patch and says so', async () => {
+    engine.held = true;
+    open();
+    const started = service.start();
+    engine.send({ type: 'rejected', error: 'no such unit' });
+    engine.ready();
+    await started;
+
+    expect(service.execution.get().status).toBe('running');
+    expect(service.report.get().rejection).toBe('no such unit');
+    expect(published).toEqual(['ExecutionStarted Sine Pad', 'PatchRejected Sine Pad']);
   });
 });

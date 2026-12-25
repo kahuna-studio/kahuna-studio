@@ -9,7 +9,12 @@ interface ExecutionEventOf<T extends string> extends DomainEvent {
 export type ExecutionStarted = ExecutionEventOf<'ExecutionStarted'>;
 export type ExecutionStopped = ExecutionEventOf<'ExecutionStopped'>;
 
-export type ExecutionEvent = ExecutionStarted | ExecutionStopped;
+/** The run could not start or ended on its own. */
+export type ExecutionFailed = ExecutionEventOf<'ExecutionFailed'>;
+/** The engine runs but does not play the patch. */
+export type PatchRejected = ExecutionEventOf<'PatchRejected'>;
+
+export type ExecutionEvent = ExecutionStarted | ExecutionStopped | ExecutionFailed | PatchRejected;
 
 export function executionStarted(target: ExecutionTarget): ExecutionStarted {
   return { type: 'ExecutionStarted', occurredAt: new Date(), target };
@@ -17,4 +22,12 @@ export function executionStarted(target: ExecutionTarget): ExecutionStarted {
 
 export function executionStopped(target: ExecutionTarget): ExecutionStopped {
   return { type: 'ExecutionStopped', occurredAt: new Date(), target };
+}
+
+export function executionFailed(target: ExecutionTarget): ExecutionFailed {
+  return { type: 'ExecutionFailed', occurredAt: new Date(), target };
+}
+
+export function patchRejected(target: ExecutionTarget): PatchRejected {
+  return { type: 'PatchRejected', occurredAt: new Date(), target };
 }

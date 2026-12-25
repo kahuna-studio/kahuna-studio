@@ -1,19 +1,24 @@
 import type { EventPublisher, EventSubscriber, Unsubscribe } from '../../shared/application/EventBus';
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
-import type { Result } from '../../shared/domain/Result';
+import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent } from '../../instrument-management';
-import { NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
-import { executionStarted, executionStopped, type ExecutionEvent } from '../domain/events';
-import type { AudioEngine, IoFrame } from './AudioEngine';
+import { isActive, NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
+import { executionFailed, executionStarted, executionStopped, patchRejected, type ExecutionEvent } from '../domain/events';
+import { EMPTY_REPORT, withOutput, type RunReport } from '../domain/RunReport';
+import type { AudioEngine, EngineEvent, IoFrame } from './AudioEngine';
 import type { CpuMonitor } from './CpuMonitor';
 
 /**
- * Starts and stops the engine for the loaded instrument. State changes happen synchronously,
- * so events from instrument-management can never interleave with a pending engine call.
+ * Starts and stops the engine for the loaded instrument and holds what the engine reports. State
+ * changes happen synchronously; what a run reports after it was stopped is ignored.
  */
 export class ExecutionService {
   private readonly store = new StateStore<Execution>(NO_TARGET);
   public readonly execution: ReadableStore<Execution> = this.store;
+  private readonly reportStore = new StateStore<RunReport>(EMPTY_REPORT);
+  public readonly report: ReadableStore<RunReport> = this.reportStore;
+  /** Identifies the current run. */
+  private latestRun = 0;
 
   private readonly engine: AudioEngine;
   private readonly cpu: CpuMonitor;
@@ -35,29 +40,34 @@ export class ExecutionService {
   }
 
   public async toggle(): Promise<Result<Execution, ExecutionError>> {
-    return this.store.get().status === 'running' ? this.stop() : this.start();
+    return isActive(this.store.get()) ? this.stop() : this.start();
   }
 
+  /** Returns once the engine plays, or with `failed`; the report then says why. */
   public async start(): Promise<Result<Execution, ExecutionError>> {
-    const result = start(this.store.get());
-    if (!result.ok) return result;
+    const starting = start(this.store.get());
+    if (!starting.ok) return starting;
 
-    const { target } = result.value;
-    this.store.set(result.value);
+    const run = ++this.latestRun;
+    this.reportStore.set(EMPTY_REPORT);
+    this.store.set(starting.value);
     try {
-      await this.engine.start(target);
+      await this.engine.start(starting.value.target, (event) => {
+        if (run === this.latestRun) this.receive(event);
+      });
     } catch (error) {
-      this.store.set(withTarget(target));
-      throw error;
+      if (run !== this.latestRun) return err('not-running');
+      this.fail(error instanceof Error ? error.message : String(error));
+      return err('failed');
     }
-    this.events.publish(executionStarted(target));
-    return result;
+    return run === this.latestRun ? this.started() : err('not-running');
   }
 
   public async stop(): Promise<Result<Execution, ExecutionError>> {
     const result = stop(this.store.get());
     if (!result.ok) return result;
 
+    this.latestRun++;
     this.store.set(result.value);
     this.events.publish(executionStopped(result.value.target));
     await this.engine.stop();
@@ -72,6 +82,41 @@ export class ExecutionService {
     return this.engine.onFrame(listener);
   }
 
+  private receive(event: EngineEvent) {
+    const report = this.reportStore.get();
+    if (event.type === 'output') this.reportStore.set(withOutput(report, event.line));
+    else if (event.type === 'applied') this.reportStore.set({ ...report, rejection: null });
+    else if (event.type === 'rejected') this.reject(event.error);
+    else this.fail(event.reason);
+  }
+
+  /* The name can have changed while the engine was starting. */
+  private started(): Result<Execution, ExecutionError> {
+    const current = this.store.get();
+    if (current.status !== 'starting') return err('not-running');
+    const running: Execution = { status: 'running', target: current.target };
+    this.store.set(running);
+    this.events.publish(executionStarted(running.target));
+    // It can have rejected the patch before it was known to run.
+    if (this.reportStore.get().rejection !== null) this.events.publish(patchRejected(running.target));
+    return ok(running);
+  }
+
+  private reject(error: string) {
+    this.reportStore.set({ ...this.reportStore.get(), rejection: error });
+    const current = this.store.get();
+    if (current.status === 'running') this.events.publish(patchRejected(current.target));
+  }
+
+  private fail(reason: string) {
+    const current = this.store.get();
+    if (!isActive(current)) return;
+    this.latestRun++;
+    this.reportStore.set({ ...this.reportStore.get(), failure: reason });
+    this.store.set(withTarget(current.target));
+    this.events.publish(executionFailed(current.target));
+  }
+
   /* Same instrument under a new name or location: keeps running. */
   private retarget({ name, location }: ExecutionTarget) {
     const current = this.store.get();
@@ -80,13 +125,8 @@ export class ExecutionService {
   }
 
   private switchTarget(target: ExecutionTarget | null) {
-    const current = this.store.get();
-    if (current.status === 'running') {
-      this.store.set(withTarget(current.target));
-      this.events.publish(executionStopped(current.target));
-      this.engine.stop().catch((error: unknown) => console.error(error));
-    }
+    if (isActive(this.store.get())) void this.stop().catch((error: unknown) => console.error(error));
+    this.reportStore.set(EMPTY_REPORT);
     this.store.set(target ? withTarget({ name: target.name, location: target.location }) : NO_TARGET);
   }
 }
-

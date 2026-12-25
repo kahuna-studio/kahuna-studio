@@ -2139,6 +2139,7 @@ dependencies = [
  "kahuna-compiler",
  "kahuna-examples",
  "kahuna-patch",
+ "libc",
  "log",
  "midir",
  "once_cell",

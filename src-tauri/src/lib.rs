@@ -3,24 +3,26 @@ mod compiler;
 mod cpu;
 mod devices;
 mod instruments;
+mod live;
 
-use anyhow::Result;
 use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::DeviceLists;
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
+use live::{LiveEvent, LiveRuns};
 
 use std::{
     fs,
     path::{Path, PathBuf},
 };
-use tauri::{AppHandle, Manager, State, command};
+use tauri::{AppHandle, Manager, RunEvent, State, command, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(CpuMonitor::new())
+        .manage(LiveRuns::default())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -37,13 +39,13 @@ pub fn run() {
             list_devices,
             compiler_catalog,
             compiler_analyze,
+            live_start,
+            live_stop,
             select_directory,
             get_directory_contents,
             get_file_contents,
             save_file_contents,
-            create_directory,
-            build_and_run,
-            stop
+            create_directory
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -55,8 +57,14 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            // A build would go on without the Studio.
+            if let RunEvent::Exit = event {
+                app.state::<LiveRuns>().stop_all();
+            }
+        });
 
     #[command]
     async fn select_directory(app: AppHandle, start: Option<String>) -> Option<String> {
@@ -99,23 +107,6 @@ pub fn run() {
         }
     }
 
-    #[command]
-    async fn build_and_run(instrument_path: String) -> Result<JobId, String> {
-        println!("build_and_run: {}", instrument_path);
-
-        tauri::async_runtime::spawn_blocking(move || {
-            compile_and_run(instrument_path.parse().unwrap())
-        })
-        .await
-        .map_err(|e| e.to_string())? // JoinError
-        .map_err(|e| e.to_string()) // anyhow::Error
-    }
-
-    #[command]
-    fn stop(job_id: JobId) {
-        cancel_job(job_id);
-    }
-
     fn read_dir_recursive<P: AsRef<Path>>(path: P, ignore: &Vec<String>) -> Vec<DirEntry> {
         let mut entries = Vec::new();
 
@@ -143,13 +134,6 @@ pub fn run() {
 
         entries
     }
-
-    fn compile_and_run(instrument_directory: PathBuf) -> Result<JobId> {
-        // Compilation and running temp. deactivated after extracting compiler into dedicated repository
-        Ok(42)
-    }
-
-    fn cancel_job(job_id: JobId) {}
 
     #[derive(serde::Serialize)]
     pub struct DirEntry {
@@ -249,6 +233,30 @@ async fn compiler_analyze(path: String, patch: String) -> Result<serde_json::Val
         .map_err(|e| e.to_string())?
 }
 
+/// Plays the instrument at `path` as the run `run`, stopping the run before. Returns once the compiler
+/// is started; the build, the start and the end of the run are reported to `on_event`.
+#[command]
+async fn live_start(app: AppHandle, run: u64, path: String, on_event: Channel<LiveEvent>) -> Result<(), String> {
+    let output_directory = live::output_directory(&cache_directory(&app)?, Path::new(&path));
+    // Stopping the run before can take a moment.
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<LiveRuns>().start(run, &Compiler::from_environment(), Path::new(&path), &output_directory, move |event| {
+            // nobody is left to tell if the window is gone
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ends the run `run`, if it is still the current one.
+#[command]
+async fn live_stop(app: AppHandle, run: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<LiveRuns>().stop(run))
+        .await
+        .map_err(|e| e.to_string())
+}
+
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().app_cache_dir().map_err(|e| e.to_string())
 }
@@ -257,5 +265,3 @@ fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {
 fn config_directory(app: &AppHandle) -> Result<PathBuf, String> {
     app.path().config_dir().map(|directory| directory.join("kahuna-studio")).map_err(|e| e.to_string())
 }
-
-type JobId = u64;
