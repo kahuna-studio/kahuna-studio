@@ -6,6 +6,7 @@ export {
   PatchService,
   type LoadedPatch,
   type NodeMove,
+  type PatchCheck,
   type PatchContent,
   type Placement,
   type SaveError,

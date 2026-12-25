@@ -27,6 +27,35 @@
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
 .patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
+.patch-viewport .node.faulty, .patch-viewport .region.faulty { outline: 1.5px solid var(--deny); outline-offset: 2px; }
+.patch-viewport .port-name.faulty { color: var(--deny); }
+.patch-viewport .react-flow__handle.port.faulty { background: var(--canvas); border-color: var(--deny); }
+.patch-viewport .react-flow__edge.faulty path { stroke: var(--deny); }
+
+.patch-problems {
+  position: absolute;
+  top: 12px;
+  left: 20px;
+  z-index: 5;
+  box-sizing: border-box;
+  max-width: min(460px, calc(100% - 40px));
+  max-height: 35%;
+  overflow: auto;
+  margin: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--deny);
+  border-radius: 4px;
+  background: var(--ctl-bg);
+  color: var(--text);
+  font: 0.5625rem monospace;
+}
+.patch-problems.unchecked { white-space: pre-wrap; }
+.patch-problems summary { color: var(--deny); letter-spacing: 1px; cursor: pointer; }
+.patch-problems ul { margin: 5px 0 0; padding: 0; list-style: none; }
+.patch-problems li { padding: 2px 0; }
+.patch-problems button { padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.patch-problems button:hover, .patch-problems button:focus-visible { text-decoration: underline; }
+
 .port-value {
   margin-left: 5px;
   padding: 0 3px;

@@ -4,6 +4,7 @@ import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
 import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
+import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import type { DefaultValue, Edge, PatchDocument, PortReference } from '../domain/Patch';
@@ -42,9 +43,19 @@ export type PatchContent =
     patch: PatchDocument;
     layout: PatchLayout | null;
     catalog: Catalog;
+    check: PatchCheck;
     /** True while the patch or its layout differ from what was saved last. */
     modified: boolean;
   };
+
+/** What the compiler said last about the patch; while it checks a change, about the one before. */
+export interface PatchCheck {
+  diagnostics: readonly Diagnostic[];
+  /** Why the patch could not be checked, else `null`. */
+  failure: string | null;
+}
+
+const UNCHECKED: PatchCheck = { diagnostics: [], failure: null };
 
 /** Where a node is put: its container, and its position relative to it. */
 export interface Placement {
@@ -72,6 +83,8 @@ export type SaveError = 'nothing-loaded' | 'read-only';
  * its lifecycle via events from instrument-management. An instrument without a patch starts with the
  * default patch.
  *
+ * The compiler checks the patch once it is loaded and after every change of it, not of its layout.
+ *
  * Every edit can be undone. Edits take `drawn`, the positions at which the nodes are currently shown:
  * they are stored with the edit, so that nodes placed automatically stay where they are.
  */
@@ -83,6 +96,9 @@ export class PatchService {
   private readonly compiler: PatchCompiler;
   /** Identifies the latest load, so that a slower, outdated one is dropped. */
   private latestLoad = 0;
+  /** The load whose patch is being checked, if a check is running. */
+  private checkingLoad: number | null = null;
+  private checked: PatchDocument | null = null;
   /** The states before and after the current one. */
   private past: PatchState[] = [];
   private future: PatchState[] = [];
@@ -253,6 +269,31 @@ export class PatchService {
 
   private apply(loaded: ReadyPatch, state: PatchState) {
     this.store.set({ ...loaded, ...state, modified: this.differsFromSaved(state) });
+    void this.checkPatch();
+  }
+
+  /* One check at a time: what is changed while it runs is covered by the next one. */
+  private async checkPatch(): Promise<void> {
+    const loaded = this.store.get();
+    const load = this.latestLoad;
+    if (loaded?.status !== 'ready' || loaded.patch === this.checked || this.checkingLoad === load) return;
+
+    this.checkingLoad = load;
+    const check = await this.analyze(loaded.instrument.location, loaded.patch);
+    if (load !== this.latestLoad) return;
+    this.checkingLoad = null;
+    this.checked = loaded.patch;
+    const current = this.store.get();
+    if (current?.status === 'ready') this.store.set({ ...current, check });
+    await this.checkPatch();
+  }
+
+  private async analyze(location: string, patch: PatchDocument): Promise<PatchCheck> {
+    try {
+      return { diagnostics: await this.compiler.analyze(location, JSON.stringify(patch)), failure: null };
+    } catch (error) {
+      return { diagnostics: [], failure: reasonOf(error) };
+    }
   }
 
   private markSaved(state: PatchState) {
@@ -276,6 +317,7 @@ export class PatchService {
   private async load(instrument: InstrumentReference) {
     const load = ++this.latestLoad;
     this.resetHistory();
+    this.checked = null;
     this.show(instrument, { status: 'loading' });
 
     const content = await this.readContent(instrument.location);
@@ -290,14 +332,15 @@ export class PatchService {
       const stored = await this.repository.load(location);
       const catalog = await this.compiler.catalog(location);
       const patch = stored.patch ?? (defaultPatch as PatchDocument);
-      return { status: 'ready', patch, layout: stored.layout, catalog, modified: false };
+      return { status: 'ready', patch, layout: stored.layout, catalog, check: UNCHECKED, modified: false };
     } catch (error) {
-      return { status: 'failed', reason: error instanceof Error ? error.message : String(error) };
+      return { status: 'failed', reason: reasonOf(error) };
     }
   }
 
   private show(instrument: InstrumentReference, content: PatchContent) {
     this.store.set({ instrument, readOnly: instrument.access === 'read-only', ...content });
+    void this.checkPatch();
   }
 
   private unload() {
@@ -323,10 +366,14 @@ export class PatchService {
 
 type ReadyPatch = Extract<LoadedPatch, { status: 'ready' }>;
 
-function contentOf({ patch, layout, catalog, modified }: ReadyPatch): PatchContent {
-  return { status: 'ready', patch, layout, catalog, modified };
+function contentOf({ patch, layout, catalog, check, modified }: ReadyPatch): PatchContent {
+  return { status: 'ready', patch, layout, catalog, check, modified };
 }
 
 function stateOf({ patch, layout }: ReadyPatch): PatchState {
   return { patch, layout };
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

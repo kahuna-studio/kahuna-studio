@@ -23,18 +23,20 @@ export function PatchTile() {
   );
 }
 
+const NOTHING_TO_DRAW = { patch: null, catalog: null, layout: null };
+
 function PatchContents({ loaded }: { loaded: LoadedPatch }) {
   const patching = usePatching();
   const { activeTileId } = useWorkbench();
+  /* The parts the drawing depends on: the result of a check leaves it as it is. */
+  const { patch, catalog, layout } = loaded.status === 'ready' ? loaded : NOTHING_TO_DRAW;
   const view = useMemo(
-    () => (loaded.status === 'ready'
-      ? toPatchView(loaded.patch, loaded.catalog, loaded.layout, { openInputs: !loaded.readOnly })
-      : null),
-    [loaded],
+    () => (patch && catalog ? toPatchView(patch, catalog, layout, { openInputs: !loaded.readOnly }) : null),
+    [patch, catalog, layout, loaded.readOnly],
   );
   const editing = useMemo(
-    () => (loaded.status === 'ready' && !loaded.readOnly ? editingOf(patching, loaded.catalog, view!) : null),
-    [patching, loaded, view],
+    () => (view && catalog && !loaded.readOnly ? editingOf(patching, catalog, view) : null),
+    [patching, catalog, view, loaded.readOnly],
   );
 
   if (loaded.status === 'loading') return <p className="patch-message" role="status">Loading patch…</p>;
@@ -47,6 +49,7 @@ function PatchContents({ loaded }: { loaded: LoadedPatch }) {
         <PatchCanvas
           key={loaded.instrument.location}
           view={view}
+          check={loaded.check}
           editing={editing}
           active={activeTileId === patchTile.id}
         />

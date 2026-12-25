@@ -131,6 +131,13 @@ part of the tool’s philosophy.
   - The amount of a modulation stands on its cable and is changed like a value.
   - Whether a patch is valid is up to the compiler; apart from the fit of the ports while a cable is drawn, the
     editor does not check it.
+- The compiler's `analyze` checks the patch when it is opened and after every change, saved or not; moving nodes is
+  no change of the patch. One check runs at a time, and the marks of the previous one stay until it is done.
+  - A node with an error is outlined, and its port or cable is coloured. A required input without a cable or value
+    is one of these errors. Hovering a marked header or port shows the message.
+  - All messages are listed above the patch, also those without a place in it. An entry that concerns a node brings
+    it into view. A patch with errors can be saved.
+  - If the patch cannot be checked, the reason is shown instead.
 - Unsaved edits are marked on the patch. While there are any, no other instrument is opened and the window does not
   close; "Close instrument" in the details offers to discard them. "Save as" saves them into the copy. Quitting
   the app through the macOS menu is not guarded.
@@ -146,8 +153,8 @@ part of the tool’s philosophy.
 | Workbench (keyboard, themes)         | –                           | ✅                          |
 | Settings persistence                 | –                           | ✅                          |
 | Instrument management                | ✅                          | ✅                          |
-| Patching                             | ✅                          | 🟡 no diagnostics shown yet |
-| Patch diagnostics                    | ✅                          | ❌                          |
+| Patching                             | ✅                          | ✅                          |
+| Patch diagnostics                    | ✅                          | ✅                          |
 | Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
 | Standalone export                    | ✅                          | ❌                          |
 | Running and live patching            | ✅                          | ❌                          |

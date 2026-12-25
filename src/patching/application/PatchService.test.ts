@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryEventBus } from '../../infrastructure/InMemoryEventBus';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
 import defaultPatch from '../domain/defaultPatch.json';
+import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
+import type { PatchCompiler } from './PatchCompiler';
 import type { PatchRepository } from './PatchRepository';
 import { PatchService, type LoadedPatch } from './PatchService';
 
@@ -12,7 +14,11 @@ const copy: InstrumentReference = { location: '/home/y', name: 'Y', handle: 'y',
 const at = new Date();
 const stored: PatchDocument = { nodes: [{ kind: 'interface', id: 'midi_in_0', interface: 'midi_in' }] };
 
-function setUp(load: () => Promise<PatchDocument | null>, instrument = example) {
+function setUp(
+  load: () => Promise<PatchDocument | null>,
+  instrument = example,
+  compiler: PatchCompiler = new MockPatchCompiler(),
+) {
   const events = new InMemoryEventBus<InstrumentEvent>();
   const saves: unknown[] = [];
   const repository: PatchRepository = {
@@ -21,7 +27,7 @@ function setUp(load: () => Promise<PatchDocument | null>, instrument = example) 
       saves.push(saved);
     },
   };
-  const service = new PatchService(events, repository, new MockPatchCompiler());
+  const service = new PatchService(events, repository, compiler);
   const open = () => events.publish({ type: 'InstrumentOpened', occurredAt: at, instrument });
   return { events, service, open, saves };
 }
@@ -40,7 +46,83 @@ async function setUpEditable() {
   return { ...setup, ready };
 }
 
+/* A compiler whose checks are answered by the test, in the order they were asked for. */
+function controlledCompiler() {
+  const checks: { patch: PatchDocument; answer: (diagnostics: Diagnostic[]) => void; fail: (reason: string) => void }[] = [];
+  const compiler: PatchCompiler = {
+    catalog: () => new MockPatchCompiler().catalog(),
+    analyze: (_instrumentPath, patch) => new Promise((answer, fail) => {
+      checks.push({ patch: JSON.parse(patch) as PatchDocument, answer, fail });
+    }),
+  };
+  return { compiler, checks };
+}
+
+async function setUpChecked() {
+  const { compiler, checks } = controlledCompiler();
+  const setup = setUp(() => Promise.resolve(stored), copy, compiler);
+  setup.open();
+  await settled();
+  const ready = () => setup.service.loaded.get() as Extract<LoadedPatch, { status: 'ready' }>;
+  return { ...setup, checks, ready };
+}
+
+const problem: Diagnostic = { code: 'cycle', message: 'wrong' };
+
 describe('PatchService', () => {
+  it('has the compiler check the loaded patch', async () => {
+    const { checks, ready } = await setUpChecked();
+    expect(checks.map((check) => check.patch)).toEqual([stored]);
+
+    checks[0].answer([problem]);
+    await settled();
+
+    expect(ready().check).toEqual({ diagnostics: [problem], failure: null });
+  });
+
+  it('checks one patch at a time, and then the latest one', async () => {
+    const { service, checks, ready } = await setUpChecked();
+    service.addNode(sine, placement, drawn);
+    service.addNode(sine, placement, drawn);
+    expect(checks).toHaveLength(1);
+
+    checks[0].answer([]);
+    await settled();
+
+    expect(checks).toHaveLength(2);
+    expect(checks[1].patch).toEqual(ready().patch);
+  });
+
+  it('does not check again for a change of the layout or a save', async () => {
+    const { service, checks } = await setUpChecked();
+    checks[0].answer([]);
+    await settled();
+
+    service.moveNodes([{ id: 'midi_in_0', ...placement }], drawn);
+    await service.save();
+
+    expect(checks).toHaveLength(1);
+  });
+
+  it('says why a patch could not be checked', async () => {
+    const { checks, ready } = await setUpChecked();
+
+    checks[0].fail('no compiler');
+    await settled();
+
+    expect(ready().check).toEqual({ diagnostics: [], failure: 'no compiler' });
+  });
+
+  it('drops the answer for an instrument that was closed', async () => {
+    const { events, service, checks } = await setUpChecked();
+
+    events.publish({ type: 'InstrumentClosed', occurredAt: at, instrument: copy });
+    checks[0].answer([problem]);
+    await settled();
+
+    expect(service.loaded.get()).toBeNull();
+  });
+
   it('loads the stored patch with the catalog', async () => {
     const { service, open } = setUp(() => Promise.resolve(stored));
 

@@ -32,9 +32,10 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { NewNodeCable, NodeMove, Placement } from '../application/PatchService';
+import type { NewNodeCable, NodeMove, PatchCheck, Placement } from '../application/PatchService';
 import type { Position as PatchPosition } from '../domain/Layout';
 import type { Catalog } from '../domain/Catalog';
+import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import type { DefaultValue, Edge as PatchEdge, PortReference } from '../domain/Patch';
 import type { InputTarget, RenameError } from '../domain/PatchEditing';
@@ -42,6 +43,7 @@ import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
 import type { Result } from '../../shared/domain/Result';
 import { NodeCatalog } from './NodeCatalog';
 import { NumberValue } from './NumberValue';
+import { markPatch, nodesConcerned, type PatchMarks } from './patchMarks';
 import { movesOf, placementAt } from './patchPlacement';
 import {
   LANE_PORT_WIDTH,
@@ -55,6 +57,7 @@ import {
   type ValueView,
   type WireView,
 } from './PatchView';
+import { ProblemList } from './ProblemList';
 import { RenameField } from './RenameField';
 import { usePatchShortcuts } from './usePatchShortcuts';
 
@@ -88,6 +91,7 @@ export interface PatchEditing {
 
 interface PatchCanvasProps {
   view: PatchView;
+  check: PatchCheck;
   /** `null` if the patch can only be looked at. */
   editing: PatchEditing | null;
   /** Whether the patch is in front, so that keys are meant for it. */
@@ -102,6 +106,8 @@ interface Adding {
 
 /** What the nodes need to know about the editing that is going on. */
 interface Interaction {
+  /** Where the errors of the patch are. */
+  marks: PatchMarks;
   /** The ports that can take the cable being drawn; `null` while none is drawn. */
   completing: ReadonlySet<string> | null;
   connectable: boolean;
@@ -112,6 +118,7 @@ interface Interaction {
 }
 
 const InteractionContext = createContext<Interaction>({
+  marks: { nodes: new Map(), ports: new Map(), wires: new Set() },
   completing: null,
   connectable: false,
   startRenaming: null,
@@ -122,6 +129,7 @@ const InteractionContext = createContext<Interaction>({
  * The patch on a canvas that can be panned and zoomed. With `editing`, a click on empty canvas
  * opens the catalog, nodes can be selected, moved, renamed and deleted, cables can be drawn
  * between ports and removed, and values of inputs and amounts of modulations can be changed.
+ * The errors of the patch are marked where they are and listed.
  */
 export function PatchCanvas(props: PatchCanvasProps) {
   return (
@@ -131,10 +139,11 @@ export function PatchCanvas(props: PatchCanvasProps) {
   );
 }
 
-function Flow({ view, editing, active }: PatchCanvasProps) {
+function Flow({ view, check, editing, active }: PatchCanvasProps) {
   const [grid, setGrid] = useState(false);
   const { nodes, onNodesChange, selectOnly } = useCanvasNodes(view);
-  const { edges, onEdgesChange } = useCanvasEdges(view);
+  const marks = useMemo(() => markPatch(view, check.diagnostics), [view, check]);
+  const { edges, onEdgesChange } = useCanvasEdges(view, marks);
   const flow = useReactFlow<CanvasNode>();
   const area = useRef<HTMLDivElement>(null);
   const pointer = useRef<PatchPosition | null>(null);
@@ -170,11 +179,12 @@ function Flow({ view, editing, active }: PatchCanvasProps) {
   usePatchShortcuts(active && editing !== null && adding === null && renaming === null, handlers);
 
   const interaction = useMemo<Interaction>(() => ({
+    marks,
     completing: loose && portsCompleting(view, loose),
     connectable: editing !== null,
     startRenaming: editing && setRenaming,
     editing,
-  }), [view, loose, editing]);
+  }), [view, marks, loose, editing]);
 
   /* A click on empty canvas first drops a selection. */
   const onPaneClick = (event: MouseEvent) => {
@@ -229,6 +239,11 @@ function Flow({ view, editing, active }: PatchCanvasProps) {
     return result;
   };
 
+  const show = (diagnostic: Diagnostic) => void flow.fitView({
+    ...FIT_OPTIONS,
+    nodes: nodesConcerned(view, diagnostic).map((id) => ({ id })),
+  });
+
   return (
     <div
       className={`patch-canvas ${editing ? 'editable' : ''} ${loose ? 'connecting' : ''}`}
@@ -275,6 +290,7 @@ function Flow({ view, editing, active }: PatchCanvasProps) {
           {grid && <Background variant={BackgroundVariant.Dots} gap={20} color="var(--node-border)" />}
         </ReactFlow>
       </InteractionContext.Provider>
+      <ProblemList check={check} canShow={(diagnostic) => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
       <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
       {editing && renaming && (
         <RenameField id={renaming} onRename={(newId) => rename(renaming, newId)} onClose={() => setRenaming(null)} />
@@ -346,15 +362,15 @@ function useCanvasNodes(view: PatchView) {
 }
 
 /* The wires of the view, which keep their selection while the patch changes around them. */
-function useCanvasEdges(view: PatchView) {
-  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasEdge>(view.wires.map(toCanvasEdge));
+function useCanvasEdges(view: PatchView, marks: PatchMarks) {
+  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasEdge>(view.wires.map((wire) => toCanvasEdge(wire, marks)));
 
   useLayoutEffect(() => {
     setEdges((current) => view.wires.map((wire) => ({
-      ...toCanvasEdge(wire),
+      ...toCanvasEdge(wire, marks),
       selected: current.find((edge) => edge.id === wire.id)?.selected ?? false,
     })));
-  }, [view, setEdges]);
+  }, [view, marks, setEdges]);
 
   return { edges, onEdgesChange };
 }
@@ -385,8 +401,10 @@ function ZoomControls({ grid, onToggleGrid }: { grid: boolean; onToggleGrid: () 
 }
 
 function UnitBox({ data: { view } }: NodeProps<CanvasNode>) {
+  const { marks } = useContext(InteractionContext);
+
   return (
-    <div className="node">
+    <div className={`node ${marks.nodes.has(view.id) ? 'faulty' : ''}`}>
       <NodeHeader view={view} />
       {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
       {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="out" />)}
@@ -395,8 +413,10 @@ function UnitBox({ data: { view } }: NodeProps<CanvasNode>) {
 }
 
 function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
+  const { marks } = useContext(InteractionContext);
+
   return (
-    <div className="region">
+    <div className={`region ${marks.nodes.has(view.id) ? 'faulty' : ''}`}>
       <NodeHeader view={view} />
       {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
       {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="lane" />)}
@@ -405,10 +425,10 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
 }
 
 function NodeHeader({ view }: { view: NodeView }) {
-  const { startRenaming } = useContext(InteractionContext);
+  const { marks, startRenaming } = useContext(InteractionContext);
 
   return (
-    <header onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
+    <header title={marks.nodes.get(view.id)} onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
       <strong>{view.caption}</strong>
     </header>
   );
@@ -416,13 +436,15 @@ function NodeHeader({ view }: { view: NodeView }) {
 
 /* A `lane` pin is an output of a region, which sits inside of it and points at its nodes. */
 function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side: 'in' | 'out' | 'lane' }) {
-  const { completing, connectable } = useContext(InteractionContext);
+  const { completing, connectable, marks } = useContext(InteractionContext);
+  const problem = marks.ports.get(portKey(nodeId, port.id));
+  const faulty = problem === undefined ? '' : 'faulty';
   const fit = completing && (completing.has(portKey(nodeId, port.id)) ? 'fits' : 'misfit');
   const style: CSSProperties = { top: port.offsetY, ...(side === 'lane' && { left: LANE_PORT_WIDTH, right: 'auto' }) };
 
   return (
     <>
-      <span className={`port-name ${side} ${fit ?? ''}`} style={{ top: port.offsetY }}>
+      <span className={`port-name ${side} ${fit ?? ''} ${faulty}`} style={{ top: port.offsetY }} title={problem}>
         {port.name}
         {port.value && <PortValue reference={portKey(nodeId, port.id)} value={port.value} />}
       </span>
@@ -430,8 +452,9 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         id={port.id}
         type={side === 'in' ? 'target' : 'source'}
         position={side === 'in' ? Position.Left : Position.Right}
-        className={`port ${port.stream.kind ?? ''} ${fit ?? ''}`}
+        className={`port ${port.stream.kind ?? ''} ${fit ?? ''} ${faulty}`}
         style={style}
+        title={problem}
         isConnectable={connectable}
       />
       {port.modulatable && connectable && <ModulationTarget nodeId={nodeId} port={port} />}
@@ -544,7 +567,7 @@ function toCanvasNode(view: NodeView): CanvasNode {
   };
 }
 
-function toCanvasEdge(wire: WireView): CanvasEdge {
+function toCanvasEdge(wire: WireView, marks: PatchMarks): CanvasEdge {
   return {
     id: wire.id,
     data: { wire },
@@ -553,6 +576,6 @@ function toCanvasEdge(wire: WireView): CanvasEdge {
     sourceHandle: wire.sourcePort,
     target: wire.target,
     targetHandle: wire.targetPort,
-    className: [wire.kind, wire.isModulation && 'modulation'].filter(Boolean).join(' '),
+    className: [wire.kind, wire.isModulation && 'modulation', marks.wires.has(wire.id) && 'faulty'].filter(Boolean).join(' '),
   };
 }
