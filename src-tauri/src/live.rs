@@ -4,14 +4,14 @@
 
 use crate::compiler::Compiler;
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::{BufRead, BufReader, Read};
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -64,6 +64,19 @@ impl LiveRuns {
         Ok(())
     }
 
+    /// Has the run `run` play `patch`, the text of a `patch.json`. The reply arrives as an event. Does
+    /// nothing if the run is over.
+    pub fn send_patch(&self, run: u64, patch: &str) -> Result<(), String> {
+        let patch: Value = serde_json::from_str(patch).map_err(|error| format!("The patch is not JSON: {error}"))?;
+        self.send(run, json!({ "type": "patch", "patch": patch }));
+        Ok(())
+    }
+
+    /// Has the run `run` play its demo notes.
+    pub fn play_demo(&self, run: u64) {
+        self.send(run, json!({ "type": "demo" }));
+    }
+
     pub fn stop(&self, run: u64) {
         let mut current = self.lock();
         if current.as_ref().is_some_and(|(current_run, _)| *current_run == run) {
@@ -73,6 +86,14 @@ impl LiveRuns {
 
     pub fn stop_all(&self) {
         self.lock().take();
+    }
+
+    fn send(&self, run: u64, request: Value) {
+        if let Some((current_run, process)) = self.lock().as_ref()
+            && *current_run == run
+        {
+            process.send(request.to_string());
+        }
     }
 
     fn lock(&self) -> MutexGuard<'_, Option<(u64, LiveProcess)>> {
@@ -92,7 +113,8 @@ pub fn output_directory(cache_directory: &Path, instrument: &Path) -> PathBuf {
 /// all of them.
 struct LiveProcess {
     process_id: u32,
-    stdin: Option<ChildStdin>,
+    /// The lines for the host's stdin, written by a thread of their own so that nobody waits for the host.
+    requests: Option<Sender<String>>,
     playing: Arc<AtomicBool>,
     /// Disconnects once the compiler has exited and its output is read.
     ended: Receiver<()>,
@@ -105,7 +127,7 @@ impl LiveProcess {
 
         let mut child = command.spawn()?;
         let process_id = child.id();
-        let stdin = child.stdin.take();
+        let requests = child.stdin.take().map(write_lines);
         let playing = Arc::new(AtomicBool::new(false));
         let (ended_sender, ended) = mpsc::channel();
 
@@ -114,7 +136,14 @@ impl LiveProcess {
             follow(child, &is_playing, Arc::new(on_event));
             drop(ended_sender);
         });
-        Ok(Self { process_id, stdin, playing, ended })
+        Ok(Self { process_id, requests, playing, ended })
+    }
+
+    fn send(&self, request: String) {
+        if let Some(requests) = &self.requests {
+            // a host that is gone is reported by its exit
+            let _ = requests.send(request);
+        }
     }
 
     fn has_ended_within(&self, timeout: Duration) -> bool {
@@ -125,13 +154,26 @@ impl LiveProcess {
 impl Drop for LiveProcess {
     fn drop(&mut self) {
         // The host quits when its input ends. A build does not read it.
-        drop(self.stdin.take());
+        drop(self.requests.take());
         let grace = if self.playing.load(Ordering::SeqCst) { QUIT_TIMEOUT } else { Duration::ZERO };
         if !self.has_ended_within(grace) {
             kill_process_tree(self.process_id);
             self.has_ended_within(KILL_TIMEOUT);
         }
     }
+}
+
+/// Writes what is sent to `stdin`, which is closed once the sender is dropped.
+fn write_lines(mut stdin: ChildStdin) -> Sender<String> {
+    let (sender, lines) = mpsc::channel::<String>();
+    thread::spawn(move || {
+        for line in lines {
+            if writeln!(stdin, "{line}").and_then(|()| stdin.flush()).is_err() {
+                break;
+            }
+        }
+    });
+    sender
 }
 
 /// Reports the output of the compiler until it has exited.
@@ -267,10 +309,20 @@ mod tests {
             let _ = sender.send(event);
         })
         .unwrap();
-        let applied = events.iter().find(|event| matches!(event, LiveEvent::Applied | LiveEvent::Exited { .. }));
+        let reply = || {
+            events.iter().find(|event| matches!(event, LiveEvent::Applied | LiveEvent::Rejected { .. } | LiveEvent::Exited { .. }))
+        };
+        let applied = reply();
+        runs.send_patch(1, &std::fs::read_to_string(instrument.join("patch.json")).unwrap()).unwrap();
+        runs.play_demo(1);
+        let changed = reply();
+        runs.send_patch(1, r#"{"nodes":[{"id":"ghost_0","kind":"module","unit":"kahuna-std/ghost"}]}"#).unwrap();
+        let rejected = reply();
         runs.stop(1);
 
         assert_eq!(applied, Some(LiveEvent::Applied));
+        assert_eq!(changed, Some(LiveEvent::Applied));
+        assert!(matches!(rejected, Some(LiveEvent::Rejected { .. })), "{rejected:?}");
         assert!(matches!(events.iter().last(), Some(LiveEvent::Exited { .. })));
         assert!(!instrument.join(".kahuna").exists());
         let _ = std::fs::remove_dir_all(&cache);
@@ -335,6 +387,31 @@ mod tests {
             runs.stop(1);
 
             assert!(matches!(until_exit(&events).last(), Some(LiveEvent::Exited { .. })));
+        }
+
+        #[test]
+        fn requests_reach_the_host_in_order_one_per_line() {
+            let fake = FakeCompiler::new(
+                "live-requests",
+                r#"echo '{"type":"ready","sample_rate":48000}'; while read -r line; do echo "$line" >&2; done"#,
+            );
+            let (runs, events) = started(&fake);
+            assert_eq!(events.recv_timeout(TIMEOUT), Ok(LiveEvent::Ready));
+
+            runs.send_patch(1, "{\n  \"nodes\": []\n}").unwrap();
+            runs.play_demo(0);
+            runs.play_demo(1);
+
+            assert_eq!(
+                events.recv_timeout(TIMEOUT),
+                Ok(LiveEvent::Output { line: r#"{"patch":{"nodes":[]},"type":"patch"}"#.into() })
+            );
+            assert_eq!(events.recv_timeout(TIMEOUT), Ok(LiveEvent::Output { line: r#"{"type":"demo"}"#.into() }));
+        }
+
+        #[test]
+        fn a_patch_that_is_no_json_is_not_sent() {
+            assert!(LiveRuns::default().send_patch(1, "{").is_err());
         }
 
         #[test]

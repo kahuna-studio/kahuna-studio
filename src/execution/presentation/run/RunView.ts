@@ -17,12 +17,17 @@ export interface OutputView {
 export function buttonView(status: Execution['status']): RunButtonView {
   if (status === 'starting') return { label: '■ Cancel', title: 'Cancel the start of the instrument' };
   if (status === 'running') return { label: '■ Stop', title: 'Stop the instrument' };
-  return { label: '▶ Run', title: 'Run the saved patch of the instrument' };
+  return { label: '▶ Run', title: 'Run the instrument' };
 }
 
 export function outputView(execution: Execution, report: RunReport): OutputView {
   const problem = report.failure ?? report.rejection;
   return { title: titleOf(execution.status, report), problem };
+}
+
+/** The output opens by itself only for what keeps the instrument from playing at all. */
+export function opensByItself(status: Execution['status'], report: RunReport): boolean {
+  return status === 'starting' || report.failure !== null;
 }
 
 function titleOf(status: Execution['status'], report: RunReport): string {

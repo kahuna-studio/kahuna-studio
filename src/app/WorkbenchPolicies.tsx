@@ -10,7 +10,6 @@ interface WorkbenchPoliciesProps {
   events: EventSubscriber<AppEvent>;
   session: InstrumentSession;
   closeGuard: CloseGuard;
-  hasUnsavedPatch: () => boolean;
 }
 
 const UNSAVED_ON_CLOSE_MESSAGE =
@@ -20,7 +19,7 @@ const UNSAVED_ON_CLOSE_MESSAGE =
  * How the workbench reacts to domain events: which view to show and what to report.
  * Lives in the app because it connects contexts that do not know each other.
  */
-export function WorkbenchPolicies({ events, session, closeGuard, hasUnsavedPatch }: WorkbenchPoliciesProps) {
+export function WorkbenchPolicies({ events, session, closeGuard }: WorkbenchPoliciesProps) {
   const { show, notify } = useWorkbench();
 
   useEffect(() => closeGuard.guard(() => {
@@ -44,13 +43,10 @@ export function WorkbenchPolicies({ events, session, closeGuard, hasUnsavedPatch
     notify.info(`Saved as “${instrument.name}” in ${instrument.location}`);
   });
 
-  useDomainEvent(events, 'ExecutionStarted', ({ target }) => {
-    notify.info(hasUnsavedPatch()
-      ? `Running the saved patch of “${target.name}”: unsaved changes are not played`
-      : `Running “${target.name}”`);
-  });
+  useDomainEvent(events, 'ExecutionStarted', ({ target }) => notify.info(`Running “${target.name}”`));
   useDomainEvent(events, 'ExecutionFailed', ({ target }) => notify.error(`Could not run “${target.name}”`));
   useDomainEvent(events, 'PatchRejected', ({ target }) => notify.error(`The patch of “${target.name}” is not played`));
+  useDomainEvent(events, 'PatchAccepted', ({ target }) => notify.info(`The patch of “${target.name}” is played again`));
   useDomainEvent(events, 'ExecutionStopped', ({ target }) => notify.info(`Stopped “${target.name}”`));
 
   return null;

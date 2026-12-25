@@ -41,6 +41,8 @@ pub fn run() {
             compiler_analyze,
             live_start,
             live_stop,
+            live_patch,
+            live_demo,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -255,6 +257,19 @@ async fn live_stop(app: AppHandle, run: u64) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || app.state::<LiveRuns>().stop(run))
         .await
         .map_err(|e| e.to_string())
+}
+
+/* Not `async`: the commands are then handled in the order they arrive, and neither waits for the host. */
+
+/// Has the run `run` play `patch`, the text of a `patch.json`.
+#[command]
+fn live_patch(runs: State<'_, LiveRuns>, run: u64, patch: String) -> Result<(), String> {
+    runs.send_patch(run, &patch)
+}
+
+#[command]
+fn live_demo(runs: State<'_, LiveRuns>, run: u64) {
+    runs.play_demo(run);
 }
 
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {

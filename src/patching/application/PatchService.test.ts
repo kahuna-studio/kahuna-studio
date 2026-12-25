@@ -3,6 +3,7 @@ import { InMemoryEventBus } from '../../infrastructure/InMemoryEventBus';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { Diagnostic } from '../domain/Diagnostic';
+import type { PatchingEvent } from '../domain/events';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
 import type { PatchCompiler } from './PatchCompiler';
@@ -19,7 +20,9 @@ function setUp(
   instrument = example,
   compiler: PatchCompiler = new MockPatchCompiler(),
 ) {
-  const events = new InMemoryEventBus<InstrumentEvent>();
+  const events = new InMemoryEventBus<InstrumentEvent | PatchingEvent>();
+  const changes: PatchDocument[] = [];
+  events.subscribe('PatchChanged', ({ patch }) => changes.push(JSON.parse(patch) as PatchDocument));
   const saves: unknown[] = [];
   const repository: PatchRepository = {
     load: async () => ({ patch: await load(), layout: null }),
@@ -27,9 +30,9 @@ function setUp(
       saves.push(saved);
     },
   };
-  const service = new PatchService(events, repository, compiler);
+  const service = new PatchService(events, repository, compiler, events);
   const open = () => events.publish({ type: 'InstrumentOpened', occurredAt: at, instrument });
-  return { events, service, open, saves };
+  return { events, service, open, saves, changes };
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -70,6 +73,26 @@ async function setUpChecked() {
 const problem: Diagnostic = { code: 'cycle', message: 'wrong' };
 
 describe('PatchService', () => {
+  it('publishes the loaded patch and every change of it, undo included', async () => {
+    const { service, changes, ready } = await setUpEditable();
+    service.addNode(sine, placement, drawn);
+    const added = ready().patch;
+    service.undo();
+    service.redo();
+
+    expect(changes).toEqual([stored, added, stored, added]);
+  });
+
+  it('publishes nothing for a change of the layout or a save', async () => {
+    const { service, changes } = await setUpEditable();
+
+    service.moveNodes([{ id: 'midi_in_0', ...placement }], drawn);
+    service.undo();
+    await service.save();
+
+    expect(changes).toEqual([stored]);
+  });
+
   it('has the compiler check the loaded patch', async () => {
     const { checks, ready } = await setUpChecked();
     expect(checks.map((check) => check.patch)).toEqual([stored]);

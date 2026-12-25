@@ -70,4 +70,51 @@ describe('TauriAudioEngine', () => {
 
     expect(calls[1]).toEqual(['live_stop', { run: 1 }]);
   });
+
+  const playing = async () => {
+    const context = setup();
+    const started = context.start();
+    context.send({ type: 'ready' });
+    await started;
+    const settled = () => new Promise((resolve) => setTimeout(resolve));
+    return { ...context, settled };
+  };
+
+  it('sends a patch given while starting once the instrument plays', async () => {
+    const { engine, start, calls, send } = setup();
+
+    const started = start();
+    engine.update('first');
+    engine.update('second');
+    send({ type: 'ready' });
+    await started;
+    await Promise.resolve();
+
+    expect(calls.slice(1)).toEqual([['live_patch', { run: 1, patch: 'second' }]]);
+  });
+
+  it('reports only the reply to the latest patch', async () => {
+    const { engine, events, send, settled } = await playing();
+
+    engine.update('first');
+    engine.update('second');
+    await settled();
+    send({ type: 'rejected', error: 'the saved patch' });
+    send({ type: 'rejected', error: 'first' });
+    send({ type: 'applied' });
+
+    expect(events).toEqual([{ type: 'applied' }]);
+  });
+
+  it('plays demo notes and sends nothing after a stop', async () => {
+    const { engine, calls, settled } = await playing();
+
+    engine.playDemo();
+    await engine.stop();
+    engine.update('late');
+    engine.playDemo();
+    await settled();
+
+    expect(calls.slice(1).map(([command]) => command)).toEqual(['live_demo', 'live_stop']);
+  });
 });

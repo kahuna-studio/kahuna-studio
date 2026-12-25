@@ -1,6 +1,6 @@
 /* Public API of the execution context. */
 
-export type { ExecutionEvent, ExecutionFailed, ExecutionStarted, ExecutionStopped, PatchRejected } from './domain/events';
+export type { ExecutionEvent, ExecutionFailed, ExecutionStarted, ExecutionStopped, PatchAccepted, PatchRejected } from './domain/events';
 export type { Execution, ExecutionTarget } from './domain/Execution';
 export type { AudioEngine, EngineEvent } from './application/AudioEngine';
 export type { CpuMonitor } from './application/CpuMonitor';

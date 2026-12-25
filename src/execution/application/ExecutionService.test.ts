@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryEventBus } from '../../infrastructure/InMemoryEventBus';
 import type { InstrumentEvent } from '../../instrument-management';
+import type { PatchingEvent } from '../../patching';
 import type { ExecutionEvent } from '../domain/events';
 import type { AudioEngine, EngineEvent } from './AudioEngine';
 import type { ExecutionTarget } from '../domain/Execution';
@@ -26,6 +27,8 @@ class FakeEngine implements AudioEngine {
     });
   }
   public async stop() { this.calls.push('stop'); }
+  public update(patch: string) { this.calls.push(`update ${patch}`); }
+  public playDemo() { this.calls.push('demo'); }
   public onFrame() { return () => {}; }
 }
 
@@ -34,7 +37,7 @@ class FakeCpuMonitor implements CpuMonitor {
 }
 
 describe('ExecutionService', () => {
-  let bus: InMemoryEventBus<InstrumentEvent | ExecutionEvent>;
+  let bus: InMemoryEventBus<InstrumentEvent | PatchingEvent | ExecutionEvent>;
   let engine: FakeEngine;
   let service: ExecutionService;
   let published: string[];
@@ -48,9 +51,11 @@ describe('ExecutionService', () => {
     bus.subscribe('ExecutionStopped', (event) => published.push(`${event.type} ${event.target.name}`));
     bus.subscribe('ExecutionFailed', (event) => published.push(`${event.type} ${event.target.name}`));
     bus.subscribe('PatchRejected', (event) => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('PatchAccepted', (event) => published.push(`${event.type} ${event.target.name}`));
   });
 
   const open = () => bus.publish({ type: 'InstrumentOpened', occurredAt: new Date(), instrument });
+  const edit = (patch: string) => bus.publish({ type: 'PatchChanged', occurredAt: new Date(), patch });
   const close = () => bus.publish({ type: 'InstrumentClosed', occurredAt: new Date(), instrument });
 
   it('cannot start without an instrument', async () => {
@@ -147,5 +152,57 @@ describe('ExecutionService', () => {
     expect(service.execution.get().status).toBe('running');
     expect(service.report.get().rejection).toBe('no such unit');
     expect(published).toEqual(['ExecutionStarted Sine Pad', 'PatchRejected Sine Pad']);
+  });
+
+  it('starts with the patch as it is edited and sends every change while it runs', async () => {
+    open();
+    edit('first');
+    await service.start();
+    edit('second');
+    await service.stop();
+    edit('third');
+
+    expect(engine.calls).toEqual(['start', 'update first', 'update second', 'stop']);
+  });
+
+  it('sends the changes made while starting', async () => {
+    engine.held = true;
+    open();
+    const started = service.start();
+    edit('loaded late');
+    engine.ready();
+    await started;
+
+    expect(engine.calls).toEqual(['start', 'update loaded late']);
+  });
+
+  it('forgets the patch of a closed instrument', async () => {
+    open();
+    edit('first');
+    close();
+    open();
+    await service.start();
+
+    expect(engine.calls).toEqual(['start']);
+  });
+
+  it('says once that the patch is rejected, and once that it is played again', async () => {
+    open();
+    await service.start();
+    engine.send({ type: 'rejected', error: 'no such unit' });
+    engine.send({ type: 'rejected', error: 'still no such unit' });
+    engine.send({ type: 'applied' });
+    engine.send({ type: 'applied' });
+
+    expect(published).toEqual(['ExecutionStarted Sine Pad', 'PatchRejected Sine Pad', 'PatchAccepted Sine Pad']);
+  });
+
+  it('plays demo notes only while running', async () => {
+    open();
+    service.playDemo();
+    await service.start();
+    service.playDemo();
+
+    expect(engine.calls).toEqual(['start', 'demo']);
   });
 });

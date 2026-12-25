@@ -2,15 +2,17 @@ import type { EventPublisher, EventSubscriber, Unsubscribe } from '../../shared/
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent } from '../../instrument-management';
+import type { PatchingEvent } from '../../patching';
 import { isActive, NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
-import { executionFailed, executionStarted, executionStopped, patchRejected, type ExecutionEvent } from '../domain/events';
+import { executionFailed, executionStarted, executionStopped, patchAccepted, patchRejected, type ExecutionEvent } from '../domain/events';
 import { EMPTY_REPORT, withOutput, type RunReport } from '../domain/RunReport';
 import type { AudioEngine, EngineEvent, IoFrame } from './AudioEngine';
 import type { CpuMonitor } from './CpuMonitor';
 
 /**
- * Starts and stops the engine for the loaded instrument and holds what the engine reports. State
- * changes happen synchronously; what a run reports after it was stopped is ignored.
+ * Starts and stops the engine for the loaded instrument and holds what the engine reports. The engine
+ * plays the patch as it is edited. State changes happen synchronously; what a run reports after it was
+ * stopped is ignored.
  */
 export class ExecutionService {
   private readonly store = new StateStore<Execution>(NO_TARGET);
@@ -19,6 +21,8 @@ export class ExecutionService {
   public readonly report: ReadableStore<RunReport> = this.reportStore;
   /** Identifies the current run. */
   private latestRun = 0;
+  /** The patch of the loaded instrument, saved or not; `null` until it is loaded. */
+  private patch: string | null = null;
 
   private readonly engine: AudioEngine;
   private readonly cpu: CpuMonitor;
@@ -28,15 +32,16 @@ export class ExecutionService {
     engine: AudioEngine,
     cpu: CpuMonitor,
     events: EventPublisher<ExecutionEvent>,
-    instrumentEvents: EventSubscriber<InstrumentEvent>,
+    incoming: EventSubscriber<InstrumentEvent | PatchingEvent>,
   ) {
     this.engine = engine;
     this.cpu = cpu;
     this.events = events;
-    instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => this.switchTarget(instrument));
-    instrumentEvents.subscribe('InstrumentClosed', () => this.switchTarget(null));
-    instrumentEvents.subscribe('InstrumentUpdated', ({ instrument }) => this.retarget(instrument));
-    instrumentEvents.subscribe('InstrumentSavedAs', ({ instrument }) => this.retarget(instrument));
+    incoming.subscribe('InstrumentOpened', ({ instrument }) => this.switchTarget(instrument));
+    incoming.subscribe('InstrumentClosed', () => this.switchTarget(null));
+    incoming.subscribe('InstrumentUpdated', ({ instrument }) => this.retarget(instrument));
+    incoming.subscribe('InstrumentSavedAs', ({ instrument }) => this.retarget(instrument));
+    incoming.subscribe('PatchChanged', ({ patch }) => this.changePatch(patch));
   }
 
   public async toggle(): Promise<Result<Execution, ExecutionError>> {
@@ -52,9 +57,12 @@ export class ExecutionService {
     this.reportStore.set(EMPTY_REPORT);
     this.store.set(starting.value);
     try {
-      await this.engine.start(starting.value.target, (event) => {
+      const playing = this.engine.start(starting.value.target, (event) => {
         if (run === this.latestRun) this.receive(event);
       });
+      // The engine starts with the saved patch, which edits may have left behind.
+      if (this.patch !== null) this.engine.update(this.patch);
+      await playing;
     } catch (error) {
       if (run !== this.latestRun) return err('not-running');
       this.fail(error instanceof Error ? error.message : String(error));
@@ -74,6 +82,11 @@ export class ExecutionService {
     return result;
   }
 
+  /** Plays a few notes on the running instrument. */
+  public playDemo(): void {
+    if (this.store.get().status === 'running') this.engine.playDemo();
+  }
+
   public onCpuLoad(listener: (load: number) => void): Unsubscribe {
     return this.cpu.onLoad(listener);
   }
@@ -85,7 +98,7 @@ export class ExecutionService {
   private receive(event: EngineEvent) {
     const report = this.reportStore.get();
     if (event.type === 'output') this.reportStore.set(withOutput(report, event.line));
-    else if (event.type === 'applied') this.reportStore.set({ ...report, rejection: null });
+    else if (event.type === 'applied') this.accept();
     else if (event.type === 'rejected') this.reject(event.error);
     else this.fail(event.reason);
   }
@@ -102,10 +115,24 @@ export class ExecutionService {
     return ok(running);
   }
 
+  /* Only the change between rejected and played is published: editing passes through many invalid patches. */
   private reject(error: string) {
-    this.reportStore.set({ ...this.reportStore.get(), rejection: error });
+    const report = this.reportStore.get();
+    this.reportStore.set({ ...report, rejection: error });
     const current = this.store.get();
-    if (current.status === 'running') this.events.publish(patchRejected(current.target));
+    if (report.rejection === null && current.status === 'running') this.events.publish(patchRejected(current.target));
+  }
+
+  private accept() {
+    const report = this.reportStore.get();
+    this.reportStore.set({ ...report, rejection: null });
+    const current = this.store.get();
+    if (report.rejection !== null && current.status === 'running') this.events.publish(patchAccepted(current.target));
+  }
+
+  private changePatch(patch: string) {
+    this.patch = patch;
+    if (isActive(this.store.get())) this.engine.update(patch);
   }
 
   private fail(reason: string) {
@@ -126,6 +153,7 @@ export class ExecutionService {
 
   private switchTarget(target: ExecutionTarget | null) {
     if (isActive(this.store.get())) void this.stop().catch((error: unknown) => console.error(error));
+    this.patch = null;
     this.reportStore.set(EMPTY_REPORT);
     this.store.set(target ? withTarget({ name: target.name, location: target.location }) : NO_TARGET);
   }

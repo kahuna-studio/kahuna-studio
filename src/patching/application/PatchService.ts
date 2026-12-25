@@ -1,4 +1,4 @@
-import type { EventSubscriber } from '../../shared/application/EventBus';
+import type { EventPublisher, EventSubscriber } from '../../shared/application/EventBus';
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
@@ -7,6 +7,7 @@ import defaultPatch from '../domain/defaultPatch.json';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
+import { patchChanged, type PatchingEvent } from '../domain/events';
 import type { DefaultValue, Edge, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
@@ -83,7 +84,8 @@ export type SaveError = 'nothing-loaded' | 'read-only';
  * its lifecycle via events from instrument-management. An instrument without a patch starts with the
  * default patch.
  *
- * The compiler checks the patch once it is loaded and after every change of it, not of its layout.
+ * The compiler checks the patch once it is loaded and after every change of it, not of its layout. The
+ * same changes are published as `PatchChanged`.
  *
  * Every edit can be undone. Edits take `drawn`, the positions at which the nodes are currently shown:
  * they are stored with the edit, so that nodes placed automatically stay where they are.
@@ -94,6 +96,7 @@ export class PatchService {
 
   private readonly repository: PatchRepository;
   private readonly compiler: PatchCompiler;
+  private readonly events: EventPublisher<PatchingEvent>;
   /** Identifies the latest load, so that a slower, outdated one is dropped. */
   private latestLoad = 0;
   /** The load whose patch is being checked, if a check is running. */
@@ -108,9 +111,11 @@ export class PatchService {
     instrumentEvents: EventSubscriber<InstrumentEvent>,
     repository: PatchRepository,
     compiler: PatchCompiler,
+    events: EventPublisher<PatchingEvent>,
   ) {
     this.repository = repository;
     this.compiler = compiler;
+    this.events = events;
 
     instrumentEvents.subscribe('InstrumentOpened', ({ instrument }) => void this.load(instrument));
     // The patch in memory carries over to the copy, whose files are copies of the stored ones.
@@ -269,7 +274,12 @@ export class PatchService {
 
   private apply(loaded: ReadyPatch, state: PatchState) {
     this.store.set({ ...loaded, ...state, modified: this.differsFromSaved(state) });
+    if (state.patch !== loaded.patch) this.publishChange(state.patch);
     void this.checkPatch();
+  }
+
+  private publishChange(patch: PatchDocument) {
+    this.events.publish(patchChanged(JSON.stringify(patch)));
   }
 
   /* One check at a time: what is changed while it runs is covered by the next one. */
@@ -324,6 +334,7 @@ export class PatchService {
     if (load !== this.latestLoad) return;
     if (content.status === 'ready') this.saved = { patch: content.patch, layout: content.layout };
     this.show(instrument, content);
+    if (content.status === 'ready') this.publishChange(content.patch);
   }
 
   private async readContent(location: string): Promise<PatchContent> {

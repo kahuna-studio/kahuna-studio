@@ -30,7 +30,6 @@ export function App({ services }: { services: AppServices }) {
           events={services.events}
           session={services.instruments.session}
           closeGuard={services.closeGuard}
-          hasUnsavedPatch={() => services.patching.hasUnsavedChanges()}
         />
         <ShortcutsTile commands={COMMANDS} />
         <SettingsTile />

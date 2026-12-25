@@ -14,7 +14,10 @@ export type ExecutionFailed = ExecutionEventOf<'ExecutionFailed'>;
 /** The engine runs but does not play the patch. */
 export type PatchRejected = ExecutionEventOf<'PatchRejected'>;
 
-export type ExecutionEvent = ExecutionStarted | ExecutionStopped | ExecutionFailed | PatchRejected;
+/** The engine plays the patch again after having rejected it. */
+export type PatchAccepted = ExecutionEventOf<'PatchAccepted'>;
+
+export type ExecutionEvent = ExecutionStarted | ExecutionStopped | ExecutionFailed | PatchRejected | PatchAccepted;
 
 export function executionStarted(target: ExecutionTarget): ExecutionStarted {
   return { type: 'ExecutionStarted', occurredAt: new Date(), target };
@@ -30,4 +33,8 @@ export function executionFailed(target: ExecutionTarget): ExecutionFailed {
 
 export function patchRejected(target: ExecutionTarget): PatchRejected {
   return { type: 'PatchRejected', occurredAt: new Date(), target };
+}
+
+export function patchAccepted(target: ExecutionTarget): PatchAccepted {
+  return { type: 'PatchAccepted', occurredAt: new Date(), target };
 }

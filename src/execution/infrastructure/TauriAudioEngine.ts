@@ -14,6 +14,16 @@ type LiveEvent =
   | { type: 'rejected'; error: string }
   | { type: 'exited'; reason: string };
 
+interface Run {
+  readonly id: number;
+  readonly listener: (event: EngineEvent) => void;
+  playing: boolean;
+  /** The patch to send once the instrument plays. */
+  patch: string | null;
+  /** The host answers every patch in order, first the saved one it starts with. */
+  pendingReplies: number;
+}
+
 /**
  * The instrument played by `kahuna-compiler live`, which the backend runs as a process. It reports
  * no levels and no MIDI activity, so there are no frames.
@@ -22,8 +32,11 @@ export class TauriAudioEngine implements AudioEngine {
   private readonly invoke: Invoke;
   private readonly openChannel: OpenChannel;
   private latestRun = 0;
+  private current: Run | null = null;
   /** Settles once the backend has started the latest run, so that a stop cannot overtake it. */
   private spawned: Promise<unknown> = Promise.resolve();
+  /** Settles once the backend has taken all patches, so that they cannot overtake each other. */
+  private sent: Promise<unknown> = Promise.resolve();
 
   constructor(invoke: Invoke, openChannel: OpenChannel) {
     this.invoke = invoke;
@@ -31,28 +44,62 @@ export class TauriAudioEngine implements AudioEngine {
   }
 
   public start(target: ExecutionTarget, listener: (event: EngineEvent) => void): Promise<void> {
-    const run = ++this.latestRun;
+    const run: Run = { id: ++this.latestRun, listener, playing: false, patch: null, pendingReplies: 1 };
+    this.current = run;
     return new Promise((resolve, reject) => {
-      let playing = false;
       const onEvent = this.openChannel<LiveEvent>((event) => {
-        if (event.type === 'ready') {
-          playing = true;
+        if (event.type === 'output') listener(event);
+        else if (event.type === 'ready') {
+          this.play(run);
           resolve();
-        } else if (event.type !== 'exited') listener(event);
-        else if (playing) listener({ type: 'ended', reason: event.reason });
+        } else if (event.type !== 'exited') this.answer(run, event);
+        else if (run.playing) listener({ type: 'ended', reason: event.reason });
         else reject(new Error(event.reason));
       });
-      this.spawned = this.invoke('live_start', { run, path: target.location, onEvent }).catch(reject);
+      this.spawned = this.invoke('live_start', { run: run.id, path: target.location, onEvent }).catch(reject);
     });
   }
 
   public async stop(): Promise<void> {
     const run = this.latestRun;
+    this.current = null;
     await this.spawned;
     await this.invoke('live_stop', { run });
   }
 
+  public update(patch: string): void {
+    const run = this.current;
+    if (!run) return;
+    if (run.playing) this.send(run, patch);
+    else run.patch = patch;
+  }
+
+  public playDemo(): void {
+    const run = this.current;
+    if (!run?.playing) return;
+    void this.invoke('live_demo', { run: run.id }).catch((error: unknown) => console.error(error));
+  }
+
   public onFrame(): Unsubscribe {
     return () => {};
+  }
+
+  private play(run: Run) {
+    run.playing = true;
+    if (run.patch !== null) this.send(run, run.patch);
+  }
+
+  private send(run: Run, patch: string) {
+    run.pendingReplies++;
+    this.sent = this.sent
+      .then(() => this.invoke('live_patch', { run: run.id, patch }))
+      // What the backend has not taken gets no reply of the host.
+      .catch((error: unknown) => this.answer(run, { type: 'rejected', error: String(error) }));
+  }
+
+  /* A reply to a patch that a newer one has replaced says nothing about what is edited now. */
+  private answer(run: Run, reply: Extract<EngineEvent, { type: 'applied' | 'rejected' }>) {
+    run.pendingReplies--;
+    if (run.pendingReplies === 0) run.listener(reply);
   }
 }

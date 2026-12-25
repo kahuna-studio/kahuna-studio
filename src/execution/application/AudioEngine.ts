@@ -30,5 +30,12 @@ export interface AudioEngine {
    */
   start(target: ExecutionTarget, listener: (event: EngineEvent) => void): Promise<void>;
   stop(): Promise<void>;
+  /**
+   * Plays this patch, the text of a `patch.json`, in the current run; before it plays, once it does.
+   * The listener of the run learns whether the latest patch is applied or rejected.
+   */
+  update(patch: string): void;
+  /** Plays a few notes on the instrument, if it is playing. */
+  playDemo(): void;
   onFrame(listener: (frame: IoFrame) => void): Unsubscribe;
 }

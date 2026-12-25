@@ -24,6 +24,7 @@ import {
   PatchService,
   TauriPatchCompiler,
   TauriPatchRepository,
+  type PatchingEvent,
 } from '../patching';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
 import { TauriCloseGuard, TauriWindowControls, type CloseGuard, type WindowFrame } from '../workbench';
@@ -31,7 +32,7 @@ import { isMac } from '../shared/platform';
 import type { JsonStore } from '../shared/application/JsonStore';
 
 /** Every domain event in the app. Contexts only see the subset they publish or consume. */
-export type AppEvent = InstrumentEvent | ExecutionEvent;
+export type AppEvent = InstrumentEvent | PatchingEvent | ExecutionEvent;
 
 /**
  * Composition root: creates adapters and services and wires them to one event bus.
@@ -51,7 +52,7 @@ export async function createServices() {
   const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
   const patchRepository = isTauri() ? new TauriPatchRepository(invoke) : new MockPatchRepository();
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
-  const patching = new PatchService(events, patchRepository, patchCompiler);
+  const patching = new PatchService(events, patchRepository, patchCompiler, events);
   const session = new InstrumentSession(workspace, events);
 
   // Closing or switching instruments must not lose unsaved patch edits.

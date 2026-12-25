@@ -20,7 +20,8 @@
 .run.running { background: var(--ctl-bg); border-color: var(--accent); color: var(--text); }
 
 .run-controls { position: relative; display: flex; align-items: center; gap: 8px; }
-.run-output-toggle {
+.run-output-toggle,
+.run-demo {
   border: 1px solid var(--ctl-border);
   background: var(--ctl-bg);
   color: var(--ctl-text);
