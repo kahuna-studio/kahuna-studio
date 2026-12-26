@@ -21,6 +21,14 @@ describe('toPatchView', () => {
     expect(portIds(node('adsr_0').inputs)).toEqual(['gate', 'attack', 'decay', 'sustain', 'release']);
   });
 
+  it('tells about every port what it carries', () => {
+    const gate = node('adsr_0').inputs[0];
+
+    expect(gate.info).toContain('gate\nStream: parameter\nValue type: bool\nConnection: required');
+    expect(node('vca_0').inputs[1].info).toContain('in[1]\nStream: ');
+    expect(node('vca_0').inputs[1].info).not.toContain('Not in the catalog');
+  });
+
   it('shows a variadic input once per connection', () => {
     expect(portIds(node('vca_0').inputs)).toEqual(['in[0]', 'in[1]']);
   });

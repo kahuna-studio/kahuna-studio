@@ -9,9 +9,18 @@ import {
   type PatchNode,
   type Port,
 } from '../domain/Patch';
-import { completes, describeNode, outputStreams, streamOf, type LooseCable, type Stream } from '../domain/Ports';
+import {
+  completes,
+  describeNode,
+  outputStreams,
+  streamOf,
+  type LooseCable,
+  type PortSide,
+  type Stream,
+} from '../domain/Ports';
 import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
 import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
+import { portInfo } from './portInfo';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
    Positions come from the layout of the patch; those it does not name are computed.
@@ -51,6 +60,8 @@ export interface PortView {
   name: string;
   /** What an output provides, or what an input takes. */
   stream: Stream;
+  /** What the editor tells about the port. */
+  info: string;
   variadic?: boolean;
   /** The value of an input without a cable; absent if it takes none. */
   value?: ValueView;
@@ -95,6 +106,8 @@ export interface ViewOptions {
   /** Gives every variadic input that has connections a free row for another one. */
   openInputs?: boolean;
 }
+
+type ListedPort = Omit<PortView, 'offsetY' | 'info'>;
 
 interface NodePorts {
   inputs: PortView[];
@@ -189,23 +202,36 @@ function portsOf(
   const connectedInputs = cables.filter((cable) => cable.to.node === node.id).map((cable) => cable.to);
   const connectedOutputs = cables.filter((cable) => cable.from.node === node.id).map((cable) => cable.from);
   const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs)
-    .map((port) => withValue(port, node, patch, description?.inputs ?? [], cables));
+    .map((port) => withValue(port, node, patch, description?.inputs ?? [], cables))
+    .map((port) => {
+      /* The inputs of a merge carry what its output provides. */
+      const stream = node.kind === 'merge' ? streams(portKey(node.id, 'out')) : port.stream;
+      return withInfo(port, 'input', stream, description?.inputs ?? []);
+    });
   const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
-    .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }));
+    .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }))
+    .map((port) => withInfo(port, 'output', port.stream, description?.outputs ?? []));
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
 
   return { inputs: inRows(inputs, 0), outputs: inRows(outputs, firstOutputRow) };
 }
 
+/* The connections of a variadic input, such as `in[1]`, share the description of `in`. */
+function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: PortDescription[]) {
+  const description = described.find((candidate) => candidate.name === port.id.replace(/\[\d+\]$/, ''));
+  const patchValue = port.value?.isSet ? port.value.current : undefined;
+  return { ...port, info: portInfo({ name: port.name, side, stream, description, patchValue }) };
+}
+
 /* An input that is fed by a cable has no value to show: the cable wins. */
 function withValue(
-  port: Omit<PortView, 'offsetY'>,
+  port: ListedPort,
   node: PatchNode,
   patch: PatchDocument,
   described: PortDescription[],
   cables: Cable[],
-): Omit<PortView, 'offsetY'> {
+): ListedPort {
   const description = described.find((candidate) => candidate.name === port.id);
   if (!description) return port;
 
@@ -230,7 +256,7 @@ function withValue(
 }
 
 /* A variadic input appears once per connection. */
-function listPorts(described: PortDescription[], connected: Port[], openInputs: boolean): Omit<PortView, 'offsetY'>[] {
+function listPorts(described: PortDescription[], connected: Port[], openInputs: boolean): ListedPort[] {
   const known = described.flatMap((port) => {
     const { name, arity } = port;
     const indexed = [...new Set(connected

@@ -108,6 +108,8 @@ part of the tool’s philosophy.
   - Nodes and cables are selected by a click (Ctrl, ⌘ or Shift adds to the selection, Shift + drag draws a box).
     Nodes are moved by dragging; a region is selected and dragged by its header. A node belongs to the innermost
     region that holds its center when it is dropped.
+  - Hovering a port or its name shows its stream, value type, range, enum options, whether it has to be connected,
+    its default and the value of the patch. Range and options are shown where the catalog of the compiler has them.
   - A cable is drawn from one port to another, in either direction. While it is drawn, the ports that can take its
     other end are highlighted: those with the same kind of stream and value type, where a `number` takes and
     provides signals and parameters. A merge and an operator provide what is connected to them. A cable to a

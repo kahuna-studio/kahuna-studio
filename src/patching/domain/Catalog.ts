@@ -35,6 +35,8 @@ export interface PortDescription {
   /* Kind and value type are absent for the ports of a merge: they are those of what is connected. */
   kind?: 'event' | 'signal' | 'parameter' | 'number';
   valueType?: string;
+  /* Ports of an enum type only: its variants. */
+  options?: string[];
   /* Inputs only. */
   arity?: 'required' | 'optional' | 'variadic';
   /* Variadic inputs only. */

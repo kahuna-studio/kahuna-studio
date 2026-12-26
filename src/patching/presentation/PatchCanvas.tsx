@@ -439,12 +439,13 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
   const { completing, connectable, marks } = useContext(InteractionContext);
   const problem = marks.ports.get(portKey(nodeId, port.id));
   const faulty = problem === undefined ? '' : 'faulty';
+  const tooltip = problem === undefined ? port.info : `${problem}\n\n${port.info}`;
   const fit = completing && (completing.has(portKey(nodeId, port.id)) ? 'fits' : 'misfit');
   const style: CSSProperties = { top: port.offsetY, ...(side === 'lane' && { left: LANE_PORT_WIDTH, right: 'auto' }) };
 
   return (
     <>
-      <span className={`port-name ${side} ${fit ?? ''} ${faulty}`} style={{ top: port.offsetY }} title={problem}>
+      <span className={`port-name ${side} ${fit ?? ''} ${faulty}`} style={{ top: port.offsetY }} title={tooltip}>
         {port.name}
         {port.value && <PortValue reference={portKey(nodeId, port.id)} value={port.value} />}
       </span>
@@ -454,7 +455,7 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         position={side === 'in' ? Position.Left : Position.Right}
         className={`port ${port.stream.kind ?? ''} ${fit ?? ''} ${faulty}`}
         style={style}
-        title={problem}
+        title={tooltip}
         isConnectable={connectable}
       />
       {port.modulatable && connectable && <ModulationTarget nodeId={nodeId} port={port} />}
