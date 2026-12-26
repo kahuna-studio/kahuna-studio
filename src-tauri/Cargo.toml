@@ -19,10 +19,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2.8.0", features = [] }
 
 [dependencies]
-# One compiler revision for all three, so that the instrument format, the examples and the compiler agree.
+# One compiler revision for all four, so that the instrument format, the examples, the device names and the
+# compiler agree.
 kahuna-compiler = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "cf29708c8b5d3e612043de6030bef3b15a8c95c8" }
 kahuna-patch = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "cf29708c8b5d3e612043de6030bef3b15a8c95c8" }
 kahuna-examples = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "cf29708c8b5d3e612043de6030bef3b15a8c95c8" }
+kahuna-runtime = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "cf29708c8b5d3e612043de6030bef3b15a8c95c8" }
 semver = "1.0"
 toml = "0.8"
 serde_json = "1.0"
@@ -34,8 +36,6 @@ tauri-plugin-log = "2.10"
 tauri-plugin-fs = "2.8"
 once_cell = "1.21.3"
 anyhow = "1.0.100"
-cpal = "0.16"
-midir = "0.10"
 sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
 
 [target.'cfg(unix)'.dependencies]

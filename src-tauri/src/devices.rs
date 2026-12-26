@@ -1,11 +1,9 @@
-//! Names of the audio and MIDI devices of this machine, for the device settings.
+//! The audio and MIDI devices of this machine: their names for the device settings, and the selected
+//! ones for the compiler.
 //!
-//! The runtime selects a device by its exact name, so the names are listed here the same way
-//! (`cpal` device names, MIDI port names).
+//! The instrument selects a device by its exact name, so the names are those `kahuna-runtime` lists.
 
-use cpal::traits::{DeviceTrait, HostTrait};
-use midir::{MidiInput, MidiOutput};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// The names of all devices that can be selected, by kind. Serialized with the same keys that
 /// the settings use.
@@ -21,43 +19,46 @@ pub struct DeviceLists {
 /// Lists the devices of this machine. A kind whose system API fails is listed as empty, so one
 /// broken driver does not hide the other devices.
 pub fn list_devices() -> DeviceLists {
-    let (audio_input, audio_output) = list_audio_devices();
     DeviceLists {
-        audio_input,
-        audio_output,
-        midi_input: list_midi_inputs(),
-        midi_output: list_midi_outputs(),
+        audio_input: listed(kahuna_runtime::list_audio_inputs()),
+        audio_output: listed(kahuna_runtime::list_audio_outputs()),
+        midi_input: listed(kahuna_runtime::list_midi_inputs()),
+        midi_output: listed(kahuna_runtime::list_midi_outputs()),
     }
 }
 
-fn list_audio_devices() -> (Vec<String>, Vec<String>) {
-    let host = cpal::default_host();
-    let inputs = host.input_devices().map(|devices| device_names(devices)).unwrap_or_default();
-    let outputs = host.output_devices().map(|devices| device_names(devices)).unwrap_or_default();
-    (inputs, outputs)
+/// The devices selected in the settings. Without one, audio uses the system default and MIDI nothing.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SelectedDevices {
+    pub audio_output: Option<String>,
+    pub audio_input: Option<String>,
+    pub midi_input: Option<String>,
+    pub midi_output: Option<String>,
 }
 
-fn device_names(devices: impl Iterator<Item = cpal::Device>) -> Vec<String> {
-    unique_sorted(devices.filter_map(|device| device.name().ok()).collect())
+impl SelectedDevices {
+    /// The device options of `kahuna-compiler live`.
+    pub fn live_options(&self) -> Vec<String> {
+        let audio = [("--audio-output", &self.audio_output), ("--audio-input", &self.audio_input)]
+            .into_iter()
+            .filter_map(|(option, name)| name.as_ref().map(|name| format!("{option}={name}")));
+        let midi = [("midi-input", &self.midi_input), ("midi-output", &self.midi_output)]
+            .into_iter()
+            .map(|(option, name)| match name {
+                Some(name) => format!("--{option}={name}"),
+                None => format!("--no-{option}"),
+            });
+        audio.chain(midi).collect()
+    }
 }
 
-fn list_midi_inputs() -> Vec<String> {
-    let Ok(midi) = MidiInput::new("kahuna-studio-list") else {
-        return Vec::new();
-    };
-    let names = midi.ports().iter().filter_map(|port| midi.port_name(port).ok()).collect();
-    unique_sorted(names)
-}
-
-fn list_midi_outputs() -> Vec<String> {
-    let Ok(midi) = MidiOutput::new("kahuna-studio-list") else {
-        return Vec::new();
-    };
-    let names = midi.ports().iter().filter_map(|port| midi.port_name(port).ok()).collect();
-    unique_sorted(names)
+fn listed(names: Result<Vec<String>, kahuna_runtime::RuntimeError>) -> Vec<String> {
+    unique_sorted(names.unwrap_or_default())
 }
 
 fn unique_sorted(mut names: Vec<String>) -> Vec<String> {
+    names.retain(|name| !name.is_empty());
     names.sort();
     names.dedup();
     names
@@ -72,6 +73,25 @@ mod tests {
         let names = vec!["b".to_string(), "a".to_string(), "b".to_string()];
 
         assert_eq!(unique_sorted(names), vec!["a".to_string(), "b".to_string()]);
+    }
+
+    #[test]
+    fn selected_devices_are_named_and_unselected_midi_is_turned_off() {
+        let devices = SelectedDevices {
+            audio_output: Some("USB Audio".to_string()),
+            midi_input: Some("Keys".to_string()),
+            ..SelectedDevices::default()
+        };
+
+        assert_eq!(devices.live_options(), ["--audio-output=USB Audio", "--midi-input=Keys", "--no-midi-output"]);
+    }
+
+    #[test]
+    fn the_settings_are_read_with_their_keys() {
+        let devices: SelectedDevices =
+            serde_json::from_value(serde_json::json!({ "audioInput": "Mic", "midiOutput": null })).unwrap();
+
+        assert_eq!(devices, SelectedDevices { audio_input: Some("Mic".to_string()), ..SelectedDevices::default() });
     }
 
     #[test]

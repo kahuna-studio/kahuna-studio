@@ -3,6 +3,7 @@
 //! No Tauri types in here, so everything can be tested without a window.
 
 use crate::compiler::Compiler;
+use crate::devices::SelectedDevices;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -46,7 +47,7 @@ pub struct LiveRuns {
 }
 
 impl LiveRuns {
-    /// Stops the current run and starts the instrument. Returns as soon as the compiler is started;
+    /// Stops the current run and starts the instrument on `devices`. Returns as soon as the compiler is started;
     /// everything else arrives in `on_event`.
     pub fn start(
         &self,
@@ -54,11 +55,12 @@ impl LiveRuns {
         compiler: &Compiler,
         instrument: &Path,
         output_directory: &Path,
+        devices: &SelectedDevices,
         on_event: impl Fn(LiveEvent) + Send + Sync + 'static,
     ) -> Result<(), String> {
         let mut current = self.lock();
         current.take();
-        let command = compiler.live_command(instrument, output_directory);
+        let command = compiler.live_command(instrument, output_directory, devices);
         let process = LiveProcess::spawn(command, on_event).map_err(|error| compiler.cannot_run(&error))?;
         *current = Some((run, process));
         Ok(())
@@ -289,7 +291,7 @@ mod tests {
         let compiler = Compiler::new("/nonexistent/kahuna-compiler");
 
         let error = LiveRuns::default()
-            .start(1, &compiler, Path::new("/instrument"), Path::new("/output"), |_| {})
+            .start(1, &compiler, Path::new("/instrument"), Path::new("/output"), &SelectedDevices::default(), |_| {})
             .unwrap_err();
 
         assert!(error.contains("/nonexistent/kahuna-compiler") && error.contains("KAHUNA_COMPILER"), "{error}");
@@ -305,7 +307,8 @@ mod tests {
         let (sender, events) = mpsc::channel();
         let runs = LiveRuns::default();
 
-        runs.start(1, &Compiler::from_environment(), &instrument, &output_directory(&cache, &instrument), move |event| {
+        let output = output_directory(&cache, &instrument);
+        runs.start(1, &Compiler::from_environment(), &instrument, &output, &SelectedDevices::default(), move |event| {
             let _ = sender.send(event);
         })
         .unwrap();
@@ -339,7 +342,7 @@ mod tests {
         fn reports_the_output_the_replies_and_the_exit() {
             let fake = FakeCompiler::new(
                 "live",
-                r#"echo "$1 $2 $3 $4" >&2
+                r#"echo "$@" >&2
                    echo '{"type":"ready","sample_rate":48000}'
                    echo '{"type":"rejected","error":"no such unit"}'"#,
             );
@@ -348,7 +351,7 @@ mod tests {
             let events = until_exit(&events);
             runs.stop_all();
 
-            assert!(events.contains(&LiveEvent::Output { line: "live /instrument --output-dir /output".into() }));
+            assert!(events.contains(&LiveEvent::Output { line: "live /instrument --output-dir /output --audio-output=USB Audio --no-midi-input --no-midi-output".into() }));
             assert!(events.contains(&LiveEvent::Ready));
             assert!(events.contains(&LiveEvent::Rejected { error: "no such unit".into() }));
         }
@@ -428,7 +431,8 @@ mod tests {
         fn started(fake: &FakeCompiler) -> (LiveRuns, Receiver<LiveEvent>) {
             let (sender, events) = mpsc::channel();
             let runs = LiveRuns::default();
-            runs.start(1, &fake.compiler(), Path::new("/instrument"), Path::new("/output"), move |event| {
+            let devices = SelectedDevices { audio_output: Some("USB Audio".into()), ..SelectedDevices::default() };
+            runs.start(1, &fake.compiler(), Path::new("/instrument"), Path::new("/output"), &devices, move |event| {
                 let _ = sender.send(event);
             })
             .unwrap();

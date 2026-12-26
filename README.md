@@ -157,8 +157,9 @@ part of the tool’s philosophy.
     building and for a run that fails. Ctrl + Shift + Enter (⌘ Shift + Enter) shows and hides it, Escape closes it.
   - Stopping, closing or switching the instrument and quitting the Studio end the compiler together with
     cargo and the host it has started.
-  - The instrument plays on the default devices of the system, not on those selected in the settings, and the
-    level and MIDI indicators stay dark.
+  - The instrument plays on the devices selected in the settings: without a selection on the system's default
+    audio devices and with no MIDI port. A changed selection applies to the next run. A selected device that is
+    not connected keeps the instrument from starting. The level and MIDI indicators stay dark.
 - The patch is not shown, and the reason is given instead, if the `kahuna` entry of the instrument does not admit
   the toolchain 0.1.0, if `patch.json` or `patch.layout.json` cannot be parsed, or if the compiler cannot deliver the catalog.
 
@@ -173,7 +174,7 @@ part of the tool’s philosophy.
 | Instrument management                | ✅                          | ✅                          |
 | Patching                             | ✅                          | ✅                          |
 | Patch diagnostics                    | ✅                          | ✅                          |
-| Audio and MIDI devices               | ✅                          | 🟡 selection only, not used |
+| Audio and MIDI devices               | ✅                          | ✅                          |
 | Standalone export                    | ✅                          | ❌                          |
 | Running and live patching            | ✅                          | ✅                          |
 | Standard units                       | ✅                          | ❌                          |

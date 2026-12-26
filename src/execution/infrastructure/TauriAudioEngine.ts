@@ -14,6 +14,14 @@ type LiveEvent =
   | { type: 'rejected'; error: string }
   | { type: 'exited'; reason: string };
 
+/** The devices to play on, by name; `null` is the system default for audio and no port for MIDI. */
+export interface RunDevices {
+  readonly audioOutput: string | null;
+  readonly audioInput: string | null;
+  readonly midiInput: string | null;
+  readonly midiOutput: string | null;
+}
+
 interface Run {
   readonly id: number;
   readonly listener: (event: EngineEvent) => void;
@@ -31,6 +39,8 @@ interface Run {
 export class TauriAudioEngine implements AudioEngine {
   private readonly invoke: Invoke;
   private readonly openChannel: OpenChannel;
+  /** The devices as selected now; a run keeps those it started with. */
+  private readonly selectedDevices: () => RunDevices;
   private latestRun = 0;
   private current: Run | null = null;
   /** Settles once the backend has started the latest run, so that a stop cannot overtake it. */
@@ -38,9 +48,10 @@ export class TauriAudioEngine implements AudioEngine {
   /** Settles once the backend has taken all patches, so that they cannot overtake each other. */
   private sent: Promise<unknown> = Promise.resolve();
 
-  constructor(invoke: Invoke, openChannel: OpenChannel) {
+  constructor(invoke: Invoke, openChannel: OpenChannel, selectedDevices: () => RunDevices) {
     this.invoke = invoke;
     this.openChannel = openChannel;
+    this.selectedDevices = selectedDevices;
   }
 
   public start(target: ExecutionTarget, listener: (event: EngineEvent) => void): Promise<void> {
@@ -56,7 +67,8 @@ export class TauriAudioEngine implements AudioEngine {
         else if (run.playing) listener({ type: 'ended', reason: event.reason });
         else reject(new Error(event.reason));
       });
-      this.spawned = this.invoke('live_start', { run: run.id, path: target.location, onEvent }).catch(reject);
+      this.spawned = this.invoke('live_start', { run: run.id, path: target.location, devices: this.selectedDevices(), onEvent })
+        .catch(reject);
     });
   }
 

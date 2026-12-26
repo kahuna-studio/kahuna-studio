@@ -48,8 +48,11 @@ export async function createServices() {
     ? new TauriWorkspace(invoke, recentInstrumentsStore)
     : new MockWorkspace(); // `npm run dev` in a browser
   const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
-  const audioEngine = isTauri() ? new TauriAudioEngine(invoke, openChannel) : new MockAudioEngine();
   const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
+  const settings = new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog);
+  const audioEngine = isTauri()
+    ? new TauriAudioEngine(invoke, openChannel, () => settings.devices.get())
+    : new MockAudioEngine();
   const patchRepository = isTauri() ? new TauriPatchRepository(invoke) : new MockPatchRepository();
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
   const patching = new PatchService(events, patchRepository, patchCompiler, events);
@@ -65,7 +68,7 @@ export async function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(audioEngine, cpuMonitor, events, events),
     patching,
-    settings: new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog),
+    settings,
   };
 }
 

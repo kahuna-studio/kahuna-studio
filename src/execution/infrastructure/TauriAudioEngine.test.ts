@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { EngineEvent } from '../application/AudioEngine';
-import { TauriAudioEngine, type OpenChannel } from './TauriAudioEngine';
+import { TauriAudioEngine, type OpenChannel, type RunDevices } from './TauriAudioEngine';
 import type { Invoke } from './TauriCpuMonitor';
 
 const target = { name: 'Sine Pad', location: '/x/sine-pad' };
+const devices = { audioOutput: 'Speakers', audioInput: null, midiInput: 'Keys', midiOutput: null };
 
 describe('TauriAudioEngine', () => {
   const setup = (startError?: string) => {
     const calls: [string, Record<string, unknown>][] = [];
     const events: EngineEvent[] = [];
     let send: (message: unknown) => void = () => {};
+    let selected: RunDevices = devices;
     const invoke = (async (command: string, args: Record<string, unknown>) => {
       calls.push([command, args]);
       if (command === 'live_start' && startError) throw startError;
@@ -18,9 +20,12 @@ describe('TauriAudioEngine', () => {
       send = onMessage as (message: unknown) => void;
       return 'channel';
     };
-    const engine = new TauriAudioEngine(invoke, openChannel);
+    const engine = new TauriAudioEngine(invoke, openChannel, () => selected);
     const start = () => engine.start(target, (event) => events.push(event));
-    return { engine, start, calls, events, send: (message: unknown) => send(message) };
+    const select = (selection: RunDevices) => {
+      selected = selection;
+    };
+    return { engine, start, calls, events, select, send: (message: unknown) => send(message) };
   };
 
   it('starts the instrument and resolves once it is ready', async () => {
@@ -32,8 +37,19 @@ describe('TauriAudioEngine', () => {
     await started;
     send({ type: 'rejected', error: 'no such unit' });
 
-    expect(calls).toEqual([['live_start', { run: 1, path: '/x/sine-pad', onEvent: 'channel' }]]);
+    expect(calls).toEqual([['live_start', { run: 1, path: '/x/sine-pad', devices, onEvent: 'channel' }]]);
     expect(events).toEqual([{ type: 'output', line: 'Compiling' }, { type: 'rejected', error: 'no such unit' }]);
+  });
+
+  it('starts every run with the devices selected at that moment', () => {
+    const { start, calls, select } = setup();
+    const other = { ...devices, audioOutput: 'Headphones' };
+
+    void start();
+    select(other);
+    void start();
+
+    expect(calls.map(([, args]) => args.devices)).toEqual([devices, other]);
   });
 
   it('rejects with the reason if the instrument exits before it is ready', async () => {

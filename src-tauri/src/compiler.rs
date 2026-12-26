@@ -2,6 +2,7 @@
 //!
 //! No Tauri types in here, so everything can be tested without a window.
 
+use crate::devices::SelectedDevices;
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -47,10 +48,11 @@ impl Compiler {
         self.run(&["analyze".as_ref(), instrument.as_os_str()], patch)
     }
 
-    /// The command that plays `instrument`, building the host below `output_directory`.
-    pub fn live_command(&self, instrument: &Path, output_directory: &Path) -> Command {
+    /// The command that plays `instrument` on `devices`, building the host below `output_directory`.
+    pub fn live_command(&self, instrument: &Path, output_directory: &Path, devices: &SelectedDevices) -> Command {
         let mut command = Command::new(&self.program);
         command.arg("live").arg(instrument).arg("--output-dir").arg(output_directory);
+        command.args(devices.live_options());
         command
     }
 

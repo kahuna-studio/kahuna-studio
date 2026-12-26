@@ -6,7 +6,7 @@ export type { AudioEngine, EngineEvent } from './application/AudioEngine';
 export type { CpuMonitor } from './application/CpuMonitor';
 export { ExecutionService } from './application/ExecutionService';
 export { MockAudioEngine } from './infrastructure/MockAudioEngine';
-export { TauriAudioEngine, type OpenChannel } from './infrastructure/TauriAudioEngine';
+export { TauriAudioEngine, type OpenChannel, type RunDevices } from './infrastructure/TauriAudioEngine';
 export { NoCpuMonitor } from './infrastructure/NoCpuMonitor';
 export { TauriCpuMonitor } from './infrastructure/TauriCpuMonitor';
 export { ExecutionContext } from './presentation/ExecutionContext';

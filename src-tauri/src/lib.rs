@@ -7,7 +7,7 @@ mod live;
 
 use compiler::Compiler;
 use cpu::CpuMonitor;
-use devices::DeviceLists;
+use devices::{DeviceLists, SelectedDevices};
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 use live::{LiveEvent, LiveRuns};
 
@@ -235,14 +235,20 @@ async fn compiler_analyze(path: String, patch: String) -> Result<serde_json::Val
         .map_err(|e| e.to_string())?
 }
 
-/// Plays the instrument at `path` as the run `run`, stopping the run before. Returns once the compiler
+/// Plays the instrument at `path` on `devices` as the run `run`, stopping the run before. Returns once the compiler
 /// is started; the build, the start and the end of the run are reported to `on_event`.
 #[command]
-async fn live_start(app: AppHandle, run: u64, path: String, on_event: Channel<LiveEvent>) -> Result<(), String> {
+async fn live_start(
+    app: AppHandle,
+    run: u64,
+    path: String,
+    devices: SelectedDevices,
+    on_event: Channel<LiveEvent>,
+) -> Result<(), String> {
     let output_directory = live::output_directory(&cache_directory(&app)?, Path::new(&path));
     // Stopping the run before can take a moment.
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<LiveRuns>().start(run, &Compiler::from_environment(), Path::new(&path), &output_directory, move |event| {
+        app.state::<LiveRuns>().start(run, &Compiler::from_environment(), Path::new(&path), &output_directory, &devices, move |event| {
             // nobody is left to tell if the window is gone
             let _ = on_event.send(event);
         })
