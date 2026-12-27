@@ -157,6 +157,41 @@ describe('values', () => {
   });
 });
 
+describe('a modulated input', () => {
+  const modulations = [
+    { from: 'adsr_0.envelope', to: 'sine_0.frequency', low: 0, high: 600 },
+    { from: 'gate_0.out', to: 'sine_0.frequency', low: 5, high: -5 },
+  ];
+  const patch = defaultPatch as PatchDocument;
+  const unfed = patch.edges!.filter((edge) => edge.to !== 'sine_0.frequency');
+  const modulated = toPatchView(
+    { ...patch, edges: [...unfed, ...modulations], defaults: { 'sine_0.frequency': 440 } },
+    catalog,
+  );
+  const sine = node('sine_0', modulated);
+  const [frequency, ...others] = sine.inputs;
+
+  it('keeps its value and lists every modulation in a row below', () => {
+    expect(frequency.value).toMatchObject({ current: 440 });
+    expect(frequency.modulations!.map(({ edge, low, high }) => [edge.from, low, high])).toEqual([
+      ['adsr_0.envelope', 0, 600],
+      ['gate_0.out', 5, -5],
+    ]);
+    const rows = [frequency.offsetY, ...frequency.modulations!.map((row) => row.offsetY)];
+    expect(rows).toEqual([...rows].sort((first, second) => first - second));
+    for (const other of others) expect(other.offsetY).toBeGreaterThan(rows.at(-1)!);
+  });
+
+  it('tells the span the modulations reach', () => {
+    expect(frequency.info.facts).toContainEqual({ label: 'Modulated span', value: '435 … 1045' });
+  });
+
+  it('makes the node higher', () => {
+    const plain = node('sine_0', toPatchView({ ...patch, edges: unfed }, catalog));
+    expect(sine.height).toBeGreaterThan(plain.height);
+  });
+});
+
 describe('the merge section of a region', () => {
   const region = node('voices_0');
   const children = view.nodes.filter((candidate) => candidate.parentId === region.id);

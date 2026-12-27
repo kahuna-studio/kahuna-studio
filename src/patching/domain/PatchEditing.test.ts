@@ -11,7 +11,7 @@ import {
   moveToContainers,
   renameNode,
   renamePosition,
-  setAmount,
+  setOffset,
   setDefault,
   setLanes,
   setMergeMode,
@@ -122,7 +122,7 @@ const inputsOf = (document: PatchDocument, node: string) =>
 
 describe('connect', () => {
   it('replaces the cable of an input and keeps its modulations', () => {
-    const modulation = { from: 'adsr_0.envelope', to: 'sine_0.frequency', amount: 100 };
+    const modulation = { from: 'adsr_0.envelope', to: 'sine_0.frequency', low: 0, high: 100 };
     const modulated = { ...patch, edges: [...patch.edges!, modulation] };
 
     const changed = connect(modulated, 'gate_0.out', { reference: 'sine_0.frequency', variadic: false });
@@ -220,7 +220,7 @@ describe('modulate', () => {
   it('gives an input without cable and value the start value', () => {
     const changed = modulate(patch, 'freq_0.out', 'adsr_0.release', 0.2);
 
-    expect(changed.edges).toContainEqual({ from: 'freq_0.out', to: 'adsr_0.release', amount: 1 });
+    expect(changed.edges).toContainEqual({ from: 'freq_0.out', to: 'adsr_0.release', low: 0, high: 1 });
     expect(changed.defaults).toEqual({ 'adsr_0.release': 0.2 });
     expect(modulate(changed, 'freq_0.out', 'adsr_0.release', 0.2)).toBe(changed);
   });
@@ -228,15 +228,26 @@ describe('modulate', () => {
   it('leaves the values alone for a connected input', () => {
     expect(modulate(patch, 'adsr_0.envelope', 'sine_0.frequency', 440).defaults).toBeUndefined();
   });
+
+  it('spans both directions for a source whose range starts below zero', () => {
+    const added = (range?: [number | null, number | null]) =>
+      modulate(patch, 'sine_0.out', 'adsr_0.release', 0.2, range).edges!.at(-1);
+
+    expect(added([-1, 1])).toMatchObject({ low: -1, high: 1 });
+    expect(added([null, 1])).toMatchObject({ low: -1, high: 1 });
+    expect(added([0, 1])).toMatchObject({ low: 0, high: 1 });
+    expect(added()).toMatchObject({ low: 0, high: 1 });
+  });
 });
 
-describe('setAmount', () => {
-  it('changes the amount of a modulation and nothing of a cable', () => {
+describe('setOffset', () => {
+  it('changes one offset of a modulation and nothing of a cable', () => {
     const modulated = modulate(patch, 'adsr_0.envelope', 'sine_0.frequency');
-    const changed = setAmount(modulated, modulated.edges!.at(-1)!, 600);
+    const changed = setOffset(modulated, modulated.edges!.at(-1)!, 'high', 600);
 
-    expect(changed.edges!.at(-1)).toEqual({ from: 'adsr_0.envelope', to: 'sine_0.frequency', amount: 600 });
-    expect(setAmount(patch, patch.edges![0], 2)).toBe(patch);
+    expect(changed.edges!.at(-1)).toEqual({ from: 'adsr_0.envelope', to: 'sine_0.frequency', low: 0, high: 600 });
+    expect(setOffset(changed, changed.edges!.at(-1)!, 'high', 600)).toBe(changed);
+    expect(setOffset(patch, patch.edges![0], 'low', 2)).toBe(patch);
   });
 });
 

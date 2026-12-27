@@ -5,10 +5,12 @@ import { err, ok, type Result } from '../../shared/domain/Result';
 import type { PatchLayout, Position } from './Layout';
 import {
   allNodes,
+  isModulation,
   parsePortReference,
   type DefaultValue,
   type Edge,
   type MergeNode,
+  type ModulationBound,
   type PatchDocument,
   type PatchNode,
   type PortReference,
@@ -22,7 +24,6 @@ export type ContainerId = string | null;
 export type Positions = Readonly<Record<string, Position>>;
 
 export const DEFAULT_LANES = 8;
-export const DEFAULT_AMOUNT = 1;
 
 /** The input a cable is connected to: `node.port`, with the index of a connection that exists. */
 export interface InputTarget {
@@ -94,27 +95,29 @@ export function connect(patch: PatchDocument, from: PortReference, to: InputTarg
 
 /**
  * Adds a modulation of an input by an output. A modulated input needs a value to start from: without
- * a cable or a value, it is given `startValue`, if there is one. The same patch is returned if the
- * modulation exists already.
+ * a cable or a value, it is given `startValue`, if there is one. The offsets span one unit up, and
+ * also one unit down if `sourceRange` starts below zero. The same patch is returned if the modulation
+ * exists already.
  */
 export function modulate(
   patch: PatchDocument,
   from: PortReference,
   to: PortReference,
   startValue?: DefaultValue,
+  sourceRange?: readonly [number | null, number | null],
 ): PatchDocument {
   const edges = patch.edges ?? [];
   if (edges.some((edge) => edge.from === from && edge.to === to && isModulation(edge))) return patch;
 
   const hasStart = patch.defaults?.[to] !== undefined || edges.some((edge) => edge.to === to && !isModulation(edge));
   const started = hasStart || startValue === undefined ? patch : setDefault(patch, to, startValue);
-  return { ...started, edges: [...edges, { from, to, amount: DEFAULT_AMOUNT }] };
+  return { ...started, edges: [...edges, { from, to, ...initialOffsets(sourceRange) }] };
 }
 
-/** Changes the amount of a modulation, given as the edge object of the patch. */
-export function setAmount(patch: PatchDocument, cable: Edge, amount: number): PatchDocument {
-  if (!patch.edges?.includes(cable) || !isModulation(cable) || cable.amount === amount) return patch;
-  return { ...patch, edges: patch.edges.map((edge) => (edge === cable ? { ...edge, amount } : edge)) };
+/** Changes one of the two offsets of a modulation, given as the edge object of the patch. */
+export function setOffset(patch: PatchDocument, cable: Edge, bound: ModulationBound, offset: number): PatchDocument {
+  if (!patch.edges?.includes(cable) || !isModulation(cable) || cable[bound] === offset) return patch;
+  return { ...patch, edges: patch.edges.map((edge) => (edge === cable ? { ...edge, [bound]: offset } : edge)) };
 }
 
 /** Gives an input a value, or takes it away with `undefined`. */
@@ -275,8 +278,11 @@ function nextIndex(edges: readonly Edge[], input: string): number {
   return Math.max(-1, ...indices) + 1;
 }
 
-function isModulation(edge: Edge): boolean {
-  return edge.amount !== undefined && edge.amount !== null;
+/* A source that swings around zero moves the port in both directions. */
+function initialOffsets(sourceRange?: readonly [number | null, number | null]): { low: number; high: number } {
+  const [start] = sourceRange ?? [0];
+  const isBipolar = start === null || start < 0;
+  return { low: isBipolar ? -1 : 0, high: 1 };
 }
 
 function withMode(nodes: readonly PatchNode[], id: string, mode: MergeNode['mode']): PatchNode[] {

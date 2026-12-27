@@ -4,7 +4,7 @@
 
 import type { Catalog, InterfaceDescription, MergeDescription, PortDescription, UnitDescription } from './Catalog';
 import type { NodeTemplate } from './NodeTemplate';
-import { allNodes, parsePortReference, type PatchDocument, type PatchNode, type PortReference } from './Patch';
+import { allNodes, isModulation, parsePortReference, type PatchDocument, type PatchNode, type PortReference } from './Patch';
 
 /** What a cable carries. A part that is absent is not determined yet and fits everything. */
 export interface Stream {
@@ -68,7 +68,7 @@ export function describeNode(node: PatchNode, catalog: Catalog): NodeDescription
  */
 export function outputStreams(patch: PatchDocument, catalog: Catalog): (reference: PortReference) => Stream {
   const nodes = new Map(allNodes(patch).map((node) => [node.id, node]));
-  const feeding = (patch.edges ?? []).filter((edge) => edge.amount === undefined || edge.amount === null);
+  const feeding = (patch.edges ?? []).filter((edge) => !isModulation(edge));
 
   const resolve = (reference: PortReference, visited: ReadonlySet<string>): Stream => {
     const port = parsePortReference(reference);

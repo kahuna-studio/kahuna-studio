@@ -22,6 +22,18 @@ describe('portInfo', () => {
     ]);
   });
 
+  it('limits the span of the modulations to the range of the port', () => {
+    const info = portInfo({
+      name: 'scale',
+      side: 'input',
+      stream: { kind: 'parameter', valueType: 'f32' },
+      description: { name: 'scale', range: [0, 1] },
+      modulation: { value: 0.3, offsets: [{ low: -0.5, high: 0.1 }, { low: 0, high: 0.2 }] },
+    });
+
+    expect(lines(info)).toContain('Modulated span: 0 … 0.6');
+  });
+
   it('shows an open side of a range as infinite', () => {
     const rangeOf = (range: [number | null, number | null]) =>
       lines(portInfo({ name: 'out', side: 'output', stream: {}, description: { name: 'out', range } }));

@@ -12,9 +12,6 @@ import {
 import {
   Background,
   BackgroundVariant,
-  BaseEdge,
-  EdgeLabelRenderer,
-  getBezierPath,
   Handle,
   Position,
   ReactFlow,
@@ -27,7 +24,6 @@ import {
   useViewport,
   type Connection,
   type Edge,
-  type EdgeProps,
   type FinalConnectionState,
   type Node,
   type NodeProps,
@@ -38,7 +34,8 @@ import type { Position as PatchPosition } from '../domain/Layout';
 import type { Catalog } from '../domain/Catalog';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
-import type { DefaultValue, Edge as PatchEdge, MergeNode, PortReference } from '../domain/Patch';
+import type { PortDescription } from '../domain/Catalog';
+import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, PortReference } from '../domain/Patch';
 import { isLaneCount, type InputTarget, type RenameError } from '../domain/PatchEditing';
 import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
 import type { Result } from '../../shared/domain/Result';
@@ -50,6 +47,7 @@ import { inMergeSection, movesOf, placementAt } from './patchPlacement';
 import {
   modulatedPort,
   modulationHandle,
+  type ModulationView,
   PORT_SECTION_WIDTH,
   portKey,
   portsCompleting,
@@ -83,8 +81,13 @@ export interface PatchEditing {
   setMergeMode: (id: string, mode: MergeNode['mode']) => void;
   setLanes: (id: string, lanes: number) => void;
   connect: (from: PortReference, to: InputTarget) => void;
-  modulate: (from: PortReference, to: PortReference, startValue: DefaultValue | undefined) => void;
-  setAmount: (cable: PatchEdge, amount: number) => void;
+  modulate: (
+    from: PortReference,
+    to: PortReference,
+    startValue: DefaultValue | undefined,
+    sourceRange: PortDescription['range'],
+  ) => void;
+  setOffset: (cable: PatchEdge, bound: ModulationBound, offset: number) => void;
   setDefault: (port: PortReference, value: DefaultValue | undefined) => void;
   /** Returns the id of the new node. */
   addConnected: (template: NodeTemplate, placement: Placement, cable: NewNodeCable) => string | null;
@@ -140,7 +143,7 @@ const InteractionContext = createContext<Interaction>({
 /**
  * The patch on a canvas that can be panned and zoomed. With `editing`, a click on empty canvas
  * opens the catalog, nodes can be selected, moved, renamed and deleted, cables can be drawn
- * between ports and removed, and values of inputs and amounts of modulations can be changed.
+ * between ports and removed, and values of inputs and offsets of modulations can be changed.
  * The errors of the patch are marked where they are and listed.
  */
 export function PatchCanvas(props: PatchCanvasProps) {
@@ -222,7 +225,8 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
     const modulated = modulatedPort(targetHandle!);
     if (modulated !== null) {
       const unitDefault = findPort(view, target, 'input', modulated)?.value?.unitDefault;
-      editing?.modulate(from, portKey(target, modulated), unitDefault);
+      const sourceRange = findPort(view, source, 'output', sourceHandle!)?.range;
+      editing?.modulate(from, portKey(target, modulated), unitDefault, sourceRange);
       return;
     }
     const port = findPort(view, target, 'input', targetHandle!);
@@ -282,7 +286,6 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
           nodes={nodes}
           edges={edges}
           nodeTypes={NODE_TYPES}
-          edgeTypes={EDGE_TYPES}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           onPaneClick={onPaneClick}
@@ -553,6 +556,9 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         isConnectable={connectable}
       />
       {port.modulatable && connectable && <ModulationTarget nodeId={nodeId} port={port} />}
+      {port.modulations?.map((modulation) => (
+        <ModulationRow key={modulation.edge.from} modulation={modulation} />
+      ))}
       {tooltip.element}
     </>
   );
@@ -576,6 +582,26 @@ function ModulationTarget({ nodeId, port }: { nodeId: string; port: PortView }) 
     >
       ~
     </Handle>
+  );
+}
+
+/* One modulation of an input: where it comes from and how far it moves the value. */
+function ModulationRow({ modulation: { edge, low, high, offsetY } }: { modulation: ModulationView }) {
+  const { editing } = useContext(InteractionContext);
+
+  return (
+    <div className="modulation-row" style={{ top: offsetY }}>
+      <span className="modulation-source" title={edge.from}>{edge.from}</span>
+      {([['low', low], ['high', high]] as const).map(([bound, offset]) => (editing ? (
+        <NumberValue
+          key={bound}
+          label={`${bound === 'low' ? 'Low' : 'High'} offset of ${edge.from} on ${edge.to}`}
+          text={String(offset)}
+          initial={String(offset)}
+          onCommit={(number) => number !== undefined && editing.setOffset(edge, bound, number)}
+        />
+      ) : <span key={bound} className="port-value set">{offset}</span>))}
+    </div>
   );
 }
 
@@ -620,34 +646,7 @@ function nextBoolean({ current, unitDefault, isSet }: ValueView): boolean | unde
   return current === true ? false : undefined;
 }
 
-/* A modulation is drawn with its amount on it. */
-function ModulationCable(props: EdgeProps<CanvasEdge>) {
-  const { editing } = useContext(InteractionContext);
-  const [path, labelX, labelY] = getBezierPath(props);
-  const { wire } = props.data!;
-  const text = String(wire.amount);
-
-  return (
-    <>
-      <BaseEdge id={props.id} path={path} />
-      <EdgeLabelRenderer>
-        <span className="amount nodrag nopan" style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}>
-          {editing ? (
-            <NumberValue
-              label={`Amount of ${wire.edge.from} on ${wire.edge.to}`}
-              text={text}
-              initial={text}
-              onCommit={(amount) => amount !== undefined && editing.setAmount(wire.edge, amount)}
-            />
-          ) : text}
-        </span>
-      </EdgeLabelRenderer>
-    </>
-  );
-}
-
 const NODE_TYPES = { unit: UnitBox, region: RegionBox };
-const EDGE_TYPES = { modulation: ModulationCable };
 
 /* The color of a cable by what it carries; neutral while that is not determined. */
 function cableColor(kind: WireView['kind']): string {
@@ -674,7 +673,6 @@ function toCanvasEdge(wire: WireView, marks: PatchMarks): CanvasEdge {
   return {
     id: wire.id,
     data: { wire },
-    ...(wire.amount !== undefined && { type: 'modulation' }),
     source: wire.source,
     sourceHandle: wire.sourcePort,
     target: wire.target,

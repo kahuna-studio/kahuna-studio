@@ -2,6 +2,7 @@ import type { Catalog, PortDescription } from '../domain/Catalog';
 import type { PatchLayout } from '../domain/Layout';
 import {
   allNodes,
+  isModulation,
   parsePortReference,
   type DefaultValue,
   type Edge,
@@ -87,7 +88,20 @@ export interface PortView {
   value?: ValueView;
   /** Set for an input that modulations can lead to. */
   modulatable?: boolean;
+  /** The modulations of an input, each shown in a row of its own below the port. */
+  modulations?: ModulationView[];
+  /** The range of an output, as the catalog declares it. */
+  range?: PortDescription['range'];
   /** Vertical position relative to the node. */
+  offsetY: number;
+}
+
+export interface ModulationView {
+  /** The edge of the patch that the row shows. */
+  edge: Edge;
+  low: number;
+  high: number;
+  /** Vertical position of the row relative to the node. */
   offsetY: number;
 }
 
@@ -109,8 +123,6 @@ export interface WireView {
   targetPort: string;
   kind?: PortDescription['kind'];
   isModulation: boolean;
-  /** Modulations only. */
-  amount?: number;
   /** The edge of the patch that the wire draws. */
   edge: Edge;
 }
@@ -127,7 +139,9 @@ export interface ViewOptions {
   openInputs?: boolean;
 }
 
-type ListedPort = Omit<PortView, 'offsetY' | 'info'>;
+type ListedPort = Omit<PortView, 'offsetY' | 'info' | 'modulations'> & { modulations?: Omit<ModulationView, 'offsetY'>[] };
+
+type DescribedPort = ListedPort & { info: PortInfo };
 
 interface NodePorts {
   inputs: PortView[];
@@ -165,15 +179,14 @@ export function toPatchView(
       ...boxes.get(node.id)!,
       ...ports.get(node.id)!,
     })),
-    wires: cables.map(({ from, to, isModulation, edge }) => ({
-      id: `${from.node}.${portName(from)}${isModulation ? '~>' : '->'}${to.node}.${portName(to)}`,
+    wires: cables.map(({ from, to, isModulation: modulates, edge }) => ({
+      id: `${from.node}.${portName(from)}${modulates ? '~>' : '->'}${to.node}.${portName(to)}`,
       source: from.node,
       sourcePort: portName(from),
       target: to.node,
       targetPort: portName(to),
       kind: ports.get(from.node)!.outputs.find((port) => port.id === portName(from))?.stream.kind,
-      isModulation,
-      ...(typeof edge.amount === 'number' && { amount: edge.amount }),
+      isModulation: modulates,
       edge,
     })),
   };
@@ -209,8 +222,9 @@ function readCables(patch: PatchDocument, nodeIds: Set<string>): Cable[] {
   return (patch.edges ?? []).flatMap((edge) => {
     const from = parsePortReference(edge.from);
     const to = parsePortReference(edge.to);
-    const isModulation = edge.amount !== undefined && edge.amount !== null;
-    return from && to && nodeIds.has(from.node) && nodeIds.has(to.node) ? [{ from, to, isModulation, edge }] : [];
+    return from && to && nodeIds.has(from.node) && nodeIds.has(to.node)
+      ? [{ from, to, isModulation: isModulation(edge), edge }]
+      : [];
   });
 }
 
@@ -228,6 +242,7 @@ function portsOf(
   const connectedOutputs = cables.filter((cable) => cable.from.node === node.id).map((cable) => cable.from);
   const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs)
     .map((port) => withValue(port, node, patch, description?.inputs ?? [], cables))
+    .map((port) => withModulations(port, node, cables))
     .map((port) => {
       /* The inputs of a merge carry what its output provides. */
       const stream = node.kind === 'merge' ? streams(portKey(node.id, 'out')) : port.stream;
@@ -235,20 +250,43 @@ function portsOf(
     });
   const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
     .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }))
+    .map((port) => withRange(port, description?.outputs ?? []))
     .map((port) => withInfo(port, 'output', port.stream, description?.outputs ?? []));
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
 
   const top = node.kind === 'region' ? HEADER_HEIGHT + SECTION_TITLE_HEIGHT : HEADER_HEIGHT;
 
-  return { inputs: inRows(inputs, top, 0), outputs: inRows(outputs, top, firstOutputRow) };
+  const inputViews = inputRows(inputs, top);
+  /* Outputs stand beside the ports of inputs, never beside their modulations, which need the width. */
+  return { inputs: inputViews, outputs: outputRows(outputs, top, firstOutputRow, inputViews) };
 }
 
 /* The connections of a variadic input, such as `in[1]`, share the description of `in`. */
 function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: PortDescription[]) {
   const description = described.find((candidate) => candidate.name === port.id.replace(/\[\d+\]$/, ''));
   const patchValue = port.value?.isSet ? port.value.current : undefined;
-  return { ...port, info: portInfo({ name: port.name, side, stream, description, patchValue }) };
+  const modulation = modulationOf(port);
+  return { ...port, info: portInfo({ name: port.name, side, stream, description, patchValue, modulation }) };
+}
+
+/* What the modulations of an input do to its value, if that value is known: not with a cable. */
+function modulationOf({ value, modulations }: ListedPort) {
+  return typeof value?.current === 'number' && modulations
+    ? { value: value.current, offsets: modulations }
+    : undefined;
+}
+
+function withRange(port: ListedPort, described: PortDescription[]): ListedPort {
+  const range = described.find((candidate) => candidate.name === port.id)?.range;
+  return range ? { ...port, range } : port;
+}
+
+function withModulations(port: ListedPort, node: PatchNode, cables: Cable[]): ListedPort {
+  const modulations = cables
+    .filter((cable) => cable.isModulation && cable.to.node === node.id && portName(cable.to) === port.id)
+    .map(({ edge }) => ({ edge, low: edge.low ?? 0, high: edge.high ?? 0 }));
+  return modulations.length > 0 ? { ...port, modulations } : port;
 }
 
 /* An input that is fed by a cable has no value to show: the cable wins. */
@@ -301,11 +339,47 @@ function listPorts(described: PortDescription[], connected: Port[], openInputs: 
   return [...known, ...unknown];
 }
 
-function inRows(ports: Omit<PortView, 'offsetY'>[], top: number, firstRow: number): PortView[] {
-  return ports.map((port, row) => ({
-    ...port,
-    offsetY: top + (firstRow + row) * PORT_ROW_HEIGHT + PORT_ROW_HEIGHT / 2,
-  }));
+/* Each input takes a row, followed by one for each of its modulations. */
+function inputRows(ports: DescribedPort[], top: number): PortView[] {
+  let row = 0;
+  return ports.map(({ modulations, ...port }) => {
+    const portRow = row;
+    row += 1 + (modulations?.length ?? 0);
+    return {
+      ...port,
+      offsetY: rowCenter(top, portRow),
+      ...(modulations && {
+        modulations: modulations.map((modulation, index) => ({
+          ...modulation,
+          offsetY: rowCenter(top, portRow + 1 + index),
+        })),
+      }),
+    };
+  });
+}
+
+/* Outputs take the rows of the inputs' ports first, then the free ones below all inputs. */
+function outputRows(ports: DescribedPort[], top: number, firstRow: number, inputs: PortView[]): PortView[] {
+  const end = rowCount(inputs);
+  const portRows = inputs.map((input) => (input.offsetY - rowCenter(top, 0)) / PORT_ROW_HEIGHT);
+  return ports.map(({ modulations: _none, ...port }, index) => {
+    const row = firstRow + index;
+    return { ...port, offsetY: rowCenter(top, portRows[row] ?? end + row - portRows.length) };
+  });
+}
+
+function rowCenter(top: number, row: number): number {
+  return top + row * PORT_ROW_HEIGHT + PORT_ROW_HEIGHT / 2;
+}
+
+function rowCount(ports: PortView[]): number {
+  return ports.reduce((rows, port) => rows + 1 + (port.modulations?.length ?? 0), 0);
+}
+
+/* The rows a unit needs to hold the lowest of its ports and modulations. */
+function rowsUsed({ inputs, outputs }: NodePorts, top: number): number {
+  const centers = outputs.map((port) => (port.offsetY - rowCenter(top, 0)) / PORT_ROW_HEIGHT + 1);
+  return Math.max(rowCount(inputs), ...centers);
 }
 
 function portName({ port, index }: Port): string {
@@ -315,13 +389,13 @@ function portName({ port, index }: Port): string {
 function unitSize(node: PatchNode, { inputs, outputs }: NodePorts): Size {
   return {
     width: node.kind === 'merge' ? MERGE_WIDTH : NODE_WIDTH,
-    height: heightOfRows(Math.max(inputs.length, outputs.length)),
+    height: heightOfRows(rowsUsed({ inputs, outputs }, HEADER_HEIGHT)),
   };
 }
 
 function regionFrame(ports: NodePorts): Frame {
   const { x: insetLeft, y: insetTop } = contentOrigin(ports);
-  const portsHeight = heightOfRows(ports.inputs.length + ports.outputs.length) + SECTION_TITLE_HEIGHT;
+  const portsHeight = heightOfRows(rowCount(ports.inputs) + ports.outputs.length) + SECTION_TITLE_HEIGHT;
 
   return {
     insetLeft,

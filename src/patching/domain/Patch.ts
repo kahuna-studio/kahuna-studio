@@ -48,8 +48,19 @@ export interface MergeNode {
 export interface Edge {
   readonly from: PortReference;
   readonly to: PortReference;
-  /** Makes the edge a modulation: `amount` times the source is added to the value of the port. */
-  readonly amount?: number | null;
+  /**
+   * Make the edge a modulation: the range of the source is mapped onto these offsets, in the unit of
+   * the port, and the result is added to the value of the port. `low` belongs to the smallest value
+   * of the source.
+   */
+  readonly low?: number | null;
+  readonly high?: number | null;
+}
+
+export type ModulationBound = 'low' | 'high';
+
+export function isModulation(edge: Edge): boolean {
+  return [edge.low, edge.high].some((offset) => offset !== undefined && offset !== null);
 }
 
 /** `node.port`, with the index of the connection for variadic inputs: `vca_0.in[1]`. */

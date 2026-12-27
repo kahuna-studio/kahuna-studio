@@ -12,6 +12,8 @@ export interface PortFacts {
   description?: PortDescription;
   /** The value the patch sets for the port. */
   patchValue?: number | boolean;
+  /** For a modulated input whose value is known: that value and the offsets of its modulations. */
+  modulation?: { value: number; offsets: readonly { low: number; high: number }[] };
 }
 
 /** The content of the tooltip of a port. */
@@ -27,7 +29,7 @@ export interface PortFact {
   value: string;
 }
 
-export function portInfo({ name, side, stream, description, patchValue }: PortFacts): PortInfo {
+export function portInfo({ name, side, stream, description, patchValue, modulation }: PortFacts): PortInfo {
   if (!description) return { name, facts: [], note: 'Not in the catalog' };
 
   return {
@@ -38,6 +40,7 @@ export function portInfo({ name, side, stream, description, patchValue }: PortFa
       ...(description.range ? [fact('Range', rangeLabel(description.range))] : []),
       ...(description.options ? [fact('Options', description.options.join(', '))] : []),
       ...(side === 'input' ? inputFacts(stream.kind, description, patchValue) : []),
+      ...(modulation ? [fact('Modulated span', spanLabel(modulation, description.range))] : []),
     ],
   };
 }
@@ -63,6 +66,21 @@ function fact(label: string, value: string): PortFact {
 
 function rangeLabel([low, high]: NonNullable<PortDescription['range']>): string {
   return `${low ?? '−∞'} … ${high ?? '∞'}`;
+}
+
+/* From all modulations at their lowest to all at their highest, within the range of the port. */
+function spanLabel(
+  { value, offsets }: NonNullable<PortFacts['modulation']>,
+  range: PortDescription['range'],
+): string {
+  const [minimum, maximum] = range ?? [null, null];
+  const reach = (pick: (first: number, second: number) => number) => {
+    const sum = offsets.reduce((total, { low, high }) => total + pick(low, high), value);
+    const limited = Math.min(maximum ?? Infinity, Math.max(minimum ?? -Infinity, sum));
+    /* Keeps the noise of binary fractions out of the text. */
+    return Number(limited.toPrecision(12));
+  };
+  return `${reach(Math.min)} … ${reach(Math.max)}`;
 }
 
 function arityLabel(arity: NonNullable<PortDescription['arity']>, minConnections?: number): string {

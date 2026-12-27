@@ -2,13 +2,13 @@ import type { EventPublisher, EventSubscriber } from '../../shared/application/E
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
-import type { Catalog } from '../domain/Catalog';
+import type { Catalog, PortDescription } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import { patchChanged, type PatchingEvent } from '../domain/events';
-import type { DefaultValue, Edge, MergeNode, PatchDocument, PortReference } from '../domain/Patch';
+import type { DefaultValue, Edge, MergeNode, ModulationBound, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
   connect,
@@ -18,7 +18,7 @@ import {
   moveToContainers,
   renameNode,
   renamePosition,
-  setAmount,
+  setOffset,
   setDefault,
   setLanes,
   setMergeMode,
@@ -167,12 +167,18 @@ export class PatchService {
     this.editPatch((patch) => connect(patch, from, to), drawn);
   }
 
-  public modulate(from: PortReference, to: PortReference, startValue: DefaultValue | undefined, drawn: Positions): void {
-    this.editPatch((patch) => modulate(patch, from, to, startValue), drawn);
+  public modulate(
+    from: PortReference,
+    to: PortReference,
+    startValue: DefaultValue | undefined,
+    sourceRange: PortDescription['range'],
+    drawn: Positions,
+  ): void {
+    this.editPatch((patch) => modulate(patch, from, to, startValue, sourceRange), drawn);
   }
 
-  public setAmount(cable: Edge, amount: number, drawn: Positions): void {
-    this.editPatch((patch) => setAmount(patch, cable, amount), drawn);
+  public setOffset(cable: Edge, bound: ModulationBound, offset: number, drawn: Positions): void {
+    this.editPatch((patch) => setOffset(patch, cable, bound, offset), drawn);
   }
 
   /** Sets the value of an input, or removes it with `undefined`. */

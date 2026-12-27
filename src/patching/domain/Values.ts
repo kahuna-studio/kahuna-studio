@@ -20,7 +20,7 @@ export function valueInputOf(node: PatchNode, port: PortDescription): ValueInput
   return port.valueType === 'bool' ? 'boolean' : null;
 }
 
-/** Whether cables with an `amount` can lead to the input: the `f32` parameter inputs of modules. */
+/** Whether modulations can lead to the input: the `f32` parameter inputs of modules. */
 export function acceptsModulation(node: PatchNode, port: PortDescription): boolean {
   return node.kind === 'module' && port.kind === 'parameter' && port.valueType === 'f32' && port.arity !== 'variadic';
 }

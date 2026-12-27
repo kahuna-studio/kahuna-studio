@@ -72,16 +72,22 @@ button.port-value:hover { border-color: var(--accent); }
 input.port-value { width: 52px; background: var(--ctl-bg); color: var(--text); border-color: var(--accent); outline: none; }
 input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 
-.amount {
+.modulation-row {
   position: absolute;
-  z-index: 1001;
-  pointer-events: all;
+  left: 10px;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-left: 6px;
+  color: var(--node-sub);
   font: 0.5625rem monospace;
-  color: var(--text);
+  white-space: nowrap;
 }
-.amount > * { margin: 0; }
-.amount button, .amount input { background: var(--ctl-bg); border: 1px solid var(--node-border); }
-.patch-viewport .amount:not(:has(button, input)) { background: var(--ctl-bg); padding: 0 3px; }
+.modulation-source { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
+.modulation-row .port-value { flex: none; margin: 0; pointer-events: auto; }
+.modulation-row input.port-value { width: 40px; }
 
 .patch-viewport .react-flow__handle.modulation-target {
   left: -18px;
