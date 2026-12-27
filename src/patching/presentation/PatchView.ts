@@ -5,9 +5,11 @@ import {
   parsePortReference,
   type DefaultValue,
   type Edge,
+  type MergeNode,
   type PatchDocument,
   type PatchNode,
   type Port,
+  type RegionNode,
 } from '../domain/Patch';
 import {
   completes,
@@ -19,7 +21,16 @@ import {
   type Stream,
 } from '../domain/Ports';
 import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
-import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
+import {
+  FRAME_PADDING,
+  layoutPatch,
+  MERGE_SECTION_WIDTH,
+  MERGE_WIDTH,
+  ROW_GAP,
+  type Box,
+  type Frame,
+  type Size,
+} from './patchLayout';
 import { portInfo, type PortInfo } from './portInfo';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
@@ -31,8 +42,9 @@ export const NODE_WIDTH = 176;
 const HEADER_HEIGHT = 42;
 const PORT_ROW_HEIGHT = 20;
 const NODE_PADDING = 8;
-/** The room inside of a region for the ports it offers to its nodes, such as the voice of `poly`. */
-export const LANE_PORT_WIDTH = 110;
+/** The entrance of a region at its left side: its inputs, and the ports it offers to its nodes, such
+    as the voice of `poly`. */
+export const PORT_SECTION_WIDTH = 110;
 /** The room an empty region offers, so that nodes can be put into it. */
 const EMPTY_REGION_HEIGHT = 120;
 
@@ -49,9 +61,13 @@ export interface NodeView extends Box {
   isRegion: boolean;
   /** Regions only: the top left corner of the room for their nodes. */
   contentOrigin?: { x: number; y: number };
+  /** Regions only: where the merge section starts, and where its free place is. */
+  mergeSection?: { left: number; slotY: number };
+  /** Merges only. */
+  mergeMode?: MergeNode['mode'];
   caption: string;
   inputs: PortView[];
-  /** The outputs of a region face its inside. */
+  /** The outputs of a region face its inside, from the right side of its entrance. */
   outputs: PortView[];
 }
 
@@ -125,8 +141,8 @@ export function toPatchView(
   const streams = outputStreams(patch, catalog);
   const ports = new Map(patchNodes.map((node) => [node.id, portsOf(node, patch, catalog, cables, streams, options)]));
   const boxes = layoutPatch(patch.nodes, cables.map(({ from, to }) => ({ from: from.node, to: to.node })), {
-    unit: (node) => unitSize(ports.get(node.id)!),
-    region: (node) => regionFrame(node, ports.get(node.id)!),
+    unit: (node) => unitSize(node, ports.get(node.id)!),
+    region: (node) => regionFrame(ports.get(node.id)!),
   }, layout);
   const parents = parentsOf(patchNodes);
 
@@ -135,7 +151,11 @@ export function toPatchView(
       id: node.id,
       ...(parents.has(node.id) && { parentId: parents.get(node.id) }),
       isRegion: node.kind === 'region',
-      ...(node.kind === 'region' && { contentOrigin: contentOrigin(ports.get(node.id)!) }),
+      ...(node.kind === 'region' && {
+        contentOrigin: contentOrigin(ports.get(node.id)!),
+        mergeSection: mergeSection(node, boxes, contentOrigin(ports.get(node.id)!)),
+      }),
+      ...(node.kind === 'merge' && { mergeMode: node.mode }),
       caption: captionOf(node, catalog),
       ...boxes.get(node.id)!,
       ...ports.get(node.id)!,
@@ -285,28 +305,40 @@ function portName({ port, index }: Port): string {
   return index === undefined ? port : `${port}[${index}]`;
 }
 
-function unitSize({ inputs, outputs }: NodePorts): Size {
-  return { width: NODE_WIDTH, height: heightOfRows(Math.max(inputs.length, outputs.length)) };
+function unitSize(node: PatchNode, { inputs, outputs }: NodePorts): Size {
+  return {
+    width: node.kind === 'merge' ? MERGE_WIDTH : NODE_WIDTH,
+    height: heightOfRows(Math.max(inputs.length, outputs.length)),
+  };
 }
 
-function regionFrame(node: PatchNode, ports: NodePorts): Frame {
+function regionFrame(ports: NodePorts): Frame {
   const { x: insetLeft, y: insetTop } = contentOrigin(ports);
-  const isEmpty = node.kind === 'region' && node.nodes.length === 0;
   const portsHeight = heightOfRows(ports.inputs.length + ports.outputs.length);
 
   return {
     insetLeft,
     insetTop,
-    minWidth: isEmpty ? insetLeft + NODE_WIDTH + FRAME_PADDING : 0,
-    minHeight: isEmpty ? Math.max(portsHeight, EMPTY_REGION_HEIGHT) : portsHeight,
+    minContentWidth: NODE_WIDTH,
+    minHeight: Math.max(portsHeight, EMPTY_REGION_HEIGHT),
   };
 }
 
-function contentOrigin({ outputs }: NodePorts): { x: number; y: number } {
+function contentOrigin({ inputs, outputs }: NodePorts): { x: number; y: number } {
   return {
-    x: outputs.length > 0 ? LANE_PORT_WIDTH + 2 * FRAME_PADDING : FRAME_PADDING,
+    x: inputs.length + outputs.length > 0 ? PORT_SECTION_WIDTH + FRAME_PADDING : FRAME_PADDING,
     y: HEADER_HEIGHT + NODE_PADDING,
   };
+}
+
+/* The free place follows the last merge. */
+function mergeSection(region: RegionNode, boxes: Map<string, Box>, origin: { y: number }) {
+  const bottoms = region.nodes
+    .filter((node) => node.kind === 'merge')
+    .map((merge) => boxes.get(merge.id)!)
+    .map((box) => box.y + box.height + ROW_GAP);
+
+  return { left: boxes.get(region.id)!.width - MERGE_SECTION_WIDTH, slotY: Math.max(origin.y, ...bottoms) };
 }
 
 function heightOfRows(rows: number): number {

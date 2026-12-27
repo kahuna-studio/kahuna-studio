@@ -8,6 +8,7 @@ import {
   parsePortReference,
   type DefaultValue,
   type Edge,
+  type MergeNode,
   type PatchDocument,
   type PatchNode,
   type PortReference,
@@ -43,6 +44,16 @@ export function addNode(
   const id = nextFreeId(patch, template);
   const node = createNode(id, template);
   return { patch: { ...patch, nodes: appendTo(patch.nodes, container, [node]) }, id };
+}
+
+/**
+ * Replaces the merge unit of a merge node, which keeps its id and cables. The same patch is returned
+ * if `id` names no merge or it has that mode already.
+ */
+export function setMergeMode(patch: PatchDocument, id: string, mode: MergeNode['mode']): PatchDocument {
+  const node = allNodes(patch).find((candidate) => candidate.id === id);
+  if (node?.kind !== 'merge' || node.mode === mode) return patch;
+  return { ...patch, nodes: withMode(patch.nodes, id, mode) };
 }
 
 /**
@@ -251,6 +262,13 @@ function nextIndex(edges: readonly Edge[], input: string): number {
 
 function isModulation(edge: Edge): boolean {
   return edge.amount !== undefined && edge.amount !== null;
+}
+
+function withMode(nodes: readonly PatchNode[], id: string, mode: MergeNode['mode']): PatchNode[] {
+  return nodes.map((node) => {
+    if (node.kind === 'region') return { ...node, nodes: withMode(node.nodes, id, mode) };
+    return node.id === id && node.kind === 'merge' ? { ...node, mode } : node;
+  });
 }
 
 function withId(nodes: readonly PatchNode[], id: string, newId: string): PatchNode[] {

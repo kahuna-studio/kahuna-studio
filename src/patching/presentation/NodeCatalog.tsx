@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useState, type KeyboardEvent } from 'react';
 import type { Catalog } from '../domain/Catalog';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import { toCatalogView } from './catalogView';
@@ -18,6 +18,7 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
   const [highlighted, setHighlighted] = useState(0);
   const groups = toCatalogView(catalog, filter, offers);
   const entries = groups.flatMap((group) => group.entries);
+  useEscape(onClose);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
@@ -27,9 +28,6 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (entries[highlighted]) onPick(entries[highlighted].template);
-    } else if (event.key === 'Escape') {
-      event.stopPropagation();
-      onClose();
     }
   };
 
@@ -77,6 +75,22 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
       </div>
     </div>
   );
+}
+
+/* Escape closes the catalog wherever the focus is: a click on its background or, in some webviews,
+   on one of its buttons leaves it outside. Caught first, so that nothing else reacts to the key. */
+function useEscape(onEscape: () => void) {
+  useEffect(() => {
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      onEscape();
+    };
+
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [onEscape]);
 }
 
 function scrollIntoView(element: HTMLElement | null) {

@@ -8,7 +8,7 @@ import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import { patchChanged, type PatchingEvent } from '../domain/events';
-import type { DefaultValue, Edge, PatchDocument, PortReference } from '../domain/Patch';
+import type { DefaultValue, Edge, MergeNode, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
   connect,
@@ -20,6 +20,7 @@ import {
   renamePosition,
   setAmount,
   setDefault,
+  setMergeMode,
   withoutPositions,
   withPositions,
   type ContainerId,
@@ -150,6 +151,11 @@ export class PatchService {
         ...Object.fromEntries(moves.map((move) => [move.id, move.position])),
       }),
     }));
+  }
+
+  /** Replaces the merge unit of a merge node. */
+  public setMergeMode(id: string, mode: MergeNode['mode'], drawn: Positions): void {
+    this.editPatch((patch) => setMergeMode(patch, id, mode), drawn);
   }
 
   public connect(from: PortReference, to: InputTarget, drawn: Positions): void {

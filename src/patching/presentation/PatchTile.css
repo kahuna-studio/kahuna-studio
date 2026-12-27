@@ -120,7 +120,49 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 }
 .port-name.in { left: 10px; }
 .port-name.out { right: 10px; }
-.region .port-name.lane { right: auto; left: 10px; }
+.region .port-name.lane { right: auto; transform: translate(-100%, -50%); }
+
+/* The entrance and the merge section of a region. */
+.region-section {
+  position: absolute;
+  top: 30px;
+  bottom: 8px;
+  box-sizing: border-box;
+  border: 1px solid var(--node-border);
+  background: var(--ctl-bg);
+}
+.region-section.entrance { left: -1px; border-radius: 0 7px 7px 0; }
+.region-section.merges { right: -1px; border-radius: 7px 0 0 7px; }
+.region-section span {
+  display: block;
+  padding-top: 3px;
+  color: var(--node-sub);
+  font: 0.5625rem monospace;
+  letter-spacing: 1px;
+  text-align: center;
+}
+.merge-slot {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  border: 1px dashed var(--node-border);
+  border-radius: 7px;
+  color: var(--muted);
+  font: 0.5625rem monospace;
+}
+
+.node header .replace {
+  margin-left: 5px;
+  padding: 0 3px;
+  border: 1px solid var(--node-border);
+  border-radius: 3px;
+  background: none;
+  color: var(--node-sub);
+  font-size: 0.5625rem;
+}
+.node header .replace:hover, .node header .replace:focus-visible { border-color: var(--accent); color: var(--text); }
 
 /* Ports have tooltips also where React Flow takes no pointer events, as in a read-only patch. */
 .patch-viewport .port-name, .patch-viewport .react-flow__handle.port { pointer-events: auto; }

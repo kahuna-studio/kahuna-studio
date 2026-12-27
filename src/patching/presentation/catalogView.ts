@@ -21,8 +21,9 @@ const GROUP_TITLES: Record<NodeTemplate['kind'], string> = {
   converter: 'CONVERTERS',
   operator: 'OPERATORS',
   region: 'REGIONS',
-  interface: 'INPUTS AND OUTPUTS',
+  /* Right below the regions: a merge is how signals leave one. */
   merge: 'MERGE',
+  interface: 'INPUTS AND OUTPUTS',
 };
 
 /** Groups without a matching entry are left out. */

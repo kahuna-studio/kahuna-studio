@@ -1,6 +1,7 @@
 import type { NodeMove, Placement } from '../application/PatchService';
 import type { Position } from '../domain/Layout';
 import type { Positions } from '../domain/PatchEditing';
+import { MERGE_SECTION_WIDTH } from './patchLayout';
 import type { NodeView, PatchView } from './PatchView';
 
 /* Where on the canvas something is put. "Canvas" positions count from the origin of the canvas,
@@ -15,6 +16,12 @@ export interface DroppedNode {
 /** The innermost region at `point`, and `point` relative to it. */
 export function placementAt(view: PatchView, point: Position): Placement {
   return placementIn(view, regionAt(view, point, new Set()), point);
+}
+
+/** Whether `point` is in the merge section of the innermost region there. */
+export function inMergeSection(view: PatchView, point: Position): boolean {
+  const region = regionAt(view, point, new Set());
+  return region !== null && point.x >= originOf(view, region.id).x + region.width - MERGE_SECTION_WIDTH;
 }
 
 /**

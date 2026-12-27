@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
-import { movesOf, placementAt } from './patchPlacement';
+import { inMergeSection, movesOf, placementAt } from './patchPlacement';
 import { toPatchView } from './PatchView';
 
 const view = toPatchView(defaultPatch as PatchDocument, await new MockPatchCompiler().catalog());
@@ -44,5 +44,15 @@ describe('movesOf', () => {
     const [move] = movesOf(view, [{ id: 'voices_0', position: { x: region.x + 10, y: region.y } }]);
 
     expect(move.container).toBeNull();
+  });
+});
+
+describe('inMergeSection', () => {
+  const at = (x: number) => ({ x: region.x + x, y: region.y + 100 });
+
+  it('is the right side of a region', () => {
+    expect(inMergeSection(view, at(region.mergeSection!.left + 1))).toBe(true);
+    expect(inMergeSection(view, at(region.mergeSection!.left - 1))).toBe(false);
+    expect(inMergeSection(view, at(region.width + 1))).toBe(false);
   });
 });

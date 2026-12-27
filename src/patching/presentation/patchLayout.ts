@@ -1,10 +1,11 @@
 import type { PatchLayout, Position } from '../domain/Layout';
-import type { PatchNode } from '../domain/Patch';
+import type { PatchNode, RegionNode } from '../domain/Patch';
 
 /* Where the nodes of a patch are drawn. Each region is laid out on its own, inside out: its nodes are
    placed in columns by their distance from the signal sources, then the region takes part in the
-   layout around it as one box. A node with a stored position is put there instead. Positions are relative
-   to the enclosing region. Pure functions. */
+   layout around it as one box. A node with a stored position is put there instead. The merges of a region
+   are the exception: they are stacked in the merge section at its right side, wherever the layout has
+   them. Positions are relative to the enclosing region. Pure functions. */
 
 export interface Box {
   x: number;
@@ -28,7 +29,8 @@ export interface Link {
 export interface Frame {
   insetLeft: number;
   insetTop: number;
-  minWidth: number;
+  /** The least room between the left inset and the merge section. */
+  minContentWidth: number;
   minHeight: number;
 }
 
@@ -45,9 +47,16 @@ interface Context {
 }
 
 export const FRAME_PADDING = 24;
+export const MERGE_WIDTH = 128;
+const MERGE_SECTION_PADDING = 16;
+export const MERGE_SECTION_WIDTH = MERGE_WIDTH + 2 * MERGE_SECTION_PADDING;
+/** The room below the last merge of a region, where another one can be put. */
+export const MERGE_SLOT_HEIGHT = 34;
+/** Room for the cables between the nodes of a region and its merges. */
+const MERGE_SECTION_GAP = 48;
 const MARGIN = 0;
 const COLUMN_GAP = 80;
-const ROW_GAP = 28;
+export const ROW_GAP = 28;
 
 export function layoutPatch(
   nodes: readonly PatchNode[],
@@ -75,14 +84,36 @@ function layoutContainer(nodes: readonly PatchNode[], origin: Position, context:
 }
 
 function nodeSize(node: PatchNode, context: Context): Size {
-  if (node.kind !== 'region') return context.measures.unit(node);
+  return node.kind === 'region' ? layoutRegion(node, context) : context.measures.unit(node);
+}
 
-  const { insetLeft, insetTop, minWidth, minHeight } = context.measures.region(node);
-  const reach = layoutContainer(node.nodes, { x: insetLeft, y: insetTop }, context);
+/* Places everything inside of the region and returns the size the region needs for it. */
+function layoutRegion(region: RegionNode, context: Context): Size {
+  const { insetLeft, insetTop, minContentWidth, minHeight } = context.measures.region(region);
+  const inner = region.nodes.filter((node) => node.kind !== 'merge');
+  const reach = layoutContainer(inner, { x: insetLeft, y: insetTop }, context);
+  const sectionLeft = Math.max(insetLeft + minContentWidth, reach.width) + MERGE_SECTION_GAP;
+  const mergeBottom = stackMerges(region, { x: sectionLeft + MERGE_SECTION_PADDING, y: insetTop }, context);
+
   return {
-    width: Math.max(minWidth, Math.max(insetLeft, reach.width) + FRAME_PADDING),
-    height: Math.max(minHeight, Math.max(insetTop, reach.height) + FRAME_PADDING),
+    width: sectionLeft + MERGE_SECTION_WIDTH,
+    height: Math.max(minHeight, reach.height + FRAME_PADDING, mergeBottom + MERGE_SLOT_HEIGHT + FRAME_PADDING),
   };
+}
+
+/* One below the other, in the order of their sources. Returns where the next one would start. */
+function stackMerges(region: RegionNode, origin: Position, context: Context): number {
+  const merges = region.nodes.filter((node) => node.kind === 'merge');
+  const links = liftLinks(region.nodes, context.links);
+  const order = orderBySources(merges.map((merge) => merge.id), context.boxes, links);
+  let y = origin.y;
+
+  for (const id of order) {
+    const size = context.measures.unit(merges.find((merge) => merge.id === id)!);
+    context.boxes.set(id, { x: origin.x, y, ...size });
+    y += size.height + ROW_GAP;
+  }
+  return y;
 }
 
 /* An entry without two numbers, e.g. edited by hand, counts as none. */

@@ -13,6 +13,7 @@ import {
   renamePosition,
   setAmount,
   setDefault,
+  setMergeMode,
   withoutPositions,
   withPositions,
 } from './PatchEditing';
@@ -179,6 +180,27 @@ describe('renameNode', () => {
     const layout = { nodes: { adsr_0: { x: 1, y: 2 }, stale: { x: 3, y: 4 } } };
 
     expect(renamePosition(layout, 'adsr_0', 'stale')).toEqual({ nodes: { stale: { x: 1, y: 2 } } });
+  });
+});
+
+describe('setMergeMode', () => {
+  const patch: PatchDocument = {
+    nodes: [{ id: 'voices_0', kind: 'region', region: 'kahuna-std/poly', lanes: 2, nodes: [
+      { id: 'merge_0', kind: 'merge', mode: 'average' },
+    ] }],
+    edges: [{ from: 'merge_0.out', to: 'audio_out_0.left' }],
+  };
+
+  it('replaces the unit of a merge inside a region and keeps its cables', () => {
+    const replaced = setMergeMode(patch, 'merge_0', 'sum');
+
+    expect(allNodes(replaced)[1]).toEqual({ id: 'merge_0', kind: 'merge', mode: 'sum' });
+    expect(replaced.edges).toBe(patch.edges);
+  });
+
+  it('returns the same patch without a change', () => {
+    expect(setMergeMode(patch, 'merge_0', 'average')).toBe(patch);
+    expect(setMergeMode(patch, 'voices_0', 'sum')).toBe(patch);
   });
 });
 

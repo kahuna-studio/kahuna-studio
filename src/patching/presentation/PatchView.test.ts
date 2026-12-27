@@ -156,3 +156,28 @@ describe('values', () => {
     expect([...fromEnvelope]).not.toContain('adsr_0.gate~');
   });
 });
+
+describe('the merge section of a region', () => {
+  const region = node('voices_0');
+  const children = view.nodes.filter((candidate) => candidate.parentId === region.id);
+  const merges = children.filter((child) => child.mergeMode);
+
+  it('holds the merges, right of all other nodes, with a free place below them', () => {
+    const { left, slotY } = region.mergeSection!;
+
+    expect(merges.length).toBeGreaterThan(0);
+    for (const child of children) {
+      if (child.mergeMode) expect(child.x).toBeGreaterThan(left);
+      else expect(child.x + child.width).toBeLessThan(left);
+    }
+    expect(slotY).toBeGreaterThan(Math.max(...merges.map((merge) => merge.y + merge.height)));
+    expect(slotY).toBeLessThan(region.height);
+  });
+
+  it('keeps a merge in its place, wherever the layout has it', () => {
+    const [merge] = merges;
+    const stored = toPatchView(defaultPatch as PatchDocument, catalog, { nodes: { [merge.id]: { x: 5, y: 900 } } });
+
+    expect(node(merge.id, stored)).toMatchObject({ x: merge.x, y: merge.y });
+  });
+});

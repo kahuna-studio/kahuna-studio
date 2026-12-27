@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useLayoutEffect,
   useMemo,
@@ -37,18 +38,19 @@ import type { Position as PatchPosition } from '../domain/Layout';
 import type { Catalog } from '../domain/Catalog';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
-import type { DefaultValue, Edge as PatchEdge, PortReference } from '../domain/Patch';
+import type { DefaultValue, Edge as PatchEdge, MergeNode, PortReference } from '../domain/Patch';
 import type { InputTarget, RenameError } from '../domain/PatchEditing';
 import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
 import type { Result } from '../../shared/domain/Result';
 import { NodeCatalog } from './NodeCatalog';
 import { NumberValue } from './NumberValue';
 import { markPatch, nodesConcerned, type PatchMarks } from './patchMarks';
-import { movesOf, placementAt } from './patchPlacement';
+import { MERGE_SLOT_HEIGHT, MERGE_WIDTH } from './patchLayout';
+import { inMergeSection, movesOf, placementAt } from './patchPlacement';
 import {
-  LANE_PORT_WIDTH,
   modulatedPort,
   modulationHandle,
+  PORT_SECTION_WIDTH,
   portKey,
   portsCompleting,
   type NodeView,
@@ -78,6 +80,7 @@ export interface PatchEditing {
   /** Returns the id of the new node. */
   add: (template: NodeTemplate, placement: Placement) => string | null;
   move: (moves: NodeMove[]) => void;
+  setMergeMode: (id: string, mode: MergeNode['mode']) => void;
   connect: (from: PortReference, to: InputTarget) => void;
   modulate: (from: PortReference, to: PortReference, startValue: DefaultValue | undefined) => void;
   setAmount: (cable: PatchEdge, amount: number) => void;
@@ -103,6 +106,10 @@ interface PatchCanvasProps {
 interface Adding {
   placement: Placement;
   cable?: LooseCable;
+  /** Only merges are offered: for a merge section, or to replace a merge. */
+  mergesOnly?: boolean;
+  /** The merge node whose unit the picked one replaces. */
+  replaced?: NodeView;
 }
 
 /** What the nodes need to know about the editing that is going on. */
@@ -114,6 +121,8 @@ interface Interaction {
   connectable: boolean;
   /** `null` if nodes cannot be renamed. */
   startRenaming: ((id: string) => void) | null;
+  /** `null` if merges cannot be replaced. */
+  startReplacing: ((merge: NodeView) => void) | null;
   /** `null` if values cannot be changed. */
   editing: PatchEditing | null;
 }
@@ -123,6 +132,7 @@ const InteractionContext = createContext<Interaction>({
   completing: null,
   connectable: false,
   startRenaming: null,
+  startReplacing: null,
   editing: null,
 });
 
@@ -157,7 +167,15 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
   if (!active && adding) setAdding(null);
   if (!active && renaming) setRenaming(null);
 
-  const placementOf = (point: PatchPosition) => placementAt(view, flow.screenToFlowPosition(point));
+  /* What the catalog is opened for at a point of the screen. */
+  const addingAt = useCallback((point: PatchPosition, cable?: LooseCable): Adding => {
+    const position = flow.screenToFlowPosition(point);
+    return {
+      placement: placementAt(view, position),
+      mergesOnly: inMergeSection(view, position),
+      ...(cable && { cable }),
+    };
+  }, [flow, view]);
 
   const handlers = useMemo(() => ({
     onUndo: () => editing?.undo(),
@@ -170,13 +188,13 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
     onAdd: () => {
       const bounds = area.current!.getBoundingClientRect();
       const middle = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
-      setAdding({ placement: placementAt(view, flow.screenToFlowPosition(pointer.current ?? middle)) });
+      setAdding(addingAt(pointer.current ?? middle));
     },
     onRename: () => {
       const selected = flow.getNodes().filter((node) => node.selected);
       if (selected.length === 1) setRenaming(selected[0].id);
     },
-  }), [editing, flow, view]);
+  }), [addingAt, editing, flow, view]);
   usePatchShortcuts(active && editing !== null && adding === null && renaming === null, handlers);
 
   const interaction = useMemo<Interaction>(() => ({
@@ -184,13 +202,15 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
     completing: loose && portsCompleting(view, loose),
     connectable: editing !== null,
     startRenaming: editing && setRenaming,
+    startReplacing: editing && ((merge: NodeView) =>
+      setAdding({ placement: { container: null, position: merge }, mergesOnly: true, replaced: merge })),
     editing,
   }), [view, marks, loose, editing]);
 
   /* A click on empty canvas first drops a selection. */
   const onPaneClick = (event: MouseEvent) => {
     const hasSelection = [...flow.getNodes(), ...flow.getEdges()].some((element) => element.selected);
-    if (editing && !hasSelection) setAdding({ placement: placementOf({ x: event.clientX, y: event.clientY }) });
+    if (editing && !hasSelection) setAdding(addingAt({ x: event.clientX, y: event.clientY }));
   };
 
   /* React Flow also reports the drag of a selection rectangle here. */
@@ -219,15 +239,19 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
 
     const point = 'changedTouches' in event ? event.changedTouches[0] : event;
     const cable = looseCable(view, connection.fromHandle.nodeId, connection.fromHandle.type, connection.fromHandle.id!);
-    if (cable) setAdding({ placement: placementOf({ x: point.clientX, y: point.clientY }), cable });
+    if (cable) setAdding(addingAt({ x: point.clientX, y: point.clientY }, cable));
   };
 
   const pick = (template: NodeTemplate) => {
-    const { placement, cable } = adding!;
-    const id = cable
-      ? editing?.addConnected(template, placement, newNodeCable(template, editing.catalog, cable))
-      : editing?.add(template, placement);
-    if (id) selectOnly(id);
+    const { placement, cable, replaced } = adding!;
+    if (replaced && template.kind === 'merge') {
+      editing?.setMergeMode(replaced.id, template.mode);
+    } else {
+      const id = cable
+        ? editing?.addConnected(template, placement, newNodeCable(template, editing.catalog, cable))
+        : editing?.add(template, placement);
+      if (id) selectOnly(id);
+    }
     setAdding(null);
   };
 
@@ -299,7 +323,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       {editing && adding && (
         <NodeCatalog
           catalog={editing.catalog}
-          offers={adding.cable && ((template) => fittingPort(template, editing.catalog, adding.cable!) !== null)}
+          offers={(template) => isOffered(template, editing.catalog, adding)}
           onPick={pick}
           onClose={() => setAdding(null)}
         />
@@ -324,6 +348,12 @@ function looseCable(view: PatchView, nodeId: string, type: 'source' | 'target', 
     stream: port.stream,
     ...(port.variadic && { variadic: true }),
   };
+}
+
+function isOffered(template: NodeTemplate, catalog: Catalog, { cable, mergesOnly, replaced }: Adding): boolean {
+  if (mergesOnly && template.kind !== 'merge') return false;
+  if (replaced && template.kind === 'merge') return template.mode !== replaced.mergeMode;
+  return !cable || fittingPort(template, catalog, cable) !== null;
 }
 
 /* The catalog only offers templates with a fitting port. */
@@ -413,12 +443,28 @@ function UnitBox({ data: { view } }: NodeProps<CanvasNode>) {
   );
 }
 
+/* Signals enter a region through the entrance at its left and leave it through the merges at its
+   right. Clicks on both sections go through to the canvas. */
 function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
-  const { marks } = useContext(InteractionContext);
+  const { marks, editing } = useContext(InteractionContext);
+  const { left, slotY } = view.mergeSection!;
 
   return (
     <div className={`region ${marks.nodes.has(view.id) ? 'faulty' : ''}`}>
       <NodeHeader view={view} />
+      {view.inputs.length + view.outputs.length > 0 && (
+        <div className="region-section entrance" style={{ width: PORT_SECTION_WIDTH }}>
+          <span>IN</span>
+        </div>
+      )}
+      <div className="region-section merges" style={{ left }}>
+        <span>MERGE</span>
+      </div>
+      {editing && (
+        <div className="merge-slot" style={{ left: left + 16, width: MERGE_WIDTH, top: slotY, height: MERGE_SLOT_HEIGHT }}>
+          ＋ merge
+        </div>
+      )}
       {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
       {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="lane" />)}
     </div>
@@ -426,27 +472,51 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
 }
 
 function NodeHeader({ view }: { view: NodeView }) {
-  const { marks, startRenaming } = useContext(InteractionContext);
+  const { marks, startRenaming, startReplacing } = useContext(InteractionContext);
 
   return (
     <header title={marks.nodes.get(view.id)} onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
       <strong>{view.caption}</strong>
+      {view.mergeMode && startReplacing && (
+        <button
+          type="button"
+          className="replace nodrag nopan"
+          aria-label={`Replace ${view.id}`}
+          title="Replace the merge unit"
+          onClick={(event) => {
+            event.stopPropagation();
+            startReplacing(view);
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
+          ⇄
+        </button>
+      )}
     </header>
   );
 }
 
-/* A `lane` pin is an output of a region, which sits inside of it and points at its nodes. */
+/* A `lane` pin is an output of a region, which sits on the inner side of its entrance and points at
+   its nodes. */
 function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side: 'in' | 'out' | 'lane' }) {
   const { completing, connectable, marks } = useContext(InteractionContext);
   const problem = marks.ports.get(portKey(nodeId, port.id));
   const faulty = problem === undefined ? '' : 'faulty';
   const tooltip = usePortTooltip(port.info, problem, side === 'in' ? 'left' : 'right');
   const fit = completing && (completing.has(portKey(nodeId, port.id)) ? 'fits' : 'misfit');
-  const style: CSSProperties = { top: port.offsetY, ...(side === 'lane' && { left: LANE_PORT_WIDTH, right: 'auto' }) };
+  /* A lane pin is centered on the edge of the entrance. */
+  const style: CSSProperties = {
+    top: port.offsetY,
+    ...(side === 'lane' && { left: PORT_SECTION_WIDTH, right: 'auto', transform: 'translate(-50%, -50%)' }),
+  };
 
   return (
     <>
-      <span className={`port-name ${side} ${fit ?? ''} ${faulty}`} style={{ top: port.offsetY }} {...tooltip.anchor}>
+      <span
+        className={`port-name ${side} ${fit ?? ''} ${faulty}`}
+        style={{ top: port.offsetY, ...(side === 'lane' && { left: PORT_SECTION_WIDTH - 10 }) }}
+        {...tooltip.anchor}
+      >
         {port.name}
         {port.value && <PortValue reference={portKey(nodeId, port.id)} value={port.value} />}
       </span>
@@ -566,6 +636,8 @@ function toCanvasNode(view: NodeView): CanvasNode {
     /* Clicks on the inside of a region are clicks on the canvas; its header selects and drags it. */
     ...(view.isRegion && { style: { pointerEvents: 'none' as const } }),
     ...(view.parentId !== undefined && { parentId: view.parentId }),
+    /* The merges of a region have their place in its merge section. */
+    ...(view.mergeMode && view.parentId !== undefined && { draggable: false }),
     data: { view },
   };
 }
