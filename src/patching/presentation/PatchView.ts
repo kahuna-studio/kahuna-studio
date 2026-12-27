@@ -45,6 +45,8 @@ const NODE_PADDING = 8;
 /** The entrance of a region at its left side: its inputs, and the ports it offers to its nodes, such
     as the voice of `poly`. */
 export const PORT_SECTION_WIDTH = 110;
+/** The room for the titles of the sections of a region, between its header and their content. */
+const SECTION_TITLE_HEIGHT = 12;
 /** The room an empty region offers, so that nodes can be put into it. */
 const EMPTY_REGION_HEIGHT = 120;
 
@@ -63,6 +65,8 @@ export interface NodeView extends Box {
   contentOrigin?: { x: number; y: number };
   /** Regions only: where the merge section starts, and where its free place is. */
   mergeSection?: { left: number; slotY: number };
+  /** Regions only. */
+  lanes?: number;
   /** Merges only. */
   mergeMode?: MergeNode['mode'];
   caption: string;
@@ -152,6 +156,7 @@ export function toPatchView(
       ...(parents.has(node.id) && { parentId: parents.get(node.id) }),
       isRegion: node.kind === 'region',
       ...(node.kind === 'region' && {
+        lanes: node.lanes,
         contentOrigin: contentOrigin(ports.get(node.id)!),
         mergeSection: mergeSection(node, boxes, contentOrigin(ports.get(node.id)!)),
       }),
@@ -234,7 +239,9 @@ function portsOf(
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
 
-  return { inputs: inRows(inputs, 0), outputs: inRows(outputs, firstOutputRow) };
+  const top = node.kind === 'region' ? HEADER_HEIGHT + SECTION_TITLE_HEIGHT : HEADER_HEIGHT;
+
+  return { inputs: inRows(inputs, top, 0), outputs: inRows(outputs, top, firstOutputRow) };
 }
 
 /* The connections of a variadic input, such as `in[1]`, share the description of `in`. */
@@ -294,10 +301,10 @@ function listPorts(described: PortDescription[], connected: Port[], openInputs: 
   return [...known, ...unknown];
 }
 
-function inRows(ports: Omit<PortView, 'offsetY'>[], firstRow: number): PortView[] {
+function inRows(ports: Omit<PortView, 'offsetY'>[], top: number, firstRow: number): PortView[] {
   return ports.map((port, row) => ({
     ...port,
-    offsetY: HEADER_HEIGHT + (firstRow + row) * PORT_ROW_HEIGHT + PORT_ROW_HEIGHT / 2,
+    offsetY: top + (firstRow + row) * PORT_ROW_HEIGHT + PORT_ROW_HEIGHT / 2,
   }));
 }
 
@@ -314,7 +321,7 @@ function unitSize(node: PatchNode, { inputs, outputs }: NodePorts): Size {
 
 function regionFrame(ports: NodePorts): Frame {
   const { x: insetLeft, y: insetTop } = contentOrigin(ports);
-  const portsHeight = heightOfRows(ports.inputs.length + ports.outputs.length);
+  const portsHeight = heightOfRows(ports.inputs.length + ports.outputs.length) + SECTION_TITLE_HEIGHT;
 
   return {
     insetLeft,
@@ -327,7 +334,7 @@ function regionFrame(ports: NodePorts): Frame {
 function contentOrigin({ inputs, outputs }: NodePorts): { x: number; y: number } {
   return {
     x: inputs.length + outputs.length > 0 ? PORT_SECTION_WIDTH + FRAME_PADDING : FRAME_PADDING,
-    y: HEADER_HEIGHT + NODE_PADDING,
+    y: HEADER_HEIGHT + SECTION_TITLE_HEIGHT + NODE_PADDING,
   };
 }
 
@@ -354,7 +361,7 @@ function captionOf(node: PatchNode, catalog: Catalog): string {
     default: {
       const name = catalog.units.find((candidate) => candidate.unit === unitOf(node))?.shortName;
       const caption = name ?? `${unitOf(node)} (unknown)`;
-      return node.kind === 'region' ? `${caption} · ${node.lanes} lanes` : caption;
+      return caption;
     }
   }
 }

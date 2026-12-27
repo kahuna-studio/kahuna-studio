@@ -72,6 +72,7 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
     add: (template, placement) => patching.addNode(template, placement, drawn),
     move: (moves) => patching.moveNodes(moves, drawn),
     setMergeMode: (id, mode) => patching.setMergeMode(id, mode, drawn),
+    setLanes: (id, lanes) => patching.setLanes(id, lanes, drawn),
     connect: (from, to) => patching.connect(from, to, drawn),
     addConnected: (template, placement, cable) => patching.addConnectedNode(template, placement, cable, drawn),
     rename: (id, newId) => patching.renameNode(id, newId, drawn),

@@ -20,6 +20,7 @@ import {
   renamePosition,
   setAmount,
   setDefault,
+  setLanes,
   setMergeMode,
   withoutPositions,
   withPositions,
@@ -156,6 +157,10 @@ export class PatchService {
   /** Replaces the merge unit of a merge node. */
   public setMergeMode(id: string, mode: MergeNode['mode'], drawn: Positions): void {
     this.editPatch((patch) => setMergeMode(patch, id, mode), drawn);
+  }
+
+  public setLanes(id: string, lanes: number, drawn: Positions): void {
+    this.editPatch((patch) => setLanes(patch, id, lanes), drawn);
   }
 
   public connect(from: PortReference, to: InputTarget, drawn: Positions): void {

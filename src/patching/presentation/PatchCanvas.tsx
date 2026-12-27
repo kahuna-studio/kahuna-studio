@@ -39,7 +39,7 @@ import type { Catalog } from '../domain/Catalog';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import type { DefaultValue, Edge as PatchEdge, MergeNode, PortReference } from '../domain/Patch';
-import type { InputTarget, RenameError } from '../domain/PatchEditing';
+import { isLaneCount, type InputTarget, type RenameError } from '../domain/PatchEditing';
 import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
 import type { Result } from '../../shared/domain/Result';
 import { NodeCatalog } from './NodeCatalog';
@@ -81,6 +81,7 @@ export interface PatchEditing {
   add: (template: NodeTemplate, placement: Placement) => string | null;
   move: (moves: NodeMove[]) => void;
   setMergeMode: (id: string, mode: MergeNode['mode']) => void;
+  setLanes: (id: string, lanes: number) => void;
   connect: (from: PortReference, to: InputTarget) => void;
   modulate: (from: PortReference, to: PortReference, startValue: DefaultValue | undefined) => void;
   setAmount: (cable: PatchEdge, amount: number) => void;
@@ -288,6 +289,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
           onNodeDragStop={(_event, _node, dragged) => onDragStop(dragged)}
           onConnectStart={(_event, { nodeId, handleId, handleType }) =>
             setLoose(looseCable(view, nodeId!, handleType!, handleId!))}
+          connectionLineStyle={{ stroke: cableColor(loose?.stream.kind) }}
           onConnect={onConnect}
           onConnectEnd={onConnectEnd}
           isValidConnection={({ target, targetHandle, source, sourceHandle }) => {
@@ -477,6 +479,7 @@ function NodeHeader({ view }: { view: NodeView }) {
   return (
     <header title={marks.nodes.get(view.id)} onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
       <strong>{view.caption}</strong>
+      {view.lanes !== undefined && <Lanes id={view.id} lanes={view.lanes} />}
       {view.mergeMode && startReplacing && (
         <button
           type="button"
@@ -493,6 +496,26 @@ function NodeHeader({ view }: { view: NodeView }) {
         </button>
       )}
     </header>
+  );
+}
+
+/* The number of lanes of a region, changed in place. */
+function Lanes({ id, lanes }: { id: string; lanes: number }) {
+  const { editing } = useContext(InteractionContext);
+
+  return (
+    <span className="lanes" onDoubleClick={(event) => event.stopPropagation()}>
+      {editing ? (
+        <NumberValue
+          label={`Lanes of ${id}`}
+          text={String(lanes)}
+          initial={String(lanes)}
+          accepts={isLaneCount}
+          onCommit={(number) => number !== undefined && editing.setLanes(id, number)}
+        />
+      ) : lanes}
+      {' '}{lanes === 1 ? 'lane' : 'lanes'}
+    </span>
   );
 }
 
@@ -625,6 +648,11 @@ function ModulationCable(props: EdgeProps<CanvasEdge>) {
 
 const NODE_TYPES = { unit: UnitBox, region: RegionBox };
 const EDGE_TYPES = { modulation: ModulationCable };
+
+/* The color of a cable by what it carries; neutral while that is not determined. */
+function cableColor(kind: WireView['kind']): string {
+  return kind === 'event' || kind === 'signal' || kind === 'parameter' ? `var(--cable-${kind})` : 'var(--muted)';
+}
 
 function toCanvasNode(view: NodeView): CanvasNode {
   return {

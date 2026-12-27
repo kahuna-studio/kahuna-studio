@@ -37,17 +37,22 @@ export function portInfo({ name, side, stream, description, patchValue }: PortFa
       fact('Value type', stream.valueType ?? UNDETERMINED),
       ...(description.range ? [fact('Range', rangeLabel(description.range))] : []),
       ...(description.options ? [fact('Options', description.options.join(', '))] : []),
-      ...(side === 'input' ? inputFacts(description, patchValue) : []),
+      ...(side === 'input' ? inputFacts(stream.kind, description, patchValue) : []),
     ],
   };
 }
 
 const UNDETERMINED = 'that of what is connected';
 
-function inputFacts({ arity, minConnections, default: unitDefault }: PortDescription, patchValue?: number | boolean) {
+/* Events are not values, so their inputs have no default. */
+function inputFacts(
+  kind: Stream['kind'],
+  { arity, minConnections, default: unitDefault }: PortDescription,
+  patchValue?: number | boolean,
+) {
   return [
     ...(arity ? [fact('Connection', arityLabel(arity, minConnections))] : []),
-    fact('Default', String(unitDefault ?? 'none')),
+    ...(kind !== 'event' ? [fact('Default', String(unitDefault ?? 'none'))] : []),
     ...(patchValue !== undefined ? [fact('Value in patch', String(patchValue))] : []),
   ];
 }

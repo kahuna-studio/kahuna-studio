@@ -49,6 +49,17 @@ describe('portInfo', () => {
       .toContain('Connection: variadic, at least 2');
   });
 
+  it('shows no default for an event input', () => {
+    const info = portInfo({
+      name: 'events',
+      side: 'input',
+      stream: { kind: 'event', valueType: 'MidiEvent' },
+      description: { name: 'events', arity: 'required' },
+    });
+
+    expect(lines(info)).toEqual(['Stream: event', 'Value type: MidiEvent', 'Connection: required']);
+  });
+
   it('says nothing about connections and defaults of an output', () => {
     const info = portInfo({ name: 'out', side: 'output', stream: {}, description: { name: 'out' } });
 

@@ -7,6 +7,8 @@ interface NumberValueProps {
   /** What the field starts with. */
   initial: string;
   className?: string;
+  /** Which numbers can be applied; others mark the field as invalid. */
+  accepts?: (value: number) => boolean;
   /** `undefined` for an emptied field. */
   onCommit: (value: number | undefined) => void;
 }
@@ -15,7 +17,7 @@ interface NumberValueProps {
  * A number on the canvas, changed in place: a click opens a field, Enter applies it, Escape or
  * leaving the field discards it. A decimal comma is read as a point.
  */
-export function NumberValue({ label, text, initial, className = 'port-value set', onCommit }: NumberValueProps) {
+export function NumberValue({ label, text, initial, className = 'port-value set', accepts, onCommit }: NumberValueProps) {
   const [draft, setDraft] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
 
@@ -28,7 +30,7 @@ export function NumberValue({ label, text, initial, className = 'port-value set'
     if (event.key === 'Enter') {
       event.preventDefault();
       const parsed = parseNumber(draft!);
-      if (parsed === null) return setInvalid(true);
+      if (parsed === null || (parsed !== undefined && accepts && !accepts(parsed))) return setInvalid(true);
       onCommit(parsed);
       close();
     } else if (event.key === 'Escape') {

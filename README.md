@@ -96,15 +96,6 @@ Kahuna Studio communicates with the compiler through its command-line interface.
 
 Patches use a textual representation defined by the compiler. Visual layout information is stored separately, keeping functional changes independent of the arrangement of modules on the canvas.
 
-### Regions and merges
-
-A region is drawn as a frame around its nodes. Its entrance at the left side holds the inputs of the region and the ports it offers to each lane. The merge section at the right side holds its merge units, the way signals leave the region.
-
-- A click in the merge section, or a cable dropped there, offers the merge units.
-- `⇄` on a merge replaces its unit and keeps the cables.
-- Merges have a fixed place in their section. In the unit library they are listed right below the regions.
-- `Escape` closes the unit library.
-
 ---
 
 ## Development setup

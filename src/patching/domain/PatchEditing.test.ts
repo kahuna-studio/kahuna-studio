@@ -13,6 +13,7 @@ import {
   renamePosition,
   setAmount,
   setDefault,
+  setLanes,
   setMergeMode,
   withoutPositions,
   withPositions,
@@ -236,5 +237,27 @@ describe('setAmount', () => {
 
     expect(changed.edges!.at(-1)).toEqual({ from: 'adsr_0.envelope', to: 'sine_0.frequency', amount: 600 });
     expect(setAmount(patch, patch.edges![0], 2)).toBe(patch);
+  });
+});
+
+describe('setLanes', () => {
+  const patch: PatchDocument = {
+    nodes: [{
+      kind: 'region',
+      id: 'outer',
+      region: 'kahuna-std/poly',
+      lanes: 8,
+      nodes: [{ kind: 'region', id: 'inner', region: 'kahuna-std/unison', lanes: 3, nodes: [] }],
+    }],
+  };
+
+  it('changes the lanes of a region, also of a nested one', () => {
+    expect(setLanes(patch, 'outer', 4).nodes[0]).toMatchObject({ lanes: 4 });
+    expect(setLanes(patch, 'inner', 5).nodes[0]).toMatchObject({ lanes: 8, nodes: [{ lanes: 5 }] });
+  });
+
+  it('leaves the patch as it is for the same or an impossible number', () => {
+    for (const lanes of [8, 0, -1, 1.5]) expect(setLanes(patch, 'outer', lanes)).toBe(patch);
+    expect(setLanes(patch, 'unknown', 2)).toBe(patch);
   });
 });

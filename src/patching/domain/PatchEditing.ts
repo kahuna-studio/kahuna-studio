@@ -56,6 +56,21 @@ export function setMergeMode(patch: PatchDocument, id: string, mode: MergeNode['
   return { ...patch, nodes: withMode(patch.nodes, id, mode) };
 }
 
+/** Whether a region can run with that many lanes. */
+export function isLaneCount(lanes: number): boolean {
+  return Number.isInteger(lanes) && lanes >= 1;
+}
+
+/**
+ * Changes the number of lanes of a region. The same patch is returned if `id` names no region, it has
+ * that many lanes already, or `lanes` is no lane count.
+ */
+export function setLanes(patch: PatchDocument, id: string, lanes: number): PatchDocument {
+  const node = allNodes(patch).find((candidate) => candidate.id === id);
+  if (node?.kind !== 'region' || node.lanes === lanes || !isLaneCount(lanes)) return patch;
+  return { ...patch, nodes: withLanes(patch.nodes, id, lanes) };
+}
+
 /**
  * Connects an output to an input. A variadic input without an index gets another connection, any
  * other input has the cable that fed it replaced; modulations of the port stay. The same patch is
@@ -268,6 +283,13 @@ function withMode(nodes: readonly PatchNode[], id: string, mode: MergeNode['mode
   return nodes.map((node) => {
     if (node.kind === 'region') return { ...node, nodes: withMode(node.nodes, id, mode) };
     return node.id === id && node.kind === 'merge' ? { ...node, mode } : node;
+  });
+}
+
+function withLanes(nodes: readonly PatchNode[], id: string, lanes: number): PatchNode[] {
+  return nodes.map((node) => {
+    if (node.kind !== 'region') return node;
+    return node.id === id ? { ...node, lanes } : { ...node, nodes: withLanes(node.nodes, id, lanes) };
   });
 }
 
