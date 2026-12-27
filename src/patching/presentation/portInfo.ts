@@ -14,28 +14,50 @@ export interface PortFacts {
   patchValue?: number | boolean;
 }
 
-/** One line per fact, for the tooltip of a port. */
-export function portInfo({ name, side, stream, description, patchValue }: PortFacts): string {
-  if (!description) return `${name}\nNot in the catalog`;
+/** The content of the tooltip of a port. */
+export interface PortInfo {
+  name: string;
+  facts: PortFact[];
+  /** Said instead of facts for a port without a description. */
+  note?: string;
+}
 
-  return [
+export interface PortFact {
+  label: string;
+  value: string;
+}
+
+export function portInfo({ name, side, stream, description, patchValue }: PortFacts): PortInfo {
+  if (!description) return { name, facts: [], note: 'Not in the catalog' };
+
+  return {
     name,
-    `Stream: ${streamLabel(stream.kind)}`,
-    `Value type: ${stream.valueType ?? UNDETERMINED}`,
-    description.range && `Range: ${description.range[0]} … ${description.range[1]}`,
-    description.options && `Options: ${description.options.join(', ')}`,
-    ...(side === 'input' ? inputLines(description, patchValue) : []),
-  ].filter(Boolean).join('\n');
+    facts: [
+      fact('Stream', streamLabel(stream.kind)),
+      fact('Value type', stream.valueType ?? UNDETERMINED),
+      ...(description.range ? [fact('Range', rangeLabel(description.range))] : []),
+      ...(description.options ? [fact('Options', description.options.join(', '))] : []),
+      ...(side === 'input' ? inputFacts(description, patchValue) : []),
+    ],
+  };
 }
 
 const UNDETERMINED = 'that of what is connected';
 
-function inputLines({ arity, minConnections, default: unitDefault }: PortDescription, patchValue?: number | boolean) {
+function inputFacts({ arity, minConnections, default: unitDefault }: PortDescription, patchValue?: number | boolean) {
   return [
-    arity && `Connection: ${arityLabel(arity, minConnections)}`,
-    `Default: ${unitDefault ?? 'none'}`,
-    patchValue !== undefined && `Value in patch: ${patchValue}`,
+    ...(arity ? [fact('Connection', arityLabel(arity, minConnections))] : []),
+    fact('Default', String(unitDefault ?? 'none')),
+    ...(patchValue !== undefined ? [fact('Value in patch', String(patchValue))] : []),
   ];
+}
+
+function fact(label: string, value: string): PortFact {
+  return { label, value };
+}
+
+function rangeLabel([low, high]: NonNullable<PortDescription['range']>): string {
+  return `${low ?? '−∞'} … ${high ?? '∞'}`;
 }
 
 function arityLabel(arity: NonNullable<PortDescription['arity']>, minConnections?: number): string {

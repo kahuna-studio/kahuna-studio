@@ -42,5 +42,6 @@ export interface PortDescription {
   /* Variadic inputs only. */
   minConnections?: number;
   default?: number | boolean;
-  range?: [number, number];
+  /* `null` is an open side. */
+  range?: [number | null, number | null];
 }

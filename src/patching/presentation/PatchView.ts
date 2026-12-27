@@ -20,7 +20,7 @@ import {
 } from '../domain/Ports';
 import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
 import { FRAME_PADDING, layoutPatch, type Box, type Frame, type Size } from './patchLayout';
-import { portInfo } from './portInfo';
+import { portInfo, type PortInfo } from './portInfo';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
    Positions come from the layout of the patch; those it does not name are computed.
@@ -61,7 +61,7 @@ export interface PortView {
   /** What an output provides, or what an input takes. */
   stream: Stream;
   /** What the editor tells about the port. */
-  info: string;
+  info: PortInfo;
   variadic?: boolean;
   /** The value of an input without a cable; absent if it takes none. */
   value?: ValueView;

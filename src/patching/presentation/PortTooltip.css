@@ -1,0 +1,27 @@
+.port-tooltip {
+  position: fixed;
+  z-index: 2000;
+  max-width: 280px;
+  padding: 8px 10px;
+  background: var(--ctl-bg);
+  border: 1px solid var(--node-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px var(--sh-b);
+  color: var(--text);
+  font: 0.6875rem/1.4 monospace;
+  pointer-events: none;
+}
+.port-tooltip strong { display: block; }
+.port-tooltip p { margin: 4px 0 0; color: var(--muted); white-space: pre-line; }
+.port-tooltip p.problem { color: var(--deny); }
+.port-tooltip dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 6px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--node-border);
+}
+.port-tooltip dl div { display: contents; }
+.port-tooltip dt { color: var(--muted); }
+.port-tooltip dd { margin: 0; }

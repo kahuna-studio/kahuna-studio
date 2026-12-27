@@ -122,6 +122,8 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 .port-name.out { right: 10px; }
 .region .port-name.lane { right: auto; left: 10px; }
 
+/* Ports have tooltips also where React Flow takes no pointer events, as in a read-only patch. */
+.patch-viewport .port-name, .patch-viewport .react-flow__handle.port { pointer-events: auto; }
 .patch-viewport .react-flow__handle.port {
   width: 10px;
   height: 10px;
