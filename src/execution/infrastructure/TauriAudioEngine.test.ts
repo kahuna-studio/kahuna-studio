@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EngineEvent } from '../application/AudioEngine';
+import type { EngineEvent, IoFrame } from '../application/AudioEngine';
 import { TauriAudioEngine, type OpenChannel, type RunDevices } from './TauriAudioEngine';
 import type { Invoke } from './TauriCpuMonitor';
 
@@ -120,6 +120,22 @@ describe('TauriAudioEngine', () => {
     send({ type: 'applied' });
 
     expect(events).toEqual([{ type: 'applied' }]);
+  });
+
+  it('passes on the frames of the current run and silence once it is over', async () => {
+    const { engine, send } = await playing();
+    const frames: IoFrame[] = [];
+    engine.onFrame((frame) => frames.push(frame));
+    const io = { type: 'io', audio_in: 0.1, audio_out: 0.5, midi_in: true, midi_out: false };
+
+    send(io);
+    await engine.stop();
+    send(io);
+
+    expect(frames).toEqual([
+      { audioIn: 0.1, audioOut: 0.5, midiIn: true, midiOut: false },
+      { audioIn: 0, audioOut: 0, midiIn: false, midiOut: false },
+    ]);
   });
 
   it('plays demo notes and sends nothing after a stop', async () => {

@@ -36,6 +36,8 @@ pub enum LiveEvent {
     Applied,
     /// The patch was not accepted, one line per error.
     Rejected { error: String },
+    /// Peak levels (1 = full scale) and MIDI activity at the devices since the previous one.
+    Io { audio_in: f32, audio_out: f32, midi_in: bool, midi_out: bool },
     Exited { reason: String },
 }
 
@@ -222,8 +224,18 @@ fn reply_of(line: &str) -> Option<LiveEvent> {
         "ready" => Some(LiveEvent::Ready),
         "applied" => Some(LiveEvent::Applied),
         "rejected" => Some(LiveEvent::Rejected { error: reply["error"].as_str()?.to_string() }),
+        "io" => io_of(&reply),
         _ => None,
     }
+}
+
+fn io_of(reply: &Value) -> Option<LiveEvent> {
+    Some(LiveEvent::Io {
+        audio_in: reply["audio_in"].as_f64()? as f32,
+        audio_out: reply["audio_out"].as_f64()? as f32,
+        midi_in: reply["midi_in"].as_bool()?,
+        midi_out: reply["midi_out"].as_bool()?,
+    })
 }
 
 /// The compiler's `Error: …`, which can continue over several lines, else how it exited.
@@ -344,7 +356,8 @@ mod tests {
                 "live",
                 r#"echo "$@" >&2
                    echo '{"type":"ready","sample_rate":48000}'
-                   echo '{"type":"rejected","error":"no such unit"}'"#,
+                   echo '{"type":"rejected","error":"no such unit"}'
+                   echo '{"type":"io","audio_in":0.0,"audio_out":0.5,"midi_in":true,"midi_out":false}'"#,
             );
             let (runs, events) = started(&fake);
 
@@ -354,6 +367,7 @@ mod tests {
             assert!(events.contains(&LiveEvent::Output { line: "live /instrument --output-dir /output --audio-output=USB Audio --no-midi-input --no-midi-output".into() }));
             assert!(events.contains(&LiveEvent::Ready));
             assert!(events.contains(&LiveEvent::Rejected { error: "no such unit".into() }));
+            assert!(events.contains(&LiveEvent::Io { audio_in: 0.0, audio_out: 0.5, midi_in: true, midi_out: false }));
         }
 
         #[test]

@@ -21,10 +21,10 @@ tauri-build = { version = "2.8.0", features = [] }
 [dependencies]
 # One compiler revision for all four, so that the instrument format, the examples, the device names and the
 # compiler agree.
-kahuna-compiler = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "b501646e47df1ee6f73aab3f8119c314c961a52e" }
-kahuna-patch = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "b501646e47df1ee6f73aab3f8119c314c961a52e" }
-kahuna-examples = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "b501646e47df1ee6f73aab3f8119c314c961a52e" }
-kahuna-runtime = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "b501646e47df1ee6f73aab3f8119c314c961a52e" }
+kahuna-compiler = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
+kahuna-patch = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
+kahuna-examples = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
+kahuna-runtime = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
 semver = "1.0"
 toml = "0.8"
 serde_json = "1.0"
