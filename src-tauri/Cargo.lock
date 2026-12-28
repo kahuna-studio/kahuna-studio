@@ -2412,12 +2412,14 @@ name = "kahuna-studio-backend"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cpal",
  "kahuna-compiler",
  "kahuna-examples",
  "kahuna-patch",
  "kahuna-runtime",
  "libc",
  "log",
+ "midir",
  "once_cell",
  "semver",
  "serde",

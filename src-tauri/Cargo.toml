@@ -25,6 +25,9 @@ kahuna-compiler = { git = "https://github.com/kahuna-studio/kahuna-compiler", re
 kahuna-patch = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
 kahuna-examples = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
 kahuna-runtime = { git = "https://github.com/kahuna-studio/kahuna-compiler", rev = "0628ee3f8ba64a2c94e4d10828300290d947aa56" }
+# The versions of `kahuna-runtime`, so that the input monitor finds the devices by the same names.
+cpal = "0.18.2"
+midir = "0.11.0"
 semver = "1.0"
 toml = "0.8"
 serde_json = "1.0"

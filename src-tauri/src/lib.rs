@@ -4,6 +4,7 @@ mod cpu;
 mod devices;
 mod instruments;
 mod live;
+mod monitor;
 mod toolchain;
 mod updates;
 
@@ -12,6 +13,7 @@ use cpu::CpuMonitor;
 use devices::{DeviceLists, SelectedDevices};
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 use live::{LiveEvent, LiveRuns};
+use monitor::{InputActivity, InputMonitor};
 use toolchain::Toolchains;
 
 use std::{
@@ -32,6 +34,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(CpuMonitor::new())
         .manage(LiveRuns::default())
+        .manage(InputMonitor::default())
         .manage(Toolchains::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_fs::init())
@@ -48,6 +51,7 @@ pub fn run() {
             write_app_file,
             cpu_load,
             list_devices,
+            monitor_inputs,
             compiler_catalog,
             compiler_analyze,
             live_start,
@@ -231,6 +235,15 @@ async fn list_devices() -> Result<DeviceLists, String> {
         .map_err(|e| e.to_string())
 }
 
+/// Reports the activity of the selected inputs to `on_input`, whether an instrument runs or not.
+#[command]
+fn monitor_inputs(monitor: State<'_, InputMonitor>, devices: SelectedDevices, on_input: Channel<InputActivity>) {
+    monitor.watch(devices, move |activity| {
+        // nobody is left to tell if the window is gone
+        let _ = on_input.send(activity);
+    });
+}
+
 /// The units, interfaces and merges a patch of the instrument at `path` can be made of.
 #[command]
 async fn compiler_catalog(app: AppHandle, path: String) -> Result<serde_json::Value, String> {
@@ -262,7 +275,9 @@ async fn live_start(
     let output_directory = live::output_directory(&cache_directory(&app)?, Path::new(&path));
     // Stopping the run before can take a moment.
     tauri::async_runtime::spawn_blocking(move || {
+        let monitoring = app.clone();
         app.state::<LiveRuns>().start(run, &compiler(&app)?, Path::new(&path), &output_directory, &devices, move |event| {
+            monitoring.state::<InputMonitor>().follow_run(&event);
             // nobody is left to tell if the window is gone
             let _ = on_event.send(event);
         })

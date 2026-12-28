@@ -8,6 +8,7 @@ import { executionFailed, executionStarted, executionStopped, patchAccepted, pat
 import { EMPTY_REPORT, withOutput, type RunReport } from '../domain/RunReport';
 import type { AudioEngine, EngineEvent, IoFrame } from './AudioEngine';
 import type { CpuMonitor } from './CpuMonitor';
+import type { InputMonitor } from './InputMonitor';
 
 /**
  * Starts and stops the engine for the loaded instrument and holds what the engine reports. The engine
@@ -25,16 +26,19 @@ export class ExecutionService {
   private patch: string | null = null;
 
   private readonly engine: AudioEngine;
+  private readonly inputs: InputMonitor;
   private readonly cpu: CpuMonitor;
   private readonly events: EventPublisher<ExecutionEvent>;
 
   constructor(
     engine: AudioEngine,
+    inputs: InputMonitor,
     cpu: CpuMonitor,
     events: EventPublisher<ExecutionEvent>,
     incoming: EventSubscriber<InstrumentEvent | PatchingEvent>,
   ) {
     this.engine = engine;
+    this.inputs = inputs;
     this.cpu = cpu;
     this.events = events;
     incoming.subscribe('InstrumentOpened', ({ instrument }) => this.switchTarget(instrument));
@@ -91,8 +95,25 @@ export class ExecutionService {
     return this.cpu.onLoad(listener);
   }
 
+  /**
+   * The input side comes from the selected devices, running or not; the output side from the run.
+   * MIDI input is also taken from the run, which may be the only one to have the port open.
+   */
   public onIo(listener: (frame: IoFrame) => void): Unsubscribe {
-    return this.engine.onFrame(listener);
+    let audioIn = 0;
+    let audioOut = 0;
+    const unsubscribeInputs = this.inputs.onInput((input) => {
+      audioIn = input.audioIn;
+      listener({ audioIn, audioOut, midiIn: input.midiIn, midiOut: false });
+    });
+    const unsubscribeEngine = this.engine.onFrame((frame) => {
+      audioOut = frame.audioOut;
+      listener({ audioIn, audioOut, midiIn: frame.midiIn, midiOut: frame.midiOut });
+    });
+    return () => {
+      unsubscribeInputs();
+      unsubscribeEngine();
+    };
   }
 
   private receive(event: EngineEvent) {

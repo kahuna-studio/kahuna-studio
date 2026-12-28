@@ -13,8 +13,10 @@ import {
   ExecutionService,
   MockAudioEngine,
   NoCpuMonitor,
+  NoInputMonitor,
   TauriAudioEngine,
   TauriCpuMonitor,
+  TauriInputMonitor,
   type ExecutionEvent,
   type OpenChannel,
 } from '../execution';
@@ -54,6 +56,7 @@ export async function createServices() {
   const audioEngine = isTauri()
     ? new TauriAudioEngine(invoke, openChannel, () => settings.devices.get())
     : new MockAudioEngine();
+  const inputMonitor = isTauri() ? new TauriInputMonitor(invoke, openChannel, settings.devices) : new NoInputMonitor();
   const patchRepository = isTauri() ? new TauriPatchRepository(invoke) : new MockPatchRepository();
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
   const patching = new PatchService(events, patchRepository, patchCompiler, events);
@@ -67,7 +70,7 @@ export async function createServices() {
     windowFrame: openWindowFrame(),
     closeGuard: openCloseGuard(),
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
-    execution: new ExecutionService(audioEngine, cpuMonitor, events, events),
+    execution: new ExecutionService(audioEngine, inputMonitor, cpuMonitor, events, events),
     patching,
     settings,
     installation: isTauri() ? new TauriInstallation(invoke, openChannel) : new NoInstallation(),

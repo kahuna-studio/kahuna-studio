@@ -40,7 +40,7 @@
       "deb": { "depends": ["gcc", "libc6-dev", "pkg-config", "libasound2-dev"] },
       "rpm": { "depends": ["gcc", "glibc-devel", "pkgconf-pkg-config", "alsa-lib-devel"] }
     },
-    "macOS": { "signingIdentity": "-" },
+    "macOS": { "signingIdentity": "-", "entitlements": "Entitlements.plist" },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

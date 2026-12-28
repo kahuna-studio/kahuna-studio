@@ -99,6 +99,14 @@ Kahuna Studio communicates with the compiler through its command-line interface.
 
 Patches use a textual representation defined by the compiler. Visual layout information is stored separately, keeping functional changes independent of the arrangement of modules on the canvas.
 
+### Input and output indicators
+
+The toolbar shows MIDI activity and audio peak levels, the latter on a scale from -60 dBFS to full scale.
+
+The input indicators follow the devices selected in the settings, with or without a loaded instrument. The Studio therefore keeps the selected audio input (or the system default) open, for which macOS asks for access to the microphone. MIDI input is shown only for a selected port. On Windows, a MIDI port can be open only once: while an instrument plays, it has the port and reports note events only.
+
+The output indicators show what the running instrument sends to its devices.
+
 ---
 
 ## Installation

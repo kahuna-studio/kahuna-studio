@@ -6,6 +6,8 @@ import type { ExecutionEvent } from '../domain/events';
 import type { AudioEngine, EngineEvent } from './AudioEngine';
 import type { ExecutionTarget } from '../domain/Execution';
 import type { CpuMonitor } from './CpuMonitor';
+import type { InputLevels, InputMonitor } from './InputMonitor';
+import type { IoFrame } from './AudioEngine';
 import { ExecutionService } from './ExecutionService';
 
 const instrument = { name: 'Sine Pad', location: '/x/sine-pad', handle: 'sine-pad', access: 'editable' as const };
@@ -29,7 +31,19 @@ class FakeEngine implements AudioEngine {
   public async stop() { this.calls.push('stop'); }
   public update(patch: string) { this.calls.push(`update ${patch}`); }
   public playDemo() { this.calls.push('demo'); }
-  public onFrame() { return () => {}; }
+  public measure: (frame: IoFrame) => void = () => {};
+  public onFrame(listener: (frame: IoFrame) => void) {
+    this.measure = listener;
+    return () => {};
+  }
+}
+
+class FakeInputMonitor implements InputMonitor {
+  public receive: (input: InputLevels) => void = () => {};
+  public onInput(listener: (input: InputLevels) => void) {
+    this.receive = listener;
+    return () => {};
+  }
 }
 
 class FakeCpuMonitor implements CpuMonitor {
@@ -39,13 +53,15 @@ class FakeCpuMonitor implements CpuMonitor {
 describe('ExecutionService', () => {
   let bus: InMemoryEventBus<InstrumentEvent | PatchingEvent | ExecutionEvent>;
   let engine: FakeEngine;
+  let inputs: FakeInputMonitor;
   let service: ExecutionService;
   let published: string[];
 
   beforeEach(() => {
     bus = new InMemoryEventBus();
     engine = new FakeEngine();
-    service = new ExecutionService(engine, new FakeCpuMonitor(), bus, bus);
+    inputs = new FakeInputMonitor();
+    service = new ExecutionService(engine, inputs, new FakeCpuMonitor(), bus, bus);
     published = [];
     bus.subscribe('ExecutionStarted', (event) => published.push(`${event.type} ${event.target.name}`));
     bus.subscribe('ExecutionStopped', (event) => published.push(`${event.type} ${event.target.name}`));
@@ -57,6 +73,21 @@ describe('ExecutionService', () => {
   const open = () => bus.publish({ type: 'InstrumentOpened', occurredAt: new Date(), instrument });
   const edit = (patch: string) => bus.publish({ type: 'PatchChanged', occurredAt: new Date(), patch });
   const close = () => bus.publish({ type: 'InstrumentClosed', occurredAt: new Date(), instrument });
+
+  it('shows the input of the devices without an instrument', () => {
+    const frames: IoFrame[] = [];
+    service.onIo((frame) => frames.push(frame));
+    inputs.receive({ audioIn: 0.5, midiIn: true });
+    expect(frames).toEqual([{ audioIn: 0.5, audioOut: 0, midiIn: true, midiOut: false }]);
+  });
+
+  it('takes the output from the run and keeps the audio input of the devices', () => {
+    const frames: IoFrame[] = [];
+    service.onIo((frame) => frames.push(frame));
+    inputs.receive({ audioIn: 0.5, midiIn: false });
+    engine.measure({ audioIn: 0, audioOut: 0.25, midiIn: false, midiOut: true });
+    expect(frames.at(-1)).toEqual({ audioIn: 0.5, audioOut: 0.25, midiIn: false, midiOut: true });
+  });
 
   it('cannot start without an instrument', async () => {
     expect(await service.start()).toEqual({ ok: false, error: 'no-target' });
