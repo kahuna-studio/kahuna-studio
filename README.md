@@ -13,7 +13,7 @@ It combines visual patching with the Kahuna compiler, allowing instruments to be
 - Instruments can be played while patching, allowing changes to be heard immediately.
 - The Kahuna compiler supports standalone executable export. Integration into Kahuna Studio is planned.
 - DAW plugin export (VST3, CLAP) is planned.
-- The long-term goal is a self-contained application that bundles the required toolchain and manages compiler versions and dependencies automatically.
+- The application is self-contained: it brings along the compiler and sets up the required toolchain itself. Managing several compiler versions is planned.
 
 ---
 
@@ -22,8 +22,6 @@ It combines visual patching with the Kahuna compiler, allowing instruments to be
 Kahuna Studio is in an early stage of development, but its core functionality is already usable. The current MVP allows users to create instruments by visually connecting modules, configure their parameters, diagnose patches and play instruments while editing.
 
 ### MVP
-
-The following functionality is implemented and available:
 
 | Feature | kahuna-compiler | Kahuna Studio |
 |---|---|---|
@@ -37,11 +35,11 @@ The following functionality is implemented and available:
 | Standard units | ✅ | ✅ |
 | Polyphony and unison | ✅ | ✅ |
 
-### Backlog
+### Version 1.0
 
 | Feature | kahuna-compiler | Kahuna Studio |
 |---|---|---|
-| Installer | ❌ | ❌ |
+| Installer and updates | – | ✅ |
 | Plugin export (VST3, CLAP) | ❌ | ❌ |
 | Automation parameters | ❌ | ❌ |
 | Instrument UI editor | – | ❌ |
@@ -50,7 +48,12 @@ The following functionality is implemented and available:
 | Patch format versioning | ❌ | ❌ |
 | Library versioning and compatibility | ❌ | ❌ |
 | Toolchain version per instrument | ✅ | 🟡 Written, not selectable |
-| Toolchain management | – | ❌ |
+| Toolchain management | – | 🟡 One compiler version |
+
+### Further Development
+
+| Feature | kahuna-compiler | Kahuna Studio |
+|---|---|---|
 | Custom units and libraries | 🟡 Only `kahuna-std` usable | ❌ |
 | Kahuna DSL | 🟡 Parser only | – |
 | Module code editor | – | ❌ |
@@ -98,9 +101,67 @@ Patches use a textual representation defined by the compiler. Visual layout info
 
 ---
 
+## Installation
+
+Download the installer for your system from the [latest release](https://github.com/kahuna-studio/kahuna-studio/releases/latest). Nothing has to be installed beforehand.
+
+| System | File |
+|---|---|
+| Windows (x86_64) | `*-setup.exe` |
+| macOS (Apple silicon, Intel) | `*aarch64.dmg`, `*x64.dmg` |
+| Debian, Ubuntu (x86_64) | `*.deb`, installed with `sudo apt install ./<file>.deb` |
+| Fedora and relatives (x86_64) | `*.rpm`, installed with `sudo dnf install ./<file>.rpm` |
+
+The Linux packages need glibc 2.35 or newer. The packages are not signed with a certificate of Microsoft or Apple: Windows SmartScreen asks for confirmation (*More info*, *Run anyway*), and macOS has to be told to open the app (*System Settings*, *Privacy & Security*, *Open Anyway*).
+
+**First start.** Kahuna Studio downloads its own Rust toolchain into its data directory, which needs a network connection and takes a few minutes. A Rust installation of your own is neither used nor changed. The first build of an instrument also downloads its dependencies. What the system has to provide comes from:
+
+- **Windows:** nothing, Visual Studio is not needed.
+- **macOS:** Apple's Command Line Tools. If they are missing, Kahuna Studio opens Apple's dialog that installs them; confirm it and then choose *Try again*.
+- **Linux:** a C compiler, pkg-config and the ALSA headers, which are dependencies of the packages.
+
+**Updates.** Kahuna Studio looks for a newer release when it starts and offers to install it. The compiler is updated with it. On Linux, installing the update asks for the administrator password.
+
+Uninstalling leaves the data directory with the toolchain behind (`com.kahuna-studio.desktop` in the local application data of your system).
+
+---
+
+## Releases
+
+The workflow [installers.yml](.github/workflows/installers.yml) builds the installers for all systems. Before it uploads them, it installs the toolchain like a first start does and builds an example instrument with the bundled compiler. Pull requests only get the installers as workflow artifacts; every push to `main` publishes them as a new release. The release number is `0.1.<run number>`, so there is no version to maintain.
+
+The bundled compiler is built from the revision of `kahuna-compiler` in [src-tauri/Cargo.toml](src-tauri/Cargo.toml), and its Rust version is set in [scripts/bundle-compiler.mjs](scripts/bundle-compiler.mjs) (and in the workflow).
+
+### Signing key for updates
+
+Installed Studios only accept signed updates. Create the key pair once:
+
+```bash
+npm run tauri signer generate -- -w kahuna-updater.key
+```
+
+In the settings of the GitHub repository, under *Secrets and variables* → *Actions*:
+
+- secret `TAURI_SIGNING_PRIVATE_KEY`: the content of `kahuna-updater.key`
+- secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password, if it has one
+- variable `TAURI_UPDATER_PUBKEY`: the content of `kahuna-updater.key.pub`
+
+Keep the private key: Studios that are already installed cannot update to releases signed with another one. Without the key, releases contain the installers only.
+
+### Building an installer locally
+
+```bash
+node scripts/bundle-compiler.mjs
+npm run tauri build -- --config src-tauri/tauri.bundle.conf.json
+```
+
+To bundle a compiler checkout with local changes, set `KAHUNA_COMPILER_SOURCE` to its directory.
+
+---
+
 ## Development setup
 
-Kahuna Studio is currently intended to be built from source.
+For development, Kahuna Studio is built from source and uses your Rust toolchain.
 
 ### Prerequisites
 

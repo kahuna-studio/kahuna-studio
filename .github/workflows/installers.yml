@@ -1,0 +1,121 @@
+name: Installers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  RUST_VERSION: 1.100.1
+  # Grows with every run; the updater compares it to find newer releases.
+  RELEASE_VERSION: 0.1.${{ github.run_number }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x86_64, runner: ubuntu-22.04 }
+          - { platform: windows-x86_64, runner: windows-latest }
+          - { platform: darwin-aarch64, runner: macos-latest }
+          - { platform: darwin-x86_64, runner: macos-15-intel }
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Rust
+        run: |
+          rustup toolchain install "$RUST_VERSION" --profile minimal
+          rustup default "$RUST_VERSION"
+          # no dependency on the Visual C++ runtime on the user's machine
+          if [ "$RUNNER_OS" = Windows ]; then echo "RUSTFLAGS=-C target-feature=+crt-static" >> "$GITHUB_ENV"; fi
+
+      - name: Install system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libasound2-dev rpm
+
+      - run: npm ci
+      - run: npx vitest run
+      - run: node scripts/bundle-compiler.mjs
+
+      - name: Build the installers
+        env:
+          UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          # Signed update packages need the key pair; pull requests of forks have no access to it.
+          node -e '
+            const config = { version: process.env.RELEASE_VERSION };
+            if (process.env.UPDATER_PUBKEY && process.env.TAURI_SIGNING_PRIVATE_KEY) {
+              config.bundle = { createUpdaterArtifacts: true };
+              config.plugins = { updater: { pubkey: process.env.UPDATER_PUBKEY } };
+            }
+            require("fs").writeFileSync("release.conf.json", JSON.stringify(config));
+          '
+          npm run tauri build -- --config src-tauri/tauri.bundle.conf.json --config release.conf.json
+
+      - name: Check that the bundled compiler builds an instrument on a fresh toolchain
+        run: |
+          # an installed compiler has no access to the sources it was built from
+          rm -rf .compiler-source
+          studio=src-tauri/target/release/kahuna-studio-backend
+          "$studio" --verify-installation src-tauri/target/release "$RUNNER_TEMP/verify-installation"
+
+      - name: Collect the release files
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          mkdir release
+          find src-tauri/target/release/bundle -type f \
+            \( -name '*.deb*' -o -name '*.rpm*' -o -name '*-setup.exe*' -o -name '*.dmg' -o -name '*.app.tar.gz*' \) \
+            -exec cp {} release/ \;
+          # both macOS builds give their update package the same name
+          for file in release/*.app.tar.gz*; do
+            [ -e "$file" ] || continue
+            mv "$file" "${file%.app.tar.gz*}-${PLATFORM#darwin-}.app.tar.gz${file##*.app.tar.gz}"
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: release/
+          if-no-files-found: error
+
+  release:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$RELEASE_VERSION"
+          if compgen -G 'release/*.sig' > /dev/null; then
+            node scripts/update-manifest.mjs release "$RELEASE_VERSION" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag"
+          else
+            echo "::warning::No signing key configured: installed Studios cannot update to this release"
+          fi
+          gh release create "$tag" release/* --target "$GITHUB_SHA" --title "Kahuna Studio $RELEASE_VERSION" --notes "Built from $GITHUB_SHA" --latest

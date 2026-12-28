@@ -28,6 +28,7 @@ import {
 } from '../patching';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
 import { TauriCloseGuard, TauriWindowControls, type CloseGuard, type WindowFrame } from '../workbench';
+import { NoInstallation, TauriInstallation } from '../installation';
 import { isMac } from '../shared/platform';
 import type { JsonStore } from '../shared/application/JsonStore';
 
@@ -69,6 +70,7 @@ export async function createServices() {
     execution: new ExecutionService(audioEngine, cpuMonitor, events, events),
     patching,
     settings,
+    installation: isTauri() ? new TauriInstallation(invoke, openChannel) : new NoInstallation(),
   };
 }
 

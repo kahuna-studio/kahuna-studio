@@ -3,6 +3,7 @@ import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from 
 import { PatchTile, patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
+import { InstallationNotice } from '../installation';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
 import { useStore } from '../shared/presentation/useStore';
 import { AppProviders } from './AppProviders';
@@ -18,6 +19,10 @@ export function App({ services }: { services: AppServices }) {
   return (
     <AppProviders services={services}>
       <DocumentTheme />
+      <InstallationNotice
+        installation={services.installation}
+        hasUnsavedWork={() => services.patching.hasUnsavedChanges()}
+      />
       <Workbench
         layout={TILE_LAYOUT}
         startTileId={START_TILE_ID}

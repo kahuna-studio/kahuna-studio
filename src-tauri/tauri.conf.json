@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.kahuna-studio.desktop",
   "build": {
-    "frontendDist": "..",
+    "frontendDist": "../dist",
     "devUrl": "http://localhost:5173",
     "beforeDevCommand": "npm run dev",
     "beforeBuildCommand": "npm run build"
@@ -27,9 +27,20 @@
       "capabilities": ["default"]
     }
   },
+  "plugins": {
+    "updater": {
+      "pubkey": "",
+      "endpoints": ["https://github.com/kahuna-studio/kahuna-studio/releases/latest/download/latest.json"]
+    }
+  },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis", "deb", "rpm", "app", "dmg"],
+    "linux": {
+      "deb": { "depends": ["gcc", "libc6-dev", "pkg-config", "libasound2-dev"] },
+      "rpm": { "depends": ["gcc", "glibc-devel", "pkgconf-pkg-config", "alsa-lib-devel"] }
+    },
+    "macOS": { "signingIdentity": "-" },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

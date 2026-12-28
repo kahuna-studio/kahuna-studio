@@ -9,7 +9,7 @@
     "tauri:serve": "tauri dev",
     "tauri:bundle": "tauri build",
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b tsconfig.app.json tsconfig.node.json && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },

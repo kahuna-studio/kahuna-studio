@@ -4,12 +4,15 @@ mod cpu;
 mod devices;
 mod instruments;
 mod live;
+mod toolchain;
+mod updates;
 
 use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::{DeviceLists, SelectedDevices};
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 use live::{LiveEvent, LiveRuns};
+use toolchain::Toolchains;
 
 use std::{
     fs,
@@ -18,11 +21,19 @@ use std::{
 use tauri::{AppHandle, Manager, RunEvent, State, command, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 
+/// `--verify-installation <resources> <work directory>`: checks, without a window, that the bundled compiler can
+/// build an instrument.
+pub fn verify_installation(resources: &Path, work: &Path) -> Result<(), String> {
+    toolchain::verify(resources, work)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .manage(CpuMonitor::new())
         .manage(LiveRuns::default())
+        .manage(Toolchains::default())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
@@ -47,7 +58,10 @@ pub fn run() {
             get_directory_contents,
             get_file_contents,
             save_file_contents,
-            create_directory
+            create_directory,
+            prepare_toolchain,
+            updates::update_available,
+            updates::install_update
         ])
         .setup(|app| {
             if cfg!(debug_assertions) {
@@ -222,15 +236,15 @@ async fn list_devices() -> Result<DeviceLists, String> {
 async fn compiler_catalog(app: AppHandle, path: String) -> Result<serde_json::Value, String> {
     let cache = cache_directory(&app)?;
     // The compiler runs cargo, so it stays off the main thread.
-    tauri::async_runtime::spawn_blocking(move || Compiler::from_environment().catalog(Path::new(&path), &cache))
+    tauri::async_runtime::spawn_blocking(move || compiler(&app)?.catalog(Path::new(&path), &cache))
         .await
         .map_err(|e| e.to_string())?
 }
 
 /// The errors of `patch`, checked for the instrument at `path`; empty for a valid patch.
 #[command]
-async fn compiler_analyze(path: String, patch: String) -> Result<serde_json::Value, String> {
-    tauri::async_runtime::spawn_blocking(move || Compiler::from_environment().analyze(Path::new(&path), &patch))
+async fn compiler_analyze(app: AppHandle, path: String, patch: String) -> Result<serde_json::Value, String> {
+    tauri::async_runtime::spawn_blocking(move || compiler(&app)?.analyze(Path::new(&path), &patch))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -248,7 +262,7 @@ async fn live_start(
     let output_directory = live::output_directory(&cache_directory(&app)?, Path::new(&path));
     // Stopping the run before can take a moment.
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<LiveRuns>().start(run, &Compiler::from_environment(), Path::new(&path), &output_directory, &devices, move |event| {
+        app.state::<LiveRuns>().start(run, &compiler(&app)?, Path::new(&path), &output_directory, &devices, move |event| {
             // nobody is left to tell if the window is gone
             let _ = on_event.send(event);
         })
@@ -276,6 +290,30 @@ fn live_patch(runs: State<'_, LiveRuns>, run: u64, patch: String) -> Result<(), 
 #[command]
 fn live_demo(runs: State<'_, LiveRuns>, run: u64) {
     runs.play_demo(run);
+}
+
+/// Sets up what the compiler needs, which takes a while at the first start of an installed Studio.
+#[command]
+async fn prepare_toolchain(app: AppHandle, on_progress: Channel<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let report = |line: &str| {
+            // nobody is left to tell if the window is gone
+            let _ = on_progress.send(line.to_string());
+        };
+        compiler_reporting(&app, report).map(|_| ())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn compiler(app: &AppHandle) -> Result<Compiler, String> {
+    compiler_reporting(app, |_| {})
+}
+
+fn compiler_reporting(app: &AppHandle, report: impl Fn(&str)) -> Result<Compiler, String> {
+    let resources = app.path().resource_dir().map_err(|e| e.to_string())?;
+    let data = app.path().app_local_data_dir().map_err(|e| e.to_string())?;
+    app.state::<Toolchains>().compiler(&resources, &data, report)
 }
 
 fn cache_directory(app: &AppHandle) -> Result<PathBuf, String> {

@@ -5,6 +5,8 @@ npm-debug.log*
 
 node_modules
 dist
+/.compiler-source
+/src-tauri/bundled-compilers
 *.local
 
 # Editor directories and files

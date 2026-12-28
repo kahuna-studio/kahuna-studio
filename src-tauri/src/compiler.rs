@@ -11,12 +11,13 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-/// Names the compiler executable to use. Without it, `kahuna-compiler` is taken from the `PATH`.
+/// Names the compiler executable to use in a Studio without a bundled compiler. Without it, `kahuna-compiler` is taken from the `PATH`.
 const COMPILER_VARIABLE: &str = "KAHUNA_COMPILER";
 const COMPILER_ON_PATH: &str = "kahuna-compiler";
 
 pub struct Compiler {
     program: OsString,
+    environment: Vec<(OsString, OsString)>,
 }
 
 impl Compiler {
@@ -26,7 +27,13 @@ impl Compiler {
     }
 
     pub fn new(program: impl Into<OsString>) -> Self {
-        Self { program: program.into() }
+        Self { program: program.into(), environment: Vec::new() }
+    }
+
+    /// Sets variables for every compiler process.
+    pub fn with_environment(mut self, environment: Vec<(OsString, OsString)>) -> Self {
+        self.environment = environment;
+        self
     }
 
     /// The units, interfaces and merges a patch of the instrument can be made of. The compiler gets a
@@ -51,10 +58,18 @@ impl Compiler {
 
     /// The command that plays `instrument` on `devices`, building the host below `output_directory`.
     pub fn live_command(&self, instrument: &Path, output_directory: &Path, devices: &SelectedDevices) -> Command {
-        let mut command = Command::new(&self.program);
+        let mut command = self.command();
         command.arg("live").arg(instrument).arg("--output-dir").arg(output_directory);
         command.args(devices.live_options());
         command
+    }
+
+    /// Builds `instrument` into an executable, with the generated files below `output_directory`.
+    pub fn build(&self, instrument: &Path, output_directory: &Path) -> Result<(), String> {
+        let mut command = self.command();
+        command.arg("build").arg(instrument).arg("--output-dir").arg(output_directory);
+        let status = command.status().map_err(|error| self.cannot_run(&error))?;
+        status.success().then_some(()).ok_or_else(|| format!("The build failed: {status}"))
     }
 
     /// The message for a compiler process that cannot be started.
@@ -63,11 +78,18 @@ impl Compiler {
         format!("Cannot run the Kahuna compiler '{program}': {error}. Set {COMPILER_VARIABLE} to its executable")
     }
 
+    fn command(&self) -> Command {
+        let mut command = Command::new(&self.program);
+        command.envs(self.environment.iter().map(|(name, value)| (name, value)));
+        command
+    }
+
     fn run(&self, arguments: &[&OsStr], input: &str) -> Result<Value, String> {
         let program = self.program.to_string_lossy();
         let cannot_run = |error: std::io::Error| self.cannot_run(&error);
 
-        let mut process = Command::new(&self.program)
+        let mut process = self
+            .command()
             .args(arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
