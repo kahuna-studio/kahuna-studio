@@ -2340,9 +2340,10 @@ dependencies = [
 [[package]]
 name = "kahuna-compiler"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "clap",
+ "dunce",
  "eyre",
  "indexmap 2.14.2",
  "kahuna-core",
@@ -2367,7 +2368,7 @@ dependencies = [
 [[package]]
 name = "kahuna-core"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "serde",
 ]
@@ -2375,7 +2376,7 @@ dependencies = [
 [[package]]
 name = "kahuna-examples"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "include_dir",
  "kahuna-patch",
@@ -2384,7 +2385,7 @@ dependencies = [
 [[package]]
 name = "kahuna-patch"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "eyre",
  "schemars 1.2.3",
@@ -2397,7 +2398,7 @@ dependencies = [
 [[package]]
 name = "kahuna-runtime"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "cpal",
  "crossterm",
@@ -2435,7 +2436,7 @@ dependencies = [
 [[package]]
 name = "kahuna-unit-syntax"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=6a1258155d1f2506343ae488df834ea9a7420197#6a1258155d1f2506343ae488df834ea9a7420197"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=f117b2bbe463331e1137f5cb6a3e1273a3861136#f117b2bbe463331e1137f5cb6a3e1273a3861136"
 dependencies = [
  "heck",
  "kahuna-core",
