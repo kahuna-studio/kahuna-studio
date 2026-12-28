@@ -2,9 +2,9 @@ import type { EventPublisher, EventSubscriber } from '../../shared/application/E
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
+import type { Analysis } from '../domain/Analysis';
 import type { Catalog, PortDescription } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
-import type { Diagnostic } from '../domain/Diagnostic';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import { patchChanged, type PatchingEvent } from '../domain/events';
@@ -52,13 +52,13 @@ export type PatchContent =
   };
 
 /** What the compiler said last about the patch; while it checks a change, about the one before. */
-export interface PatchCheck {
-  diagnostics: readonly Diagnostic[];
+export interface PatchCheck extends Analysis {
   /** Why the patch could not be checked, else `null`. */
   failure: string | null;
 }
 
-const UNCHECKED: PatchCheck = { diagnostics: [], failure: null };
+const UNANALYZED: Analysis = { diagnostics: [], ranges: { outputs: {} } };
+const UNCHECKED: PatchCheck = { ...UNANALYZED, failure: null };
 
 /** Where a node is put: its container, and its position relative to it. */
 export interface Placement {
@@ -317,9 +317,9 @@ export class PatchService {
 
   private async analyze(location: string, patch: PatchDocument): Promise<PatchCheck> {
     try {
-      return { diagnostics: await this.compiler.analyze(location, JSON.stringify(patch)), failure: null };
+      return { ...await this.compiler.analyze(location, JSON.stringify(patch)), failure: null };
     } catch (error) {
-      return { diagnostics: [], failure: reasonOf(error) };
+      return { ...UNANALYZED, failure: reasonOf(error) };
     }
   }
 

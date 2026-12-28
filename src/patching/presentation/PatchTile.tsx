@@ -28,11 +28,12 @@ const NOTHING_TO_DRAW = { patch: null, catalog: null, layout: null };
 function PatchContents({ loaded }: { loaded: LoadedPatch }) {
   const patching = usePatching();
   const { activeTileId } = useWorkbench();
-  /* The parts the drawing depends on: the result of a check leaves it as it is. */
+  /* The parts the drawing depends on; of a check, only the ranges. */
   const { patch, catalog, layout } = loaded.status === 'ready' ? loaded : NOTHING_TO_DRAW;
+  const ranges = loaded.status === 'ready' ? loaded.check.ranges : undefined;
   const view = useMemo(
-    () => (patch && catalog ? toPatchView(patch, catalog, layout, { openInputs: !loaded.readOnly }) : null),
-    [patch, catalog, layout, loaded.readOnly],
+    () => (patch && catalog ? toPatchView(patch, catalog, layout, { openInputs: !loaded.readOnly, ranges }) : null),
+    [patch, catalog, layout, loaded.readOnly, ranges],
   );
   const editing = useMemo(
     () => (view && catalog && !loaded.readOnly ? editingOf(patching, catalog, view) : null),

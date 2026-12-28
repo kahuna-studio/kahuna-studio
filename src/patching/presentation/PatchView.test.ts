@@ -192,6 +192,22 @@ describe('a modulated input', () => {
   });
 });
 
+describe('the range of an output', () => {
+  const patch: PatchDocument = { nodes: [{ id: 'multiply_0', kind: 'operator', unit: 'kahuna-std/multiply' }] };
+  const output = (view: PatchView) => view.nodes[0].outputs[0];
+
+  it('is the one the compiler derived', () => {
+    const port = output(toPatchView(patch, catalog, null, { ranges: { outputs: { 'multiply_0.out': [-0.5, 0.5] } } }));
+
+    expect(port.range).toEqual([-0.5, 0.5]);
+    expect(port.info.facts).toContainEqual({ label: 'Range', value: '-0.5 … 0.5' });
+  });
+
+  it('is absent for an operator without a derived one', () => {
+    expect(output(toPatchView(patch, catalog)).range).toBeUndefined();
+  });
+});
+
 describe('the merge section of a region', () => {
   const region = node('voices_0');
   const children = view.nodes.filter((candidate) => candidate.parentId === region.id);

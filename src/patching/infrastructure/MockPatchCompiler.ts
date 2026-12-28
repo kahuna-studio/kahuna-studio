@@ -1,6 +1,6 @@
 import type { PatchCompiler } from '../application/PatchCompiler';
+import type { Analysis } from '../domain/Analysis';
 import type { Catalog } from '../domain/Catalog';
-import type { Diagnostic } from '../domain/Diagnostic';
 
 /** For `npm run dev` in a browser, where there is no compiler: the units of the default patch, and every patch is valid. */
 export class MockPatchCompiler implements PatchCompiler {
@@ -8,8 +8,8 @@ export class MockPatchCompiler implements PatchCompiler {
     return Promise.resolve(MOCK_CATALOG);
   }
 
-  public analyze(): Promise<Diagnostic[]> {
-    return Promise.resolve([]);
+  public analyze(): Promise<Analysis> {
+    return Promise.resolve({ diagnostics: [], ranges: { outputs: {} } });
   }
 }
 

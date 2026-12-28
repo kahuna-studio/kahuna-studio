@@ -1,6 +1,6 @@
 import type { PatchCompiler } from '../application/PatchCompiler';
+import type { Analysis } from '../domain/Analysis';
 import type { Catalog, PortDescription } from '../domain/Catalog';
-import type { Diagnostic } from '../domain/Diagnostic';
 
 /** Calls a command of the Tauri backend (`invoke` of `@tauri-apps/api/core`). */
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
@@ -20,8 +20,8 @@ export class TauriPatchCompiler implements PatchCompiler {
     return toCatalog(await this.invoke<CompilerCatalog>('compiler_catalog', { path: instrumentPath }));
   }
 
-  public analyze(instrumentPath: string, patch: string): Promise<Diagnostic[]> {
-    return this.invoke<Diagnostic[]>('compiler_analyze', { path: instrumentPath, patch });
+  public analyze(instrumentPath: string, patch: string): Promise<Analysis> {
+    return this.invoke<Analysis>('compiler_analyze', { path: instrumentPath, patch });
   }
 }
 

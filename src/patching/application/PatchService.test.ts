@@ -49,13 +49,19 @@ async function setUpEditable() {
   return { ...setup, ready };
 }
 
+const ranges = { outputs: { 'sine_0.out': [-1, 1] as [number, number] } };
+
 /* A compiler whose checks are answered by the test, in the order they were asked for. */
 function controlledCompiler() {
   const checks: { patch: PatchDocument; answer: (diagnostics: Diagnostic[]) => void; fail: (reason: string) => void }[] = [];
   const compiler: PatchCompiler = {
     catalog: () => new MockPatchCompiler().catalog(),
     analyze: (_instrumentPath, patch) => new Promise((answer, fail) => {
-      checks.push({ patch: JSON.parse(patch) as PatchDocument, answer, fail });
+      checks.push({
+        patch: JSON.parse(patch) as PatchDocument,
+        answer: (diagnostics) => answer({ diagnostics, ranges }),
+        fail,
+      });
     }),
   };
   return { compiler, checks };
@@ -100,7 +106,7 @@ describe('PatchService', () => {
     checks[0].answer([problem]);
     await settled();
 
-    expect(ready().check).toEqual({ diagnostics: [problem], failure: null });
+    expect(ready().check).toEqual({ diagnostics: [problem], ranges, failure: null });
   });
 
   it('checks one patch at a time, and then the latest one', async () => {
@@ -133,7 +139,7 @@ describe('PatchService', () => {
     checks[0].fail('no compiler');
     await settled();
 
-    expect(ready().check).toEqual({ diagnostics: [], failure: 'no compiler' });
+    expect(ready().check).toEqual({ diagnostics: [], ranges: { outputs: {} }, failure: 'no compiler' });
   });
 
   it('drops the answer for an instrument that was closed', async () => {

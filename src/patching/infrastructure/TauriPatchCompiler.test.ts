@@ -45,10 +45,13 @@ describe('TauriPatchCompiler', () => {
   });
 
   it('has a patch checked for an instrument', async () => {
-    const diagnostics = [{ code: 'missing_connection', message: 'missing', node: 'sine_0', port: 'frequency' }];
-    const compiler = answering(diagnostics);
+    const analysis = {
+      diagnostics: [{ code: 'range_exceeded', message: 'exceeded', node: 'sine_0', port: 'frequency' }],
+      ranges: { inputs: {}, outputs: { 'mult_0.out': [-0.5, 0.5] } },
+    };
+    const compiler = answering(analysis);
 
-    expect(await compiler.analyze('/instrument', '{}')).toEqual(diagnostics);
+    expect(await compiler.analyze('/instrument', '{}')).toEqual(analysis);
     expect(calls).toEqual([['compiler_analyze', { path: '/instrument', patch: '{}' }]]);
   });
 });

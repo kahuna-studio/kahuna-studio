@@ -43,9 +43,10 @@ impl Compiler {
         catalog
     }
 
-    /// The errors of `patch`, the text of a `patch.json` that need not be saved; empty for a valid one.
+    /// The errors and warnings of `patch`, the text of a `patch.json` that need not be saved, and the
+    /// values that can arrive at its ports.
     pub fn analyze(&self, instrument: &Path, patch: &str) -> Result<Value, String> {
-        self.run(&["analyze".as_ref(), instrument.as_os_str()], patch)
+        self.run(&["analyze".as_ref(), "--ranges".as_ref(), instrument.as_os_str()], patch)
     }
 
     /// The command that plays `instrument` on `devices`, building the host below `output_directory`.
@@ -121,9 +122,9 @@ mod tests {
         let patch = fs::read_to_string(instrument.join("patch.json")).unwrap();
 
         assert!(!catalog["units"].as_array().unwrap().is_empty());
-        assert_eq!(compiler.analyze(instrument, &patch).unwrap(), Value::Array(Vec::new()));
-        assert_eq!(compiler.analyze(instrument, DEFAULT_PATCH).unwrap(), Value::Array(Vec::new()));
-        assert_eq!(compiler.analyze(instrument, "not json").unwrap()[0]["code"], "invalid_json");
+        assert_eq!(compiler.analyze(instrument, &patch).unwrap()["diagnostics"], Value::Array(Vec::new()));
+        assert_eq!(compiler.analyze(instrument, DEFAULT_PATCH).unwrap()["diagnostics"], Value::Array(Vec::new()));
+        assert_eq!(compiler.analyze(instrument, "not json").unwrap()["diagnostics"][0]["code"], "invalid_json");
         assert!(!instrument.join(".kahuna").exists());
         let _ = fs::remove_dir_all(&cache);
     }
@@ -136,11 +137,11 @@ mod tests {
 
         #[test]
         fn analyze_passes_the_patch_on_stdin_and_returns_the_answer() {
-            let fake = FakeCompiler::new("analyze", r#"printf '["%s","%s","%s"]' "$1" "$2" "$(cat)""#);
+            let fake = FakeCompiler::new("analyze", r#"printf '["%s","%s","%s","%s"]' "$1" "$2" "$3" "$(cat)""#);
 
             let answer = fake.compiler().analyze(Path::new("/instrument"), "patch").unwrap();
 
-            assert_eq!(answer, serde_json::json!(["analyze", "/instrument", "patch"]));
+            assert_eq!(answer, serde_json::json!(["analyze", "--ranges", "/instrument", "patch"]));
         }
 
         #[test]

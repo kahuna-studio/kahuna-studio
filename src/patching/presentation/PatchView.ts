@@ -1,3 +1,4 @@
+import type { PortRanges } from '../domain/Analysis';
 import type { Catalog, PortDescription } from '../domain/Catalog';
 import type { PatchLayout } from '../domain/Layout';
 import {
@@ -90,7 +91,7 @@ export interface PortView {
   modulatable?: boolean;
   /** The modulations of an input, each shown in a row of its own below the port. */
   modulations?: ModulationView[];
-  /** The range of an output, as the catalog declares it. */
+  /** The range of an output: as the compiler derived it, else as the catalog declares it. */
   range?: PortDescription['range'];
   /** Vertical position relative to the node. */
   offsetY: number;
@@ -137,6 +138,8 @@ interface Cable {
 export interface ViewOptions {
   /** Gives every variadic input that has connections a free row for another one. */
   openInputs?: boolean;
+  /** What the compiler derived for the ports. */
+  ranges?: PortRanges;
 }
 
 type ListedPort = Omit<PortView, 'offsetY' | 'info' | 'modulations'> & { modulations?: Omit<ModulationView, 'offsetY'>[] };
@@ -235,7 +238,7 @@ function portsOf(
   catalog: Catalog,
   cables: Cable[],
   streams: (reference: string) => Stream,
-  { openInputs = false }: ViewOptions,
+  { openInputs = false, ranges }: ViewOptions,
 ): NodePorts {
   const description = describeNode(node, catalog);
   const connectedInputs = cables.filter((cable) => cable.to.node === node.id).map((cable) => cable.to);
@@ -250,7 +253,7 @@ function portsOf(
     });
   const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
     .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }))
-    .map((port) => withRange(port, description?.outputs ?? []))
+    .map((port) => withRange(port, description?.outputs ?? [], ranges?.outputs[portKey(node.id, port.id)]))
     .map((port) => withInfo(port, 'output', port.stream, description?.outputs ?? []));
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
@@ -267,7 +270,8 @@ function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: P
   const description = described.find((candidate) => candidate.name === port.id.replace(/\[\d+\]$/, ''));
   const patchValue = port.value?.isSet ? port.value.current : undefined;
   const modulation = modulationOf(port);
-  return { ...port, info: portInfo({ name: port.name, side, stream, description, patchValue, modulation }) };
+  const { range } = port;
+  return { ...port, info: portInfo({ name: port.name, side, stream, description, range, patchValue, modulation }) };
 }
 
 /* What the modulations of an input do to its value, if that value is known: not with a cable. */
@@ -277,8 +281,9 @@ function modulationOf({ value, modulations }: ListedPort) {
     : undefined;
 }
 
-function withRange(port: ListedPort, described: PortDescription[]): ListedPort {
-  const range = described.find((candidate) => candidate.name === port.id)?.range;
+/* The derived range knows the patch, e.g. what an operator calculates; the catalog only knows the unit. */
+function withRange(port: ListedPort, described: PortDescription[], derived: PortDescription['range']): ListedPort {
+  const range = derived ?? described.find((candidate) => candidate.name === port.id)?.range;
   return range ? { ...port, range } : port;
 }
 
