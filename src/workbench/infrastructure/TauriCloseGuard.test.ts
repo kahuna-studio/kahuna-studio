@@ -13,6 +13,14 @@ describe('TauriCloseGuard', () => {
     expect(requestClose()).not.toHaveBeenCalled();
   });
 
+  it('closes the window without asking', async () => {
+    const { window, destroy } = fakeWindow();
+
+    await new TauriCloseGuard(window).close();
+
+    expect(destroy).toHaveBeenCalled();
+  });
+
   it('stops listening on unsubscribe', async () => {
     const { window, unlisten } = fakeWindow();
 
@@ -25,7 +33,9 @@ describe('TauriCloseGuard', () => {
 function fakeWindow() {
   let handler: Parameters<ClosableWindow['onCloseRequested']>[0] = () => {};
   const unlisten = vi.fn();
+  const destroy = vi.fn(async () => {});
   const window: ClosableWindow = {
+    destroy,
     onCloseRequested: async (registered) => {
       handler = registered;
       return unlisten;
@@ -36,5 +46,5 @@ function fakeWindow() {
     void handler({ preventDefault } as unknown as Parameters<typeof handler>[0]);
     return preventDefault;
   };
-  return { window, unlisten, requestClose };
+  return { window, unlisten, destroy, requestClose };
 }

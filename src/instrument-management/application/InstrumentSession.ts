@@ -21,6 +21,13 @@ import type { InstrumentRepository } from './InstrumentRepository';
 
 export type SessionError = 'nothing-loaded' | 'unsaved-changes' | 'already-exists' | 'read-only';
 
+/** Something the user edits that is only kept once it is saved, e.g. a form or a patch. */
+export interface UnsavedWork {
+  isUnsaved: () => boolean;
+  /** Rejects with the reason if it cannot be saved. */
+  save: () => Promise<void>;
+}
+
 /**
  * Use cases around the loaded instrument. At most one instrument is loaded; loading another
  * one closes the current one first, which is refused while there is unsaved work.
@@ -35,7 +42,7 @@ export class InstrumentSession {
 
   private readonly repository: InstrumentRepository;
   private readonly events: EventPublisher<InstrumentEvent>;
-  private readonly unsavedWork = new Set<() => boolean>();
+  private readonly unsavedWork = new Set<UnsavedWork>();
 
   constructor(repository: InstrumentRepository, events: EventPublisher<InstrumentEvent>) {
     this.repository = repository;
@@ -122,14 +129,24 @@ export class InstrumentSession {
   }
 
   public hasUnsavedChanges(): boolean {
-    return [...this.unsavedWork].some((isUnsaved) => isUnsaved());
+    return [...this.unsavedWork].some((work) => work.isUnsaved());
   }
 
-  /** Registers a source of unsaved work, e.g. an edited form or a modified patch. */
-  public trackUnsavedWork(isUnsaved: () => boolean): Unsubscribe {
-    this.unsavedWork.add(isUnsaved);
+  /**
+   * Saves all unsaved work, one source after the other in the order of registration. Rejects with
+   * the reason of the first one that cannot be saved; the ones after it are left as they are.
+   */
+  public async saveUnsavedWork(): Promise<void> {
+    for (const work of [...this.unsavedWork]) {
+      if (work.isUnsaved()) await work.save();
+    }
+  }
+
+  /** Registers a source of unsaved work. */
+  public trackUnsavedWork(work: UnsavedWork): Unsubscribe {
+    this.unsavedWork.add(work);
     return () => {
-      this.unsavedWork.delete(isUnsaved);
+      this.unsavedWork.delete(work);
     };
   }
 

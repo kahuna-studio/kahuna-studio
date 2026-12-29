@@ -63,7 +63,10 @@ export async function createServices() {
   const session = new InstrumentSession(workspace, events);
 
   // Closing or switching instruments must not lose unsaved patch edits.
-  session.trackUnsavedWork(() => patching.hasUnsavedChanges());
+  session.trackUnsavedWork({
+    isUnsaved: () => patching.hasUnsavedChanges(),
+    save: () => savePatch(patching),
+  });
 
   return {
     events,
@@ -95,7 +98,12 @@ function openWindowFrame(): WindowFrame {
 
 /* A browser tab has nothing to lose that the mocks would keep. */
 function openCloseGuard(): CloseGuard {
-  return isTauri() ? new TauriCloseGuard(getCurrentWindow()) : { guard: () => () => {} };
+  return isTauri() ? new TauriCloseGuard(getCurrentWindow()) : { guard: () => () => {}, close: async () => {} };
+}
+
+async function savePatch(patching: PatchService): Promise<void> {
+  const saved = await patching.save();
+  if (!saved.ok) throw new Error('The patch cannot be saved.');
 }
 
 function openStorage(fileName: string): Promise<JsonStore> {

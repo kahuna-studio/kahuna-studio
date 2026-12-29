@@ -4,6 +4,7 @@ export const patchCommands = [
   { keys: 'command+z', label: 'Undo (in the patch)' },
   { keys: 'command+shift+z', label: 'Redo (in the patch)' },
   { keys: '/', label: 'Add to the patch' },
-  { keys: 'f2', label: 'Rename the selected node' },
+  { keys: 'r', label: 'Rename the selected node' },
+  { keys: 'f2', label: 'Rename the selected node (alternative)' },
   { keys: 'delete', label: 'Delete the selected nodes and cables' },
 ];

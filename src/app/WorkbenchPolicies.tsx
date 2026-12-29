@@ -1,10 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useWorkbench, type CloseGuard } from '../workbench';
 import { loadInstrumentsTile, type InstrumentSession } from '../instrument-management';
 import { patchTile } from '../patching';
 import type { EventSubscriber } from '../shared/application/EventBus';
 import { useDomainEvent } from '../shared/presentation/useDomainEvent';
 import type { AppEvent } from './composition';
+import { UnsavedChangesDialog } from './UnsavedChangesDialog';
 
 interface WorkbenchPoliciesProps {
   events: EventSubscriber<AppEvent>;
@@ -12,21 +13,34 @@ interface WorkbenchPoliciesProps {
   closeGuard: CloseGuard;
 }
 
-const UNSAVED_ON_CLOSE_MESSAGE =
-  'There are unsaved changes. Save them, or close the instrument in its details, before closing the window.';
-
 /**
- * How the workbench reacts to domain events: which view to show and what to report.
+ * How the workbench reacts to domain events: which view to show and what to report. Also asks what to
+ * do with unsaved work when the window is to be closed.
  * Lives in the app because it connects contexts that do not know each other.
  */
 export function WorkbenchPolicies({ events, session, closeGuard }: WorkbenchPoliciesProps) {
   const { show, notify } = useWorkbench();
 
+  const [askingToClose, setAskingToClose] = useState(false);
+
   useEffect(() => closeGuard.guard(() => {
-    const allowed = session.allowsLeaving();
-    if (!allowed) notify.error(UNSAVED_ON_CLOSE_MESSAGE);
-    return allowed;
-  }), [closeGuard, session, notify]);
+    const unsaved = session.hasUnsavedChanges();
+    if (unsaved) setAskingToClose(true);
+    return !unsaved;
+  }), [closeGuard, session]);
+
+  const exit = () => closeGuard.close().catch((error: unknown) => notify.error(String(error)));
+
+  const saveAndExit = async () => {
+    try {
+      await session.saveUnsavedWork();
+    } catch (error) {
+      setAskingToClose(false);
+      notify.error(error instanceof Error ? error.message : String(error));
+      return;
+    }
+    await exit();
+  };
 
   useDomainEvent(events, 'InstrumentOpened', () => {
     notify.clear();
@@ -49,5 +63,12 @@ export function WorkbenchPolicies({ events, session, closeGuard }: WorkbenchPoli
   useDomainEvent(events, 'PatchAccepted', ({ target }) => notify.info(`The patch of “${target.name}” is played again`));
   useDomainEvent(events, 'ExecutionStopped', ({ target }) => notify.info(`Stopped “${target.name}”`));
 
-  return null;
+  if (!askingToClose) return null;
+  return (
+    <UnsavedChangesDialog
+      onCancel={() => setAskingToClose(false)}
+      onDiscard={() => void exit()}
+      onSave={saveAndExit}
+    />
+  );
 }

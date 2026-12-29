@@ -12,7 +12,7 @@
   --sh-a: #0005; --sh-b: #0006; --sh-c: #0005; --node-sh: #0004;
   --meter-track: #ffffff14;
   --deny: #e5534b;
-  --cable-event: #e8a33d; --cable-signal: #5aa9e6; --cable-parameter: #63c08a;
+  --cable-event: #e8a33d; --cable-signal: #63c08a; --cable-parameter: #5aa9e6;
 }
 html[data-theme="slate"] {
   --bg-a: #263040;  --bg-b: #151a22;
@@ -53,5 +53,5 @@ html[data-theme="paper"] {
   --sh-a: #28233c1f; --sh-b: #28233c24; --sh-c: #28233c1a; --node-sh: #28233c1a;
   --meter-track: #00000012;
   --deny: #d0453d;
-  --cable-event: #b87400; --cable-signal: #2172b8; --cable-parameter: #2e8555;
+  --cable-event: #b87400; --cable-signal: #2e8555; --cable-parameter: #2172b8;
 }

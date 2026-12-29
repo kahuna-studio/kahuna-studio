@@ -11,7 +11,7 @@ export type {
   InstrumentReference,
 } from './domain/events';
 
-export { InstrumentSession, type SessionError } from './application/InstrumentSession';
+export { InstrumentSession, type SessionError, type UnsavedWork } from './application/InstrumentSession';
 export { InstrumentQueries } from './application/InstrumentQueries';
 export type { FileDialogs } from './application/FileDialogs';
 export { MockWorkspace } from './infrastructure/MockWorkspace';

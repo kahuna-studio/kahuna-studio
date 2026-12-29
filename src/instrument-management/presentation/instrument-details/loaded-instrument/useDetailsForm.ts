@@ -30,25 +30,36 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
   useEffect(() => setForm(detailsForm(instrument)), [instrument]);
 
   const modified = instrument.access === 'editable' && isModified(form, instrument);
-  useTrackUnsavedWork(modified);
   useNavigationLock(instrumentDetailsTile.id, modified, LEAVING_REFUSED_MESSAGES.details);
 
-  const save = async () => {
-    if (!modified || saving) return;
+  /* Rejects with the reason if the changes cannot be saved. */
+  const store = async () => {
+    if (!modified) return;
+    if (saving) throw new Error(STILL_SAVING_MESSAGE);
     const parsed = submitDetails(form);
     if (!parsed.valid) {
       setForm(parsed.form);
-      return;
+      throw new Error(INVALID_DETAILS_MESSAGE);
     }
 
     setSaving(true);
     try {
       const result = await session.saveDetails(parsed.changes);
-      if (!result.ok) onFailure(SESSION_MESSAGES[result.error]);
-    } catch (error) {
-      onFailure((error as Error).message);
+      if (!result.ok) throw new Error(SESSION_MESSAGES[result.error]);
     } finally {
       setSaving(false);
+    }
+  };
+  useTrackUnsavedWork(modified, store);
+
+  const save = async () => {
+    if (saving) return;
+    try {
+      await store();
+    } catch (error) {
+      // An invalid form shows its problems at the fields.
+      const reason = (error as Error).message;
+      if (reason !== INVALID_DETAILS_MESSAGE) onFailure(reason);
     }
   };
 
@@ -81,13 +92,19 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
 
 export type DetailsFormState = ReturnType<typeof useDetailsForm>;
 
-function useTrackUnsavedWork(modified: boolean) {
+function useTrackUnsavedWork(modified: boolean, save: () => Promise<void>) {
   const { session } = useInstrumentManagement();
-  const modifiedRef = useRef(modified);
+  const latest = useRef({ modified, save });
 
   useLayoutEffect(() => {
-    modifiedRef.current = modified;
+    latest.current = { modified, save };
   });
 
-  useEffect(() => session.trackUnsavedWork(() => modifiedRef.current), [session]);
+  useEffect(() => session.trackUnsavedWork({
+    isUnsaved: () => latest.current.modified,
+    save: () => latest.current.save(),
+  }), [session]);
 }
+
+const INVALID_DETAILS_MESSAGE = 'The instrument details are invalid. Correct them before saving.';
+const STILL_SAVING_MESSAGE = 'The instrument details are still being saved. Try again in a moment.';

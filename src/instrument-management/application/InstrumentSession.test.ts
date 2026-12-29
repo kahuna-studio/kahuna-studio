@@ -160,7 +160,7 @@ describe('InstrumentSession', () => {
   it('refuses to close or switch while there is unsaved work, unless discarded', async () => {
     await session.open(RECENT);
     let unsaved = true;
-    session.trackUnsavedWork(() => unsaved);
+    session.trackUnsavedWork(work(() => unsaved));
 
     expect(session.close()).toEqual({ ok: false, error: 'unsaved-changes' });
     expect(await session.open(EXAMPLE)).toEqual({ ok: false, error: 'unsaved-changes' });
@@ -170,10 +170,21 @@ describe('InstrumentSession', () => {
     expect(published.at(-1)).toBe('InstrumentClosed Sub Bass');
   });
 
+  it('saves all unsaved work and stops at the first that cannot be saved', async () => {
+    const saved: string[] = [];
+    session.trackUnsavedWork(work(() => true, async () => void saved.push('patch')));
+    session.trackUnsavedWork(work(() => false, async () => void saved.push('unchanged')));
+    session.trackUnsavedWork(work(() => true, () => Promise.reject(new Error('Disk full'))));
+    session.trackUnsavedWork(work(() => true, async () => void saved.push('after failure')));
+
+    await expect(session.saveUnsavedWork()).rejects.toThrow('Disk full');
+    expect(saved).toEqual(['patch']);
+  });
+
   it('counts refusals to leave because of unsaved work, so views can draw attention to them', async () => {
     await session.open(RECENT);
     let unsaved = false;
-    session.trackUnsavedWork(() => unsaved);
+    session.trackUnsavedWork(work(() => unsaved));
 
     expect(session.allowsLeaving()).toBe(true);
     expect(session.refusedLeaving.get()).toBe(0);
@@ -186,3 +197,7 @@ describe('InstrumentSession', () => {
     expect(session.current.get()?.location).toBe(RECENT);
   });
 });
+
+function work(isUnsaved: () => boolean, save: () => Promise<void> = async () => {}) {
+  return { isUnsaved, save };
+}

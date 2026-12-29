@@ -33,6 +33,6 @@ function handlerFor(event: KeyboardEvent, handlers: PatchShortcutHandlers): (() 
   if (isCommand(event, 'z', { shift: true }) || (!isMac() && isCommand(event, 'y'))) return handlers.onRedo;
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
   if (event.key === 'Delete' || event.key === 'Backspace') return handlers.onDelete;
-  if (event.key === 'F2') return handlers.onRename;
+  if (event.key === 'F2' || event.key === 'r') return handlers.onRename;
   return event.key === '/' ? handlers.onAdd : null;
 }
