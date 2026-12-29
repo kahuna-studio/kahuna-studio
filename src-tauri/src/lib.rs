@@ -21,7 +21,7 @@ use std::{
     fs,
     path::{Path, PathBuf},
 };
-use tauri::{AppHandle, Manager, RunEvent, State, command, ipc::Channel};
+use tauri::{AppHandle, Manager, RunEvent, State, WebviewWindow, command, ipc::Channel};
 use tauri_plugin_dialog::DialogExt;
 
 /// `--verify-installation <resources> <work directory>`: checks, without a window, that the bundled compiler can
@@ -66,6 +66,7 @@ pub fn run() {
             save_file_contents,
             create_directory,
             prepare_toolchain,
+            open_devtools,
             updates::update_available,
             updates::install_update
         ])
@@ -326,6 +327,15 @@ async fn prepare_toolchain(app: AppHandle, on_progress: Channel<String>) -> Resu
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Opens the dev tools of the window in a development build; a release build has none.
+#[command]
+fn open_devtools(window: WebviewWindow) {
+    #[cfg(debug_assertions)]
+    window.open_devtools();
+    #[cfg(not(debug_assertions))]
+    let _ = window;
 }
 
 fn compiler(app: &AppHandle) -> Result<Compiler, String> {
