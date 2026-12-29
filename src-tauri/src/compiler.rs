@@ -3,6 +3,7 @@
 //! No Tauri types in here, so everything can be tested without a window.
 
 use crate::devices::SelectedDevices;
+use crate::process::background_command;
 use serde_json::Value;
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -79,7 +80,7 @@ impl Compiler {
     }
 
     fn command(&self) -> Command {
-        let mut command = Command::new(&self.program);
+        let mut command = background_command(&self.program);
         command.envs(self.environment.iter().map(|(name, value)| (name, value)));
         command
     }

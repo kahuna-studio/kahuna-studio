@@ -4,6 +4,8 @@
 
 use crate::compiler::Compiler;
 use crate::devices::SelectedDevices;
+#[cfg(windows)]
+use crate::process::background_command;
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
@@ -265,22 +267,14 @@ fn kill_process_tree(process_id: u32) {
     }
 }
 
+/// `taskkill /T` follows the parent processes, so there is nothing to prepare.
 #[cfg(windows)]
-fn separate_process_tree(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
+fn separate_process_tree(_command: &mut Command) {}
 
 #[cfg(windows)]
 fn kill_process_tree(process_id: u32) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     // nothing to do about a failure: the processes are gone already, or cannot be killed
-    let _ = Command::new("taskkill")
-        .args(["/T", "/F", "/PID", &process_id.to_string()])
-        .creation_flags(CREATE_NO_WINDOW)
-        .status();
+    let _ = background_command("taskkill").args(["/T", "/F", "/PID", &process_id.to_string()]).status();
 }
 
 #[cfg(test)]

@@ -9,12 +9,13 @@
 //! No Tauri types in here, so everything can be tested without a window.
 
 use crate::compiler::Compiler;
+use crate::process::background_command;
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs;
 use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::sync::{Mutex, PoisonError};
 
 /// The directory of the bundled compilers inside the resource directory of the app.
@@ -159,7 +160,7 @@ impl RustToolchain {
     }
 
     fn run_rustup_init(&self, rustup_init: &Path, report: &impl Fn(&str)) -> Result<(), String> {
-        let mut command = Command::new(rustup_init);
+        let mut command = background_command(rustup_init);
         command
             .args(["-y", "--no-modify-path", "--profile", "minimal"])
             .args(["--default-host", HOST, "--default-toolchain", &self.version])
@@ -208,7 +209,7 @@ impl RustToolchain {
 fn check_system() -> Result<(), String> {
     if cfg!(target_os = "macos") && !succeeds("xcode-select", &["--print-path"]) {
         // opens Apple's dialog that installs the tools
-        let _ = Command::new("xcode-select").arg("--install").status();
+        let _ = background_command("xcode-select").arg("--install").status();
         return Err("Apple's Command Line Tools are needed. Confirm the dialog that installs them, then try again".into());
     }
     if cfg!(target_os = "linux") && !(succeeds("cc", &["--version"]) && succeeds("pkg-config", &["--exists", "alsa"])) {
@@ -218,7 +219,7 @@ fn check_system() -> Result<(), String> {
 }
 
 fn succeeds(program: &str, arguments: &[&str]) -> bool {
-    Command::new(program)
+    background_command(program)
         .args(arguments)
         .stdout(Stdio::null())
         .stderr(Stdio::null())

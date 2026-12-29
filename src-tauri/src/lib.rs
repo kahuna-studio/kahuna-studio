@@ -5,6 +5,7 @@ mod devices;
 mod instruments;
 mod live;
 mod monitor;
+mod process;
 mod toolchain;
 mod updates;
 
