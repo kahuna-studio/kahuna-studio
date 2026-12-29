@@ -6,7 +6,8 @@ import './PortTooltip.css';
 interface PortTooltipProps {
   info: PortInfo;
   problem: string | undefined;
-  target: Element;
+  /** What the tooltip is placed beside. */
+  target: Pick<Element, 'getBoundingClientRect'>;
   side: TooltipSide;
 }
 

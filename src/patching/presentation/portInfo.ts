@@ -1,4 +1,4 @@
-/* What the editor tells about a port: its stream, its type and its values. Pure functions. */
+/* What the editor tells about a port or a cable: its stream, its type and its values. Pure functions. */
 
 import type { PortDescription } from '../domain/Catalog';
 import type { PortSide, Stream } from '../domain/Ports';
@@ -18,7 +18,25 @@ export interface PortFacts {
   modulation?: { value: number; offsets: readonly { low: number; high: number }[] };
 }
 
-/** The content of the tooltip of a port. */
+export interface CableFacts {
+  from: CableEnd;
+  to: CableEnd;
+  /** What the cable carries. */
+  stream: Stream;
+  /** The range of the output the cable starts at. */
+  range?: PortDescription['range'];
+  /** Enum types only. */
+  options?: string[];
+  /** Modulations only. */
+  offsets?: { low: number; high: number };
+}
+
+export interface CableEnd {
+  unit: string;
+  port: string;
+}
+
+/** The content of the tooltip of a port or a cable. */
 export interface PortInfo {
   name: string;
   facts: PortFact[];
@@ -48,6 +66,21 @@ export function portInfo({ name, side, stream, description, range, patchValue, m
   };
 }
 
+export function cableInfo({ from, to, stream, range, options, offsets }: CableFacts): PortInfo {
+  return {
+    name: offsets ? 'Modulation' : 'Cable',
+    facts: [
+      fact('From', endLabel(from)),
+      fact('To', endLabel(to)),
+      fact('Stream', streamLabel(stream.kind)),
+      fact('Value type', stream.valueType ?? UNDETERMINED),
+      ...(range ? [fact('Range', rangeLabel(range))] : []),
+      ...(options ? [fact('Options', options.join(', '))] : []),
+      ...(offsets ? [fact('Offsets', `${offsets.low} … ${offsets.high}`)] : []),
+    ],
+  };
+}
+
 const UNDETERMINED = 'that of what is connected';
 
 /* Events are not values, so their inputs have no default. */
@@ -61,6 +94,10 @@ function inputFacts(
     ...(kind !== 'event' ? [fact('Default', String(unitDefault ?? 'none'))] : []),
     ...(patchValue !== undefined ? [fact('Value in patch', String(patchValue))] : []),
   ];
+}
+
+function endLabel({ unit, port }: CableEnd): string {
+  return `${unit} · ${port}`;
 }
 
 function fact(label: string, value: string): PortFact {

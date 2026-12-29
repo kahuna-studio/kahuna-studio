@@ -1,7 +1,7 @@
 .port-tooltip {
   position: fixed;
   z-index: 2000;
-  max-width: 280px;
+  max-width: 360px;
   padding: 8px 10px;
   background: var(--ctl-bg);
   border: 1px solid var(--node-border);

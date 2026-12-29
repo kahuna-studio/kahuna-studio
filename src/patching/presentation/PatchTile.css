@@ -30,7 +30,7 @@
 .patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
 .patch-viewport .node.faulty, .patch-viewport .region.faulty { outline: 1.5px solid var(--deny); outline-offset: 2px; }
-.patch-viewport .port-name.faulty { color: var(--deny); }
+.patch-viewport .port-name.faulty { color: var(--deny); border-color: var(--deny); }
 .patch-viewport .react-flow__handle.port.faulty { background: var(--canvas); border-color: var(--deny); }
 .patch-viewport .react-flow__edge.faulty path { stroke: var(--deny); }
 
@@ -125,12 +125,15 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 .port-name {
   position: absolute;
   transform: translateY(-50%);
+  padding: 0 3px;
+  border: 1px solid var(--node-border);
+  border-radius: 3px;
   color: var(--muted);
-  font: 0.5625rem monospace;
+  font: 0.5625rem/14px monospace;
   white-space: nowrap;
 }
-.port-name.in { left: 10px; }
-.port-name.out { right: 10px; }
+.port-name.in { left: 8px; }
+.port-name.out { right: 8px; }
 .region .port-name.lane { right: auto; transform: translate(-100%, -50%); }
 
 /* The entrance and the merge section of a region. */
@@ -187,7 +190,9 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 .patch-viewport .editable .react-flow__handle.port { cursor: crosshair; }
 .patch-viewport .connecting .react-flow__handle.port.fits { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
 .patch-viewport .connecting .react-flow__handle.port.misfit, .patch-viewport .connecting .port-name.misfit { opacity: .25; }
-.patch-viewport .connecting .port-name.fits { color: var(--text); }
+.patch-viewport .connecting .port-name.fits { color: var(--text); border-color: var(--accent); }
+/* Cables have tooltips also in a read-only patch, where React Flow gives them no pointer events. */
+.patch-viewport .react-flow__edge.inactive { pointer-events: visibleStroke; }
 
 .zoom { position: absolute; right: 16px; bottom: 15px; z-index: 5; display: flex; gap: 4px; }
 .zoom button {

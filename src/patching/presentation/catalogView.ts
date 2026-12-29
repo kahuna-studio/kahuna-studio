@@ -1,5 +1,6 @@
 import type { Catalog } from '../domain/Catalog';
 import { nodeTemplates, type NodeTemplate } from '../domain/NodeTemplate';
+import { displayName } from './displayName';
 
 /* View model of the catalog overlay: what can be added, grouped by kind and narrowed by the text
    the user typed. Pure functions. */
@@ -32,11 +33,11 @@ export function toCatalogView(
   filter: string,
   offers: (template: NodeTemplate) => boolean = () => true,
 ): CatalogGroup[] {
-  const needle = filter.trim().toLowerCase();
+  const needle = searchable(filter.trim());
   const matches = nodeTemplates(catalog)
     .filter(offers)
     .map(toEntry)
-    .filter((entry) => `${entry.name} ${entry.detail}`.toLowerCase().includes(needle));
+    .filter((entry) => searchable(`${entry.name} ${entry.detail}`).includes(needle));
 
   return Object.entries(GROUP_TITLES)
     .map(([kind, title]) => ({
@@ -51,15 +52,20 @@ export function toCatalogView(
 function toEntry(template: NodeTemplate): CatalogEntry {
   switch (template.kind) {
     case 'interface':
-      return { key: template.interface, name: template.interface, detail: 'interface', template };
+      return { key: template.interface, name: displayName(template.interface), detail: 'interface', template };
     case 'merge':
       return { key: `merge-${template.mode}`, name: `merge · ${template.mode}`, detail: 'merge', template };
     default:
-      return { key: template.unit, name: template.shortName, detail: template.unit, template };
+      return { key: template.unit, name: displayName(template.shortName), detail: template.unit, template };
   }
 }
 
 /* Names that start with the filter come first. */
 function rank(entry: CatalogEntry, needle: string): number {
-  return entry.name.toLowerCase().startsWith(needle) ? 0 : 1;
+  return searchable(entry.name).startsWith(needle) ? 0 : 1;
+}
+
+/* Finds names however their words are separated. */
+function searchable(text: string): string {
+  return displayName(text).toLowerCase();
 }

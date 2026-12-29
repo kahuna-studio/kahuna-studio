@@ -4,7 +4,7 @@ import type { PortInfo } from './portInfo';
 import { PortTooltip } from './PortTooltip';
 import type { TooltipSide } from './tooltipPlacement';
 
-const DELAY_MS = 350;
+export const TOOLTIP_DELAY_MS = 350;
 
 /**
  * The tooltip of a port: `anchor` goes onto every element it belongs to, `element` is to be rendered
@@ -21,7 +21,7 @@ export function usePortTooltip(info: PortInfo, problem: string | undefined, side
   const show = (event: PointerEvent) => {
     const element = event.currentTarget;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setTarget(element), DELAY_MS);
+    timer.current = window.setTimeout(() => setTarget(element), TOOLTIP_DELAY_MS);
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 

@@ -57,6 +57,7 @@ import {
   type WireView,
 } from './PatchView';
 import { ProblemList } from './ProblemList';
+import { useCableTooltip } from './useCableTooltip';
 import { usePatchShortcuts } from './usePatchShortcuts';
 import { usePortTooltip } from './usePortTooltip';
 
@@ -159,6 +160,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
   /* The catalog is open while this is set. */
   const [adding, setAdding] = useState<Adding | null>(null);
   const [loose, setLoose] = useState<LooseCable | null>(null);
+  const cableTooltip = useCableTooltip(view.wires);
 
   /* Leaving the patch closes the catalog. */
   if (!active && adding) setAdding(null);
@@ -258,6 +260,8 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       ref={area}
       onPointerMove={(event) => (pointer.current = { x: event.clientX, y: event.clientY })}
       onPointerLeave={() => (pointer.current = null)}
+      onPointerDown={cableTooltip.hide}
+      onWheel={cableTooltip.hide}
     >
       <InteractionContext.Provider value={interaction}>
         <ReactFlow
@@ -266,6 +270,9 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
           nodeTypes={NODE_TYPES}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
+          onEdgeMouseEnter={(event, edge) => cableTooltip.hover(event, edge.id)}
+          onEdgeMouseMove={(event, edge) => cableTooltip.hover(event, edge.id)}
+          onEdgeMouseLeave={cableTooltip.hide}
           onPaneClick={onPaneClick}
           onNodeDragStop={(_event, _node, dragged) => onDragStop(dragged)}
           onConnectStart={(_event, { nodeId, handleId, handleType }) =>
@@ -298,6 +305,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
           {grid && <Background variant={BackgroundVariant.Dots} gap={20} color="var(--node-border)" />}
         </ReactFlow>
       </InteractionContext.Provider>
+      {cableTooltip.element}
       <ProblemList check={check} canShow={(diagnostic) => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
       <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
       {editing && adding && (

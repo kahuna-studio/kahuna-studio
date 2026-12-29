@@ -23,6 +23,7 @@ import {
   type Stream,
 } from '../domain/Ports';
 import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
+import { displayName, portDisplayName, withoutIndex } from './displayName';
 import {
   FRAME_PADDING,
   layoutPatch,
@@ -33,7 +34,7 @@ import {
   type Frame,
   type Size,
 } from './patchLayout';
-import { portInfo, type PortInfo } from './portInfo';
+import { cableInfo, portInfo, type PortInfo } from './portInfo';
 
 /* View model of the patch editor: the nodes with their ports and regions, and the wires between them.
    Positions come from the layout of the patch; those it does not name are computed.
@@ -126,6 +127,8 @@ export interface WireView {
   isModulation: boolean;
   /** The edge of the patch that the wire draws. */
   edge: Edge;
+  /** What the editor tells about the cable. */
+  info: PortInfo;
 }
 
 interface Cable {
@@ -166,6 +169,8 @@ export function toPatchView(
     region: (node) => regionFrame(ports.get(node.id)!),
   }, layout);
   const parents = parentsOf(patchNodes);
+  const captions = new Map(patchNodes.map((node) => [node.id, captionOf(node, catalog)]));
+  const nodesById = new Map(patchNodes.map((node) => [node.id, node]));
 
   return {
     nodes: patchNodes.map((node) => ({
@@ -178,20 +183,25 @@ export function toPatchView(
         mergeSection: mergeSection(node, boxes, contentOrigin(ports.get(node.id)!)),
       }),
       ...(node.kind === 'merge' && { mergeMode: node.mode }),
-      caption: captionOf(node, catalog),
+      caption: captions.get(node.id)!,
       ...boxes.get(node.id)!,
       ...ports.get(node.id)!,
     })),
-    wires: cables.map(({ from, to, isModulation: modulates, edge }) => ({
-      id: `${from.node}.${portName(from)}${modulates ? '~>' : '->'}${to.node}.${portName(to)}`,
-      source: from.node,
-      sourcePort: portName(from),
-      target: to.node,
-      targetPort: portName(to),
-      kind: ports.get(from.node)!.outputs.find((port) => port.id === portName(from))?.stream.kind,
-      isModulation: modulates,
-      edge,
-    })),
+    wires: cables.map((cable) => {
+      const { from, to, isModulation: modulates, edge } = cable;
+      const output = ports.get(from.node)!.outputs.find((port) => port.id === portName(from));
+      return {
+        id: `${from.node}.${portName(from)}${modulates ? '~>' : '->'}${to.node}.${portName(to)}`,
+        source: from.node,
+        sourcePort: portName(from),
+        target: to.node,
+        targetPort: portName(to),
+        kind: output?.stream.kind,
+        isModulation: modulates,
+        edge,
+        info: infoOfCable(cable, captions, output, describeNode(nodesById.get(from.node)!, catalog)?.outputs ?? []),
+      };
+    }),
   };
 }
 
@@ -265,9 +275,25 @@ function portsOf(
   return { inputs: inputViews, outputs: outputRows(outputs, top, firstOutputRow, inputViews) };
 }
 
+function infoOfCable(
+  { from, to, isModulation: modulates, edge }: Cable,
+  captions: ReadonlyMap<string, string>,
+  output: PortView | undefined,
+  described: PortDescription[],
+): PortInfo {
+  return cableInfo({
+    from: { unit: captions.get(from.node)!, port: portDisplayName(portName(from)) },
+    to: { unit: captions.get(to.node)!, port: portDisplayName(portName(to)) },
+    stream: output?.stream ?? {},
+    range: output?.range,
+    options: described.find((candidate) => candidate.name === from.port)?.options,
+    ...(modulates && { offsets: { low: edge.low ?? 0, high: edge.high ?? 0 } }),
+  });
+}
+
 /* The connections of a variadic input, such as `in[1]`, share the description of `in`. */
 function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: PortDescription[]) {
-  const description = described.find((candidate) => candidate.name === port.id.replace(/\[\d+\]$/, ''));
+  const description = described.find((candidate) => candidate.name === withoutIndex(port.id));
   const patchValue = port.value?.isSet ? port.value.current : undefined;
   const modulation = modulationOf(port);
   const { range } = port;
@@ -336,11 +362,11 @@ function listPorts(described: PortDescription[], connected: Port[], openInputs: 
     const variadic = arity === 'variadic';
     const open = variadic && openInputs ? [name] : [];
     const ids = variadic && indexed.length > 0 ? [...indexed, ...open] : [name];
-    return ids.map((id) => ({ id, name: id, stream: streamOf(port), ...(variadic && { variadic }) }));
+    return ids.map((id) => ({ id, name: portDisplayName(id), stream: streamOf(port), ...(variadic && { variadic }) }));
   });
   const unknown = [...new Set(connected.map(portName))]
     .filter((id) => !known.some((port) => port.id === id))
-    .map((id) => ({ id, name: id, stream: {} }));
+    .map((id) => ({ id, name: portDisplayName(id), stream: {} }));
   return [...known, ...unknown];
 }
 
@@ -434,13 +460,12 @@ function heightOfRows(rows: number): number {
 function captionOf(node: PatchNode, catalog: Catalog): string {
   switch (node.kind) {
     case 'interface':
-      return node.interface;
+      return displayName(node.interface);
     case 'merge':
       return `merge · ${node.mode}`;
     default: {
       const name = catalog.units.find((candidate) => candidate.unit === unitOf(node))?.shortName;
-      const caption = name ?? `${unitOf(node)} (unknown)`;
-      return caption;
+      return name === undefined ? `${unitOf(node)} (unknown)` : displayName(name);
     }
   }
 }

@@ -30,8 +30,26 @@ describe('toPatchView', () => {
       { label: 'Value type', value: 'bool' },
       { label: 'Connection', value: 'required' },
     ]));
-    expect(node('vca_0').inputs[1].info.name).toBe('in[1]');
+    expect(node('vca_0').inputs[1].info.name).toBe('in');
     expect(node('vca_0').inputs[1].info.note).toBeUndefined();
+  });
+
+  it('names units and ports with spaces and without the index of a variadic input', () => {
+    expect(node('midi_in_0').caption).toBe('midi in');
+    expect(node('freq_0').caption).toBe('to freq');
+    expect(node('freq_0').inputs[0].name).toBe('midi events');
+    expect(node('vca_0').inputs.map((port) => port.name)).toEqual(['in', 'in']);
+  });
+
+  it('tells about every cable where it leads and what it carries', () => {
+    const wire = view.wires.find((candidate) => candidate.id === 'sine_0.out->vca_0.in[0]')!;
+
+    expect(wire.info.facts).toEqual(expect.arrayContaining([
+      { label: 'From', value: 'sine · out' },
+      { label: 'To', value: 'multiply · in' },
+      { label: 'Stream', value: 'signal' },
+      { label: 'Value type', value: 'f32' },
+    ]));
   });
 
   it('shows a variadic input once per connection', () => {
