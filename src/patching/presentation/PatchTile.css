@@ -214,30 +214,3 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   font: 0.5625rem monospace;
   letter-spacing: 1px;
 }
-
-.rename {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  z-index: 10;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 8px;
-  border: 1px solid var(--node-border);
-  border-radius: 6px;
-  background: var(--canvas);
-  font: 0.625rem monospace;
-  color: var(--muted);
-}
-.rename input {
-  width: 220px;
-  padding: 6px 9px;
-  background: var(--ctl-bg);
-  border: 1px solid var(--ctl-border);
-  border-radius: 4px;
-  outline: none;
-}
-.rename input:focus { border-color: var(--accent); }
-.rename [role="alert"] { color: var(--deny); }

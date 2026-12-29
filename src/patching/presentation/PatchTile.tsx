@@ -76,7 +76,6 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
     setLanes: (id, lanes) => patching.setLanes(id, lanes, drawn),
     connect: (from, to) => patching.connect(from, to, drawn),
     addConnected: (template, placement, cable) => patching.addConnectedNode(template, placement, cable, drawn),
-    rename: (id, newId) => patching.renameNode(id, newId, drawn),
     modulate: (from, to, startValue, sourceRange) => patching.modulate(from, to, startValue, sourceRange, drawn),
     setOffset: (cable, bound, offset) => patching.setOffset(cable, bound, offset, drawn),
     setDefault: (port, value) => patching.setDefault(port, value, drawn),

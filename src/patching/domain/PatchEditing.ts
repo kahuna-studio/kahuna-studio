@@ -1,7 +1,6 @@
 /* Changes of a patch and its layout. Every function returns a new document and leaves the given one
    as it is; objects that are touched are copied, so that fields the types don't name are kept. */
 
-import { err, ok, type Result } from '../../shared/domain/Result';
 import type { PatchLayout, Position } from './Layout';
 import {
   allNodes,
@@ -30,11 +29,6 @@ export interface InputTarget {
   readonly reference: PortReference;
   readonly variadic: boolean;
 }
-
-export type RenameError = 'invalid-id' | 'id-taken';
-
-/* What can stand in front of the dot of a port reference. */
-const NODE_ID = /^[A-Za-z_][A-Za-z0-9_-]*$/;
 
 /** Adds a node made from `template` at the end of a container and names it. */
 export function addNode(
@@ -137,33 +131,6 @@ export function disconnect(patch: PatchDocument, cables: readonly Edge[]): Patch
 
   const kept = (patch.edges ?? []).filter((edge) => !removed.includes(edge));
   return { ...patch, edges: renumberInputs(kept, removed) };
-}
-
-/** Gives a node another id and updates every reference to it, in the edges and the defaults. */
-export function renameNode(patch: PatchDocument, id: string, newId: string): Result<PatchDocument, RenameError> {
-  if (!NODE_ID.test(newId)) return err('invalid-id');
-  if (newId === id) return ok(patch);
-  if (allNodes(patch).some((node) => node.id === newId)) return err('id-taken');
-
-  const renamed = (reference: PortReference) =>
-    parsePortReference(reference)?.node === id ? `${newId}${reference.slice(id.length)}` : reference;
-
-  return ok({
-    ...patch,
-    nodes: withId(patch.nodes, id, newId),
-    ...(patch.edges && {
-      edges: patch.edges.map((edge) => ({ ...edge, from: renamed(edge.from), to: renamed(edge.to) })),
-    }),
-    ...(patch.defaults && {
-      defaults: Object.fromEntries(Object.entries(patch.defaults).map(([port, value]) => [renamed(port), value])),
-    }),
-  });
-}
-
-/** Moves the stored position of a renamed node to its new id, over one left there by an earlier node. */
-export function renamePosition(layout: PatchLayout, id: string, newId: string): PatchLayout {
-  const { [id]: position, [newId]: _stale, ...others } = layout.nodes ?? {};
-  return { ...layout, nodes: { ...others, ...(position && { [newId]: position }) } };
 }
 
 /**
@@ -296,13 +263,6 @@ function withLanes(nodes: readonly PatchNode[], id: string, lanes: number): Patc
   return nodes.map((node) => {
     if (node.kind !== 'region') return node;
     return node.id === id ? { ...node, lanes } : { ...node, nodes: withLanes(node.nodes, id, lanes) };
-  });
-}
-
-function withId(nodes: readonly PatchNode[], id: string, newId: string): PatchNode[] {
-  return nodes.map((node) => {
-    const renamed = node.id === id ? { ...node, id: newId } : node;
-    return renamed.kind === 'region' ? { ...renamed, nodes: withId(renamed.nodes, id, newId) } : renamed;
   });
 }
 

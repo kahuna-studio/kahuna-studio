@@ -16,8 +16,6 @@ import {
   disconnect,
   modulate,
   moveToContainers,
-  renameNode,
-  renamePosition,
   setOffset,
   setDefault,
   setLanes,
@@ -27,7 +25,6 @@ import {
   type ContainerId,
   type InputTarget,
   type Positions,
-  type RenameError,
 } from '../domain/PatchEditing';
 import type { PatchCompiler } from './PatchCompiler';
 import type { PatchRepository } from './PatchRepository';
@@ -219,20 +216,6 @@ export class PatchService {
       if (patch === state.patch) return state;
       return { patch, layout: withoutPositions(withPositions(state.layout, drawn), deletedIds) };
     });
-  }
-
-  public renameNode(id: string, newId: string, drawn: Positions): Result<void, RenameError> {
-    let result: Result<void, RenameError> = ok(undefined);
-    this.edit((state) => {
-      const renamed = renameNode(state.patch, id, newId);
-      if (!renamed.ok) {
-        result = err(renamed.error);
-        return state;
-      }
-      if (renamed.value === state.patch) return state;
-      return { patch: renamed.value, layout: renamePosition(withPositions(state.layout, drawn), id, newId) };
-    });
-    return result;
   }
 
   public undo(): void {

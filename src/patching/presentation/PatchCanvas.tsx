@@ -36,9 +36,8 @@ import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import type { PortDescription } from '../domain/Catalog';
 import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, PortReference } from '../domain/Patch';
-import { isLaneCount, type InputTarget, type RenameError } from '../domain/PatchEditing';
+import { isLaneCount, type InputTarget } from '../domain/PatchEditing';
 import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
-import type { Result } from '../../shared/domain/Result';
 import { NodeCatalog } from './NodeCatalog';
 import { NumberValue } from './NumberValue';
 import { markPatch, nodesConcerned, type PatchMarks } from './patchMarks';
@@ -58,7 +57,6 @@ import {
   type WireView,
 } from './PatchView';
 import { ProblemList } from './ProblemList';
-import { RenameField } from './RenameField';
 import { usePatchShortcuts } from './usePatchShortcuts';
 import { usePortTooltip } from './usePortTooltip';
 
@@ -91,7 +89,6 @@ export interface PatchEditing {
   setDefault: (port: PortReference, value: DefaultValue | undefined) => void;
   /** Returns the id of the new node. */
   addConnected: (template: NodeTemplate, placement: Placement, cable: NewNodeCable) => string | null;
-  rename: (id: string, newId: string) => Result<void, RenameError>;
   remove: (ids: string[], cables: PatchEdge[]) => void;
   undo: () => void;
   redo: () => void;
@@ -123,8 +120,6 @@ interface Interaction {
   /** The ports that can take the cable being drawn; `null` while none is drawn. */
   completing: ReadonlySet<string> | null;
   connectable: boolean;
-  /** `null` if nodes cannot be renamed. */
-  startRenaming: ((id: string) => void) | null;
   /** `null` if merges cannot be replaced. */
   startReplacing: ((merge: NodeView) => void) | null;
   /** `null` if values cannot be changed. */
@@ -135,14 +130,13 @@ const InteractionContext = createContext<Interaction>({
   marks: { nodes: new Map(), ports: new Map(), wires: new Set() },
   completing: null,
   connectable: false,
-  startRenaming: null,
   startReplacing: null,
   editing: null,
 });
 
 /**
  * The patch on a canvas that can be panned and zoomed. With `editing`, a click on empty canvas
- * opens the catalog, nodes can be selected, moved, renamed and deleted, cables can be drawn
+ * opens the catalog, nodes can be selected, moved and deleted, cables can be drawn
  * between ports and removed, and values of inputs and offsets of modulations can be changed.
  * The errors of the patch are marked where they are and listed.
  */
@@ -165,11 +159,9 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
   /* The catalog is open while this is set. */
   const [adding, setAdding] = useState<Adding | null>(null);
   const [loose, setLoose] = useState<LooseCable | null>(null);
-  const [renaming, setRenaming] = useState<string | null>(null);
 
-  /* Leaving the patch closes the catalog and the renaming field. */
+  /* Leaving the patch closes the catalog. */
   if (!active && adding) setAdding(null);
-  if (!active && renaming) setRenaming(null);
 
   /* What the catalog is opened for at a point of the screen. */
   const addingAt = useCallback((point: PatchPosition, cable?: LooseCable): Adding => {
@@ -194,18 +186,13 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       const middle = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
       setAdding(addingAt(pointer.current ?? middle));
     },
-    onRename: () => {
-      const selected = flow.getNodes().filter((node) => node.selected);
-      if (selected.length === 1) setRenaming(selected[0].id);
-    },
   }), [addingAt, editing, flow, view]);
-  usePatchShortcuts(active && editing !== null && adding === null && renaming === null, handlers);
+  usePatchShortcuts(active && editing !== null && adding === null, handlers);
 
   const interaction = useMemo<Interaction>(() => ({
     marks,
     completing: loose && portsCompleting(view, loose),
     connectable: editing !== null,
-    startRenaming: editing && setRenaming,
     startReplacing: editing && ((merge: NodeView) =>
       setAdding({ placement: { container: null, position: merge }, mergesOnly: true, replaced: merge })),
     editing,
@@ -258,15 +245,6 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       if (id) selectOnly(id);
     }
     setAdding(null);
-  };
-
-  const rename = (id: string, newId: string) => {
-    const result = editing!.rename(id, newId);
-    if (result.ok) {
-      selectOnly(newId);
-      setRenaming(null);
-    }
-    return result;
   };
 
   const show = (diagnostic: Diagnostic) => void flow.fitView({
@@ -322,9 +300,6 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       </InteractionContext.Provider>
       <ProblemList check={check} canShow={(diagnostic) => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
       <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
-      {editing && renaming && (
-        <RenameField id={renaming} onRename={(newId) => rename(renaming, newId)} onClose={() => setRenaming(null)} />
-      )}
       {editing && adding && (
         <NodeCatalog
           catalog={editing.catalog}
@@ -477,10 +452,10 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
 }
 
 function NodeHeader({ view }: { view: NodeView }) {
-  const { marks, startRenaming, startReplacing } = useContext(InteractionContext);
+  const { marks, startReplacing } = useContext(InteractionContext);
 
   return (
-    <header title={marks.nodes.get(view.id)} onDoubleClick={startRenaming ? () => startRenaming(view.id) : undefined}>
+    <header title={marks.nodes.get(view.id)}>
       <strong>{view.caption}</strong>
       {view.lanes !== undefined && <Lanes id={view.id} lanes={view.lanes} />}
       {view.mergeMode && startReplacing && (
@@ -493,7 +468,6 @@ function NodeHeader({ view }: { view: NodeView }) {
             event.stopPropagation();
             startReplacing(view);
           }}
-          onDoubleClick={(event) => event.stopPropagation()}
         >
           ⇄
         </button>
@@ -507,7 +481,7 @@ function Lanes({ id, lanes }: { id: string; lanes: number }) {
   const { editing } = useContext(InteractionContext);
 
   return (
-    <span className="lanes" onDoubleClick={(event) => event.stopPropagation()}>
+    <span className="lanes">
       {editing ? (
         <NumberValue
           label={`Lanes of ${id}`}

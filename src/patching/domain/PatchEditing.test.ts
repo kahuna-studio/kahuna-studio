@@ -9,8 +9,6 @@ import {
   disconnect,
   modulate,
   moveToContainers,
-  renameNode,
-  renamePosition,
   setOffset,
   setDefault,
   setLanes,
@@ -154,33 +152,6 @@ describe('disconnect', () => {
     const cable = patch.edges!.find((edge) => edge.to === 'vca_0.in[0]')!;
 
     expect(inputsOf(disconnect(patch, [cable]), 'vca_0')).toEqual(['adsr_0.envelope > vca_0.in[0]']);
-  });
-});
-
-describe('renameNode', () => {
-  it('updates the node, its cables and its port values', () => {
-    const withDefault = { ...patch, defaults: { 'adsr_0.release': 1 } };
-
-    const result = renameNode(withDefault, 'adsr_0', 'envelope');
-    const changed = (result as { value: PatchDocument }).value;
-
-    expect(containersOf(changed).get('envelope')).toBe('voices_0');
-    expect(ids(changed)).not.toContain('adsr_0');
-    expect(inputsOf(changed, 'envelope')).toEqual(['gate_0.out > envelope.gate']);
-    expect(changed.edges!.map((edge) => edge.from)).toContain('envelope.envelope');
-    expect(changed.defaults).toEqual({ 'envelope.release': 1 });
-  });
-
-  it('refuses an id that is taken or cannot be referred to', () => {
-    expect(renameNode(patch, 'adsr_0', 'sine_0')).toEqual({ ok: false, error: 'id-taken' });
-    expect(renameNode(patch, 'adsr_0', 'my env')).toEqual({ ok: false, error: 'invalid-id' });
-    expect(renameNode(patch, 'adsr_0', 'a.b')).toEqual({ ok: false, error: 'invalid-id' });
-  });
-
-  it('moves the stored position along', () => {
-    const layout = { nodes: { adsr_0: { x: 1, y: 2 }, stale: { x: 3, y: 4 } } };
-
-    expect(renamePosition(layout, 'adsr_0', 'stale')).toEqual({ nodes: { stale: { x: 1, y: 2 } } });
   });
 });
 

@@ -7,7 +7,6 @@ export interface PatchShortcutHandlers {
   onRedo: () => void;
   onDelete: () => void;
   onAdd: () => void;
-  onRename: () => void;
 }
 
 /** The keys that change the patch. They work while `enabled`, i.e. while the patch is in front. */
@@ -33,6 +32,5 @@ function handlerFor(event: KeyboardEvent, handlers: PatchShortcutHandlers): (() 
   if (isCommand(event, 'z', { shift: true }) || (!isMac() && isCommand(event, 'y'))) return handlers.onRedo;
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
   if (event.key === 'Delete' || event.key === 'Backspace') return handlers.onDelete;
-  if (event.key === 'F2' || event.key === 'r') return handlers.onRename;
   return event.key === '/' ? handlers.onAdd : null;
 }

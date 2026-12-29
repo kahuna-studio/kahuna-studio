@@ -312,13 +312,4 @@ describe('PatchService', () => {
     service.remove([], connected.edges!, drawn);
     expect(ready().patch.edges).toEqual([]);
   });
-
-  it('renames a node with its position, or says why it cannot', async () => {
-    const { service, ready } = await setUpEditable();
-    service.addNode(sine, placement, drawn);
-
-    expect(service.renameNode('sine_0', 'midi_in_0', drawn)).toEqual({ ok: false, error: 'id-taken' });
-    expect(service.renameNode('sine_0', 'carrier', drawn)).toEqual({ ok: true, value: undefined });
-    expect(ready().layout).toEqual({ nodes: { midi_in_0: { x: 0, y: 0 }, carrier: { x: 10, y: 20 } } });
-  });
 });
