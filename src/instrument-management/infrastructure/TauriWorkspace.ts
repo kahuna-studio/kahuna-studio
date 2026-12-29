@@ -22,8 +22,8 @@ export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Pro
  * The recent list is kept in the given store (in the app a file in the user's config directory) as
  * paths with the last known name. The metadata is read from `instrument.toml` every time the list is
  * shown, so names stay current; instruments that were moved or deleted are dropped from the list.
- * Examples are written by the backend to the app cache directory and are read-only; "save as"
- * copies the whole directory of an example or instrument.
+ * Examples are written by the backend to the app cache directory, anew whenever one is opened;
+ * "save as" copies the whole directory of an example or instrument.
  */
 export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   private readonly invoke: Invoke;
@@ -54,12 +54,16 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   public async load(path: string): Promise<Instrument> {
-    const found = await this.inspect(path);
+    let found = await this.inspect(path);
+    if (found.status === 'found' && found.example) {
+      await this.invoke('reset_example', { path });
+      found = await this.inspect(path);
+    }
     if (found.status === 'missing') throw new Error(`No instrument at ${path}`);
     if (found.status === 'invalid') throw new Error(found.message);
 
-    const instrument = toInstrument(path, found.metadata, found.readOnly);
-    if (!found.readOnly) this.remember({ path, name: instrument.name });
+    const instrument = toInstrument(path, found.metadata, found.example);
+    if (!found.example) this.remember({ path, name: instrument.name });
     return instrument;
   }
 
@@ -169,7 +173,7 @@ interface RememberedInstrument {
 
 /** What the backend command `read_instrument` answers. */
 type BackendStatus =
-  | { status: 'found'; metadata: InstrumentMetadata; readOnly: boolean }
+  | { status: 'found'; metadata: InstrumentMetadata; example: boolean }
   | { status: 'missing' }
   | { status: 'invalid'; message: string };
 
@@ -182,7 +186,7 @@ function storedText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
-function toInstrument(path: string, metadata: InstrumentMetadata, readOnly: boolean): Instrument {
+function toInstrument(path: string, metadata: InstrumentMetadata, example: boolean): Instrument {
   const checked = <T>(field: string, result: Result<T, unknown>): T => {
     if (!result.ok) throw new Error(`The ${field} of the instrument at ${path} is not valid.`);
     return result.value;
@@ -194,7 +198,7 @@ function toInstrument(path: string, metadata: InstrumentMetadata, readOnly: bool
     handle: checked('handle', parseInstrumentHandle(metadata.handle)),
     creator: checked('creator', parseCreatorHandle(metadata.creator)),
     version: checked('version', parseVersion(metadata.version)),
-    access: readOnly ? 'read-only' : 'editable',
+    access: example ? 'example' : 'editable',
   };
 }
 

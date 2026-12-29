@@ -46,6 +46,7 @@ pub fn run() {
             copy_instrument,
             move_instrument,
             list_examples,
+            reset_example,
             read_patch,
             save_patch,
             read_app_file,
@@ -196,6 +197,12 @@ fn list_examples(app: AppHandle) -> Result<Vec<String>, String> {
     instruments::prepare_examples(&cache_directory(&app)?).map_err(|e| e.to_string())
 }
 
+/// Writes the example at `path` anew, dropping whatever was changed in it.
+#[command]
+fn reset_example(app: AppHandle, path: String) -> Result<(), String> {
+    instruments::reset_example(&cache_directory(&app)?, Path::new(&path))
+}
+
 /// The texts of the patch and layout files of the instrument at `path`.
 #[command]
 fn read_patch(path: String) -> Result<PatchFiles, String> {
@@ -204,9 +211,8 @@ fn read_patch(path: String) -> Result<PatchFiles, String> {
 
 /// Writes the patch of the instrument at `path` and, if given, its layout.
 #[command]
-fn save_patch(app: AppHandle, path: String, patch: String, layout: Option<String>) -> Result<(), String> {
-    let examples = instruments::examples_directory(&cache_directory(&app)?);
-    instruments::save_patch(Path::new(&path), &examples, &patch, layout.as_deref())
+fn save_patch(path: String, patch: String, layout: Option<String>) -> Result<(), String> {
+    instruments::save_patch(Path::new(&path), &patch, layout.as_deref())
 }
 
 /// The contents of a file in the app's config directory, or `None` if it does not exist yet.

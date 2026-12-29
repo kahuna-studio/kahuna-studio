@@ -23,8 +23,8 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
   const view = toDetailsView(instrument);
   const attention = useAttentionOnRefusedLeaving();
 
-  const close = () => {
-    const result = session.close();
+  const close = async () => {
+    const result = await session.close();
     if (!result.ok && result.error === 'unsaved-changes') setConfirmingClose(true);
   };
 
@@ -40,14 +40,14 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
         <p className="instrument-identity">
           <span>{view.identity}</span>
           <span className="pill">{view.version}</span>
-          {view.readOnly && <span className="badge">Read-only</span>}
+          {view.example && <span className="badge">Example</span>}
           {details.modified && <span className="badge accent">Modified</span>}
         </p>
       </header>
 
-      {view.readOnly && (
+      {view.example && (
         <p className="notice">
-          Examples are read-only. Use <strong>Save as …</strong> to create your own editable copy.
+          Changes to an example are not kept. <strong>Keep a copy …</strong> makes it your own instrument.
         </p>
       )}
 
@@ -56,8 +56,8 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
         setField={details.setField}
         leaveField={details.leaveField}
         chooseDirectory={details.chooseDirectory}
-        target={view.readOnly ? instrument.location : details.target}
-        disabled={view.readOnly}
+        target={view.example ? instrument.location : details.target}
+        disabled={view.example}
       >
         {details.asksForActionOnDirectoryChange && (
           <DirectoryChangeActionSelector
@@ -73,17 +73,19 @@ export function DetailsPanel({ instrument, details, onSaveAs }: DetailsPanelProp
           <span>Unsaved changes will be lost.</span>
           <span className="spacer" />
           <button className="btn" type="button" onClick={() => setConfirmingClose(false)}>Keep editing</button>
-          <button className="btn danger" type="button" onClick={() => session.close({ discardChanges: true })}>
+          <button className="btn danger" type="button" onClick={() => void session.close({ discardChanges: true })}>
             Discard and close
           </button>
         </footer>
       ) : (
         <footer className="panel-actions">
-          <button className="btn" type="button" onClick={close}>Close instrument</button>
+          <button className="btn" type="button" onClick={() => void close()}>Close instrument</button>
           <span className="spacer" />
           {details.modified && <button className="btn ghost" type="button" onClick={details.revert}>Revert</button>}
-          <button className={`btn ${view.readOnly ? 'primary' : ''}`} type="button" onClick={onSaveAs}>Save as …</button>
-          {!view.readOnly && (
+          <button className={`btn ${view.example ? 'primary' : ''}`} type="button" onClick={onSaveAs}>
+            {view.example ? 'Keep a copy …' : 'Save as …'}
+          </button>
+          {!view.example && (
             <button className="btn primary" type="submit" disabled={!details.modified || details.saving}>Save</button>
           )}
         </footer>

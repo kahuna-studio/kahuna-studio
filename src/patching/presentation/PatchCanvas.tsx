@@ -93,6 +93,7 @@ export interface PatchEditing {
   remove: (ids: string[], cables: PatchEdge[]) => void;
   undo: () => void;
   redo: () => void;
+  revert: () => void;
 }
 
 interface PatchCanvasProps {
@@ -178,6 +179,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
   const handlers = useMemo(() => ({
     onUndo: () => editing?.undo(),
     onRedo: () => editing?.redo(),
+    onRevert: () => editing?.revert(),
     onDelete: () => editing?.remove(
       flow.getNodes().filter((node) => node.selected).map((node) => node.id),
       view.wires.filter((wire) => flow.getEdge(wire.id)?.selected).map((wire) => wire.edge),

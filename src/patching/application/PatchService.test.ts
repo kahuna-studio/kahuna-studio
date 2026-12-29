@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryEventBus } from '../../infrastructure/InMemoryEventBus';
 import type { InstrumentEvent, InstrumentReference } from '../../instrument-management';
 import defaultPatch from '../domain/defaultPatch.json';
@@ -8,9 +8,9 @@ import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
 import type { PatchCompiler } from './PatchCompiler';
 import type { PatchRepository } from './PatchRepository';
-import { PatchService, type LoadedPatch } from './PatchService';
+import { AUTO_SAVE_DELAY_MS, PatchService, type LoadedPatch } from './PatchService';
 
-const example: InstrumentReference = { location: '/opt/x', name: 'X', handle: 'x', access: 'read-only' };
+const example: InstrumentReference = { location: '/opt/x', name: 'X', handle: 'x', access: 'example' };
 const copy: InstrumentReference = { location: '/home/y', name: 'Y', handle: 'y', access: 'editable' };
 const at = new Date();
 const stored: PatchDocument = { nodes: [{ kind: 'interface', id: 'midi_in_0', interface: 'midi_in' }] };
@@ -26,13 +26,14 @@ function setUp(
   const saves: unknown[] = [];
   const repository: PatchRepository = {
     load: async () => ({ patch: await load(), layout: null }),
-    save: async (...saved) => {
-      saves.push(saved);
+    save: async (path, patch, layout) => {
+      saves.push([path, patch, layout]);
+      return 'saved';
     },
   };
   const service = new PatchService(events, repository, compiler, events);
   const open = () => events.publish({ type: 'InstrumentOpened', occurredAt: at, instrument });
-  return { events, service, open, saves, changes };
+  return { events, service, open, saves, changes, repository };
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve));
@@ -156,10 +157,10 @@ describe('PatchService', () => {
     const { service, open } = setUp(() => Promise.resolve(stored));
 
     open();
-    expect(service.loaded.get()).toMatchObject({ status: 'loading', readOnly: true });
+    expect(service.loaded.get()).toMatchObject({ status: 'loading', example: true });
     await settled();
 
-    expect(service.loaded.get()).toMatchObject({ status: 'ready', patch: stored, readOnly: true });
+    expect(service.loaded.get()).toMatchObject({ status: 'ready', patch: stored, example: true });
   });
 
   it('gives an instrument without a patch the default one', async () => {
@@ -189,13 +190,10 @@ describe('PatchService', () => {
     expect(saves).toEqual([[copy.location, stored, null]]);
   });
 
-  it('saves nothing of a read-only instrument, or without a loaded patch', async () => {
-    const { service, open, saves } = setUp(() => Promise.resolve(stored));
+  it('saves nothing without a loaded patch', async () => {
+    const { service, saves } = setUp(() => Promise.resolve(stored));
 
     expect(await service.save()).toEqual({ ok: false, error: 'nothing-loaded' });
-    open();
-    await settled();
-    expect(await service.save()).toEqual({ ok: false, error: 'read-only' });
     expect(saves).toEqual([]);
   });
 
@@ -205,7 +203,7 @@ describe('PatchService', () => {
     await settled();
 
     events.publish({ type: 'InstrumentSavedAs', occurredAt: at, instrument: copy, previous: example });
-    expect(service.loaded.get()).toMatchObject({ instrument: copy, readOnly: false, patch: stored });
+    expect(service.loaded.get()).toMatchObject({ instrument: copy, example: false, patch: stored });
 
     events.publish({ type: 'InstrumentClosed', occurredAt: at, instrument: copy });
     expect(service.loaded.get()).toBeNull();
@@ -262,13 +260,86 @@ describe('PatchService', () => {
     expect(saves[1]).toEqual([copy.location, stored, {}]);
   });
 
-  it('does not edit a read-only patch', async () => {
-    const { service, open } = setUp(() => Promise.resolve(stored));
-    open();
-    await settled();
+  describe('auto-save', () => {
+    afterEach(() => vi.useRealTimers());
 
-    expect(service.addNode(sine, placement, drawn)).toBeNull();
-    expect(service.hasUnsavedChanges()).toBe(false);
+    async function setUpTimed() {
+      const setup = await setUpEditable();
+      vi.useFakeTimers();
+      const wait = () => vi.advanceTimersByTimeAsync(AUTO_SAVE_DELAY_MS);
+      return { ...setup, wait };
+    }
+
+    it('saves once, shortly after the last edit', async () => {
+      const { service, saves, ready, wait } = await setUpTimed();
+
+      service.addNode(sine, placement, drawn);
+      service.addNode(sine, placement, drawn);
+      expect(saves).toEqual([]);
+      await wait();
+
+      expect(saves).toEqual([[copy.location, ready().patch, ready().layout]]);
+      expect(service.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('writes what is pending when flushed, and nothing otherwise', async () => {
+      const { service, saves } = await setUpTimed();
+
+      await service.flush();
+      expect(saves).toEqual([]);
+      service.addNode(sine, placement, drawn);
+      await service.flush();
+
+      expect(saves).toHaveLength(1);
+    });
+
+    it('pauses if the files were changed by somebody else, until the user overwrites them', async () => {
+      const { service, repository, ready, wait } = await setUpTimed();
+      const written: boolean[] = [];
+      repository.save = async (_path, _patch, _layout, expected) => {
+        written.push(!expected);
+        return expected ? 'changed-on-disk' : 'saved';
+      };
+
+      service.addNode(sine, placement, drawn);
+      await wait();
+      expect(ready().saveProblem).toEqual({ kind: 'changed-on-disk' });
+      service.addNode(sine, placement, drawn);
+      await wait();
+      expect(written).toEqual([false]);
+
+      await service.overwrite();
+
+      expect(written).toEqual([false, true]);
+      expect(ready()).toMatchObject({ saveProblem: null, modified: false });
+    });
+
+    it('keeps the reason if the patch cannot be written', async () => {
+      const { service, repository, ready, wait } = await setUpTimed();
+      repository.save = () => Promise.reject(new Error('Disk full'));
+      vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+
+      service.addNode(sine, placement, drawn);
+      await wait();
+
+      expect(ready().saveProblem).toEqual({ kind: 'failed', reason: 'Disk full' });
+      expect(service.hasUnsavedChanges()).toBe(true);
+    });
+
+    it('reverts to the opened state, as an edit that can be undone', async () => {
+      const { service, ready } = await setUpTimed();
+      service.addNode(sine, placement, drawn);
+      const edited = ready().patch;
+      await service.flush();
+      expect(service.isChangedSinceOpened()).toBe(true);
+
+      service.revertToOpened();
+      expect(ready().patch).toEqual(stored);
+      expect(service.isChangedSinceOpened()).toBe(false);
+      service.undo();
+
+      expect(ready().patch).toBe(edited);
+    });
   });
 
   it('saves unsaved edits into the copy made by save as', async () => {

@@ -62,7 +62,11 @@ export async function createServices() {
   const patching = new PatchService(events, patchRepository, patchCompiler, events);
   const session = new InstrumentSession(workspace, events);
 
-  // Closing or switching instruments must not lose unsaved patch edits.
+  // The patch is saved automatically; it is only unsaved work if it could not be written.
+  session.attachDocument({
+    flush: () => patching.flush(),
+    isChangedSinceOpened: () => patching.isChangedSinceOpened(),
+  });
   session.trackUnsavedWork({
     isUnsaved: () => patching.hasUnsavedChanges(),
     save: () => savePatch(patching),
@@ -103,7 +107,7 @@ function openCloseGuard(): CloseGuard {
 
 async function savePatch(patching: PatchService): Promise<void> {
   const saved = await patching.save();
-  if (!saved.ok) throw new Error('The patch cannot be saved.');
+  if (!saved.ok) throw new Error('The patch cannot be saved: see the patch for the reason.');
 }
 
 function openStorage(fileName: string): Promise<JsonStore> {

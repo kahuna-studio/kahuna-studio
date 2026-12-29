@@ -20,7 +20,7 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
 
   const open = (path: string) => {
     session.open(path)
-      .then((result) => !result.ok && notify.error(SESSION_MESSAGES[result.error]))
+      .then((result) => !result.ok && result.error !== 'cancelled' && notify.error(SESSION_MESSAGES[result.error]))
       .catch((error: Error) => notify.error(error.message));
   };
   const openFromDisk = () => {

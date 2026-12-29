@@ -4,14 +4,14 @@ import './InstallationNotice.css';
 
 interface Props {
   installation: Installation;
-  /** An update restarts the Studio. */
-  hasUnsavedWork: () => boolean;
+  /** An update restarts the Studio; this says whether what is open may be left for that. */
+  prepareRestart: () => Promise<{ ok: true } | { ok: false; error: 'unsaved-changes' | 'cancelled' }>;
 }
 
 /** Shows the setup of the toolchain while it runs, and offers newer releases. */
-export function InstallationNotice({ installation, hasUnsavedWork }: Props) {
+export function InstallationNotice({ installation, prepareRestart }: Props) {
   const setup = useSetup(installation);
-  const update = useUpdate(installation, hasUnsavedWork);
+  const update = useUpdate(installation, prepareRestart);
 
   if (setup.message === null && update.message === null) return null;
   return (
@@ -25,7 +25,7 @@ export function InstallationNotice({ installation, hasUnsavedWork }: Props) {
       {update.message !== null && (
         <p>
           <span>{update.message}</span>
-          <button onClick={update.install} disabled={update.installing}>Install and restart</button>
+          <button onClick={() => void update.install()} disabled={update.installing}>Install and restart</button>
           <button onClick={update.dismiss} disabled={update.installing}>Later</button>
         </p>
       )}
@@ -48,7 +48,7 @@ function useSetup(installation: Installation) {
   return { ...state, retry: prepare };
 }
 
-function useUpdate(installation: Installation, hasUnsavedWork: () => boolean) {
+function useUpdate(installation: Installation, prepareRestart: Props['prepareRestart']) {
   const [message, setMessage] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
 
@@ -60,9 +60,10 @@ function useUpdate(installation: Installation, hasUnsavedWork: () => boolean) {
       .catch(() => {});
   }, [installation]);
 
-  const install = () => {
-    if (hasUnsavedWork()) {
-      setMessage('Save your changes before updating.');
+  const install = async () => {
+    const prepared = await prepareRestart();
+    if (!prepared.ok) {
+      if (prepared.error === 'unsaved-changes') setMessage('Save your changes before updating.');
       return;
     }
     setInstalling(true);

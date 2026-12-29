@@ -11,9 +11,10 @@ export {
   type PatchContent,
   type Placement,
   type SaveError,
+  type SaveProblem,
 } from './application/PatchService';
 export type { NodeTemplate } from './domain/NodeTemplate';
-export type { PatchRepository, StoredPatch } from './application/PatchRepository';
+export type { PatchRepository, SaveOutcome, StoredPatch } from './application/PatchRepository';
 export type { PatchCompiler } from './application/PatchCompiler';
 export type { Catalog, UnitDescription, PortDescription, InterfaceDescription, MergeDescription } from './domain/Catalog';
 export type { Diagnostic } from './domain/Diagnostic';

@@ -7,7 +7,7 @@ export interface InstrumentDetailsView {
   /** "creator/handle", the instrument's package identity. */
   identity: string;
   version: string;
-  readOnly: boolean;
+  example: boolean;
 }
 
 export function toDetailsView(instrument: Instrument): InstrumentDetailsView {
@@ -15,6 +15,6 @@ export function toDetailsView(instrument: Instrument): InstrumentDetailsView {
     name: instrument.name,
     identity: `${instrument.creator}/${instrument.handle}`,
     version: `v${instrument.version}`,
-    readOnly: instrument.access === 'read-only',
+    example: instrument.access === 'example',
   };
 }

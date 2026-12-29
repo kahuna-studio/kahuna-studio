@@ -177,7 +177,7 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 }
 .node header .replace:hover, .node header .replace:focus-visible { border-color: var(--accent); color: var(--text); }
 
-/* Ports have tooltips also where React Flow takes no pointer events, as in a read-only patch. */
+/* Ports have tooltips also where React Flow takes no pointer events, as in a patch that cannot be edited. */
 .patch-viewport .port-name, .patch-viewport .react-flow__handle.port { pointer-events: auto; }
 .patch-viewport .react-flow__handle.port {
   width: 10px;
@@ -191,7 +191,7 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 .patch-viewport .connecting .react-flow__handle.port.fits { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
 .patch-viewport .connecting .react-flow__handle.port.misfit, .patch-viewport .connecting .port-name.misfit { opacity: .25; }
 .patch-viewport .connecting .port-name.fits { color: var(--text); border-color: var(--accent); }
-/* Cables have tooltips also in a read-only patch, where React Flow gives them no pointer events. */
+/* Cables have tooltips also in a patch that cannot be edited, where React Flow gives them no pointer events. */
 .patch-viewport .react-flow__edge.inactive { pointer-events: visibleStroke; }
 
 .zoom { position: absolute; right: 16px; bottom: 15px; z-index: 5; display: flex; gap: 4px; }
@@ -205,11 +205,23 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 }
 .zoom button:hover, .zoom button.active { border-color: var(--accent); color: var(--text); }
 
-.patch-notice {
+.patch-notices {
   position: absolute;
   left: 20px;
+  right: 120px;
   bottom: 15px;
   z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.patch-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 5px 10px;
   border: 1px solid var(--node-border);
@@ -219,3 +231,14 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   font: 0.5625rem monospace;
   letter-spacing: 1px;
 }
+.patch-notice.problem { border-color: var(--deny); color: var(--deny); }
+.patch-notice button {
+  padding: 1px 6px;
+  border: 1px solid var(--ctl-border);
+  border-radius: 3px;
+  background: none;
+  color: var(--ctl-text);
+  font: inherit;
+  pointer-events: auto;
+}
+.patch-notice button:hover, .patch-notice button:focus-visible { border-color: var(--accent); color: var(--text); }

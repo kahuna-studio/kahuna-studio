@@ -82,8 +82,8 @@ describe('saveAsForm', () => {
     });
   });
 
-  it('moves copies of read-only instruments to the default location', () => {
-    expect(saveAsForm({ ...instrument, access: 'read-only' }, DEFAULTS).values).toMatchObject({
+  it('moves copies of examples to the default location', () => {
+    expect(saveAsForm({ ...instrument, access: 'example' }, DEFAULTS).values).toMatchObject({
       parentDirectory: '/home/a', name: 'Sub Bass', creator: 'a', handle: 'sub-bass',
     });
   });

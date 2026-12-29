@@ -28,7 +28,7 @@ describe('TauriWorkspace', () => {
   describe('recent instruments', () => {
     it('shows the metadata and refreshes the cached name', async () => {
       store.write('instruments', [{ path: MINE, name: 'Old Name' }]);
-      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
+      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, example: false });
 
       const [entry] = await workspace.recent();
 
@@ -53,7 +53,7 @@ describe('TauriWorkspace', () => {
         { path: MINE, name: 'Aurora Veil' },
         { path: '/broken', name: 'Broken' },
       ]);
-      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
+      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, example: false });
       backend.instruments.set('/broken', { status: 'invalid', message: 'Invalid instrument.toml: oops' });
 
       const entries = await workspace.recent();
@@ -70,14 +70,14 @@ describe('TauriWorkspace', () => {
       expect(await workspace.recent()).toEqual([]);
 
       store.write('instruments', [{ path: 1 }, 'x', { path: '/a', name: 'A' }]);
-      backend.instruments.set('/a', { status: 'found', metadata: { ...METADATA, name: 'A' }, readOnly: false });
+      backend.instruments.set('/a', { status: 'found', metadata: { ...METADATA, name: 'A' }, example: false });
       expect(await workspace.recent()).toMatchObject([{ path: '/a', name: 'A' }]);
     });
   });
 
   describe('examples', () => {
     it('lists the example directories written by the backend, read once', async () => {
-      backend.instruments.set(EXAMPLE, { status: 'found', metadata: { ...METADATA, name: 'Nebula Stack' }, readOnly: true });
+      backend.instruments.set(EXAMPLE, { status: 'found', metadata: { ...METADATA, name: 'Nebula Stack' }, example: true });
       backend.examplePaths = [EXAMPLE];
 
       await workspace.examples();
@@ -91,7 +91,7 @@ describe('TauriWorkspace', () => {
   describe('load', () => {
     it('opens an instrument and moves it to the front of the recent list', async () => {
       store.write('instruments', [{ path: '/other', name: 'Other' }]);
-      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
+      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, example: false });
 
       const instrument = await workspace.load(MINE);
 
@@ -99,12 +99,13 @@ describe('TauriWorkspace', () => {
       expect((store.read('instruments') as Array<{ path: string }>).map((item) => item.path)).toEqual([MINE, '/other']);
     });
 
-    it('opens examples read-only and does not remember them', async () => {
-      backend.instruments.set(EXAMPLE, { status: 'found', metadata: METADATA, readOnly: true });
+    it('opens examples and does not remember them', async () => {
+      backend.instruments.set(EXAMPLE, { status: 'found', metadata: METADATA, example: true });
 
       const instrument = await workspace.load(EXAMPLE);
 
-      expect(instrument.access).toBe('read-only');
+      expect(instrument.access).toBe('example');
+      expect(backend.calls).toContain('reset_example');
       expect(store.read('instruments')).toBeUndefined();
     });
 
@@ -131,7 +132,7 @@ describe('TauriWorkspace', () => {
     it('copies the instrument through the backend and remembers the copy', async () => {
       const copy = { ...instrument(), location: '/home/me/more/my-veil', name: expectOk(parseInstrumentName('My Veil')) };
 
-      await workspace.copy({ ...instrument(), location: EXAMPLE, access: 'read-only' }, copy);
+      await workspace.copy({ ...instrument(), location: EXAMPLE, access: 'example' }, copy);
 
       expect(backend.copied).toEqual([{
         source: EXAMPLE,
@@ -168,7 +169,7 @@ describe('TauriWorkspace', () => {
     });
 
     it('treats everything that is not missing as existing', async () => {
-      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, readOnly: false });
+      backend.instruments.set(MINE, { status: 'found', metadata: METADATA, example: false });
       backend.instruments.set('/broken', { status: 'invalid', message: 'x' });
 
       expect(await workspace.exists(MINE)).toBe(true);
@@ -232,6 +233,8 @@ class FakeBackend {
       case 'select_directory':
         this.dialogStarts.push(args.start);
         return this.chosen as T;
+      case 'reset_example':
+        return undefined as T;
       default:
         throw new Error(`Unexpected command ${command}`);
     }

@@ -29,8 +29,8 @@ const LAYOUT_FILE: &str = "patch.layout.json";
 #[derive(Debug, PartialEq, Serialize)]
 #[serde(tag = "status", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum InstrumentStatus {
-    /// There is a valid `instrument.toml`. Examples are read-only.
-    Found { metadata: InstrumentInfo, read_only: bool },
+    /// There is a valid `instrument.toml`. Examples are throwaway copies, see `reset_example`.
+    Found { metadata: InstrumentInfo, example: bool },
     /// The directory or its `instrument.toml` does not exist (any more).
     Missing,
     /// `instrument.toml` exists but cannot be read or is not valid.
@@ -58,12 +58,12 @@ pub struct InstrumentDetails {
     pub version: String,
 }
 
-/// Reads the instrument in `directory`. Instruments below `examples_directory` are read-only.
+/// Reads the instrument in `directory`. Instruments below `examples_directory` are examples.
 pub fn read_instrument(directory: &Path, examples_directory: &Path) -> InstrumentStatus {
     match read_metadata(directory) {
         Ok(Some(metadata)) => InstrumentStatus::Found {
             metadata: InstrumentInfo::from(&metadata),
-            read_only: directory.starts_with(examples_directory),
+            example: directory.starts_with(examples_directory),
         },
         Ok(None) => InstrumentStatus::Missing,
         Err(message) => InstrumentStatus::Invalid { message },
@@ -94,12 +94,9 @@ pub fn read_patch(directory: &Path) -> Result<PatchFiles, String> {
 }
 
 /// Replaces `patch.json` of the instrument in `directory` and, if `layout` is given,
-/// `patch.layout.json`. Nothing is written for an example, for an instrument of another toolchain,
+/// `patch.layout.json`. Nothing is written for an instrument of another toolchain,
 /// or if one of the two texts could not be read back.
-pub fn save_patch(directory: &Path, examples_directory: &Path, patch: &str, layout: Option<&str>) -> Result<(), String> {
-    if directory.starts_with(examples_directory) {
-        return Err("Examples are read-only".to_string());
-    }
+pub fn save_patch(directory: &Path, patch: &str, layout: Option<&str>) -> Result<(), String> {
     ensure_known_toolchain(directory)?;
     check_patch(patch).map_err(|problem| format!("Not a valid patch:\n{problem}"))?;
     layout.map(check_layout).transpose().map_err(|problem| format!("Not a valid layout: {problem}"))?;
@@ -169,7 +166,22 @@ pub fn prepare_examples(cache_directory: &Path) -> io::Result<Vec<String>> {
     Ok(directories)
 }
 
-/// Where `prepare_examples` puts the examples; the instruments below it are read-only.
+/// Writes the example in `directory` anew, dropping whatever was changed in it.
+pub fn reset_example(cache_directory: &Path, directory: &Path) -> Result<(), String> {
+    let root = examples_directory(cache_directory);
+    let example = kahuna_examples::examples()
+        .into_iter()
+        .find(|example| root.join(&example.metadata.handle) == directory)
+        .ok_or_else(|| format!("No example at {}", directory.display()))?;
+
+    let write_error = |error: io::Error| format!("Cannot write {}: {error}", directory.display());
+    if directory.exists() {
+        fs::remove_dir_all(directory).map_err(write_error)?;
+    }
+    example.write_to(directory).map_err(write_error)
+}
+
+/// Where `prepare_examples` puts the examples.
 pub fn examples_directory(cache_directory: &Path) -> std::path::PathBuf {
     cache_directory.join("examples")
 }
@@ -388,18 +400,18 @@ mod tests {
                     handle: "aurora-veil".into(),
                     version: "0.1.0".into(),
                 },
-                read_only: false,
+                example: false,
             }
         );
     }
 
     #[test]
-    fn instruments_below_the_examples_directory_are_read_only() {
+    fn instruments_below_the_examples_directory_are_examples() {
         let directory = TestDirectory::with_instrument(VALID);
 
         let status = read_instrument(directory.path(), directory.path().parent().unwrap());
 
-        assert!(matches!(status, InstrumentStatus::Found { read_only: true, .. }));
+        assert!(matches!(status, InstrumentStatus::Found { example: true, .. }));
     }
 
     #[test]
@@ -430,12 +442,12 @@ mod tests {
                 handle: "a".into(),
                 version: "1.0.0".into(),
             },
-            read_only: true,
+            example: true,
         };
 
         assert_eq!(
             serde_json::to_string(&found).unwrap(),
-            r#"{"status":"found","metadata":{"name":"A","creator":"c","handle":"a","version":"1.0.0"},"readOnly":true}"#
+            r#"{"status":"found","metadata":{"name":"A","creator":"c","handle":"a","version":"1.0.0"},"example":true}"#
         );
         assert_eq!(serde_json::to_string(&InstrumentStatus::Missing).unwrap(), r#"{"status":"missing"}"#);
         assert_eq!(
@@ -523,7 +535,7 @@ mod tests {
     }
 
     #[test]
-    fn prepares_every_example_as_a_read_only_instrument() {
+    fn prepares_every_example_as_an_example_instrument() {
         let cache = TestDirectory::empty();
         fs::create_dir_all(cache.path().join("examples/left-over")).unwrap();
 
@@ -533,7 +545,7 @@ mod tests {
         assert!(!cache.path().join("examples/left-over").exists());
         for directory in &directories {
             let status = read_instrument(Path::new(directory), &examples_directory(cache.path()));
-            assert!(matches!(status, InstrumentStatus::Found { read_only: true, .. }), "{directory}");
+            assert!(matches!(status, InstrumentStatus::Found { example: true, .. }), "{directory}");
         }
     }
 
@@ -579,7 +591,7 @@ mod tests {
         let patch = "{\n  \"nodes\": [],\n  \"future\": 1\n}\n";
         let layout = "{\"nodes\":{}}";
 
-        save_patch(directory.path(), Path::new("/examples"), patch, Some(layout)).unwrap();
+        save_patch(directory.path(), patch, Some(layout)).unwrap();
 
         assert_eq!(
             read_patch(directory.path()),
@@ -592,7 +604,7 @@ mod tests {
         let directory = TestDirectory::with_instrument(VALID);
         fs::write(directory.path().join(LAYOUT_FILE), "{}").unwrap();
 
-        save_patch(directory.path(), Path::new("/examples"), r#"{"nodes":[]}"#, None).unwrap();
+        save_patch(directory.path(), r#"{"nodes":[]}"#, None).unwrap();
 
         assert_eq!(fs::read_to_string(directory.path().join(LAYOUT_FILE)).unwrap(), "{}");
     }
@@ -602,20 +614,38 @@ mod tests {
         let directory = TestDirectory::with_instrument(VALID);
         let valid = r#"{"nodes":[]}"#;
 
-        assert!(save_patch(directory.path(), Path::new("/examples"), "[]", None).is_err());
-        assert!(save_patch(directory.path(), Path::new("/examples"), valid, Some("[]")).is_err());
+        assert!(save_patch(directory.path(), "[]", None).is_err());
+        assert!(save_patch(directory.path(), valid, Some("[]")).is_err());
         assert!(!directory.path().join(PATCH_FILE).exists());
     }
 
     #[test]
-    fn examples_and_instruments_of_another_toolchain_are_not_written() {
+    fn instruments_of_another_toolchain_are_not_written() {
         let other = TestDirectory::with_instrument(&VALID.replace("kahuna = \"0.1\"", "kahuna = \"0.2\""));
-        let example = TestDirectory::with_instrument(VALID);
-        let examples = example.path().parent().unwrap();
 
-        assert!(save_patch(other.path(), Path::new("/examples"), r#"{"nodes":[]}"#, None).is_err());
-        assert!(save_patch(example.path(), examples, r#"{"nodes":[]}"#, None).is_err());
-        assert!(!other.path().join(PATCH_FILE).exists() && !example.path().join(PATCH_FILE).exists());
+        assert!(save_patch(other.path(), r#"{"nodes":[]}"#, None).is_err());
+        assert!(!other.path().join(PATCH_FILE).exists());
+    }
+
+    #[test]
+    fn resetting_an_example_drops_its_changes() {
+        let cache = TestDirectory::empty();
+        let example = PathBuf::from(prepare_examples(cache.path()).unwrap().remove(0));
+        let original = read_patch(&example).unwrap();
+        save_patch(&example, r#"{"nodes":[]}"#, Some("{}")).unwrap();
+
+        reset_example(cache.path(), &example).unwrap();
+
+        assert_eq!(read_patch(&example).unwrap(), original);
+    }
+
+    #[test]
+    fn only_examples_can_be_reset() {
+        let cache = TestDirectory::empty();
+        let instrument = TestDirectory::with_instrument(VALID);
+
+        assert!(reset_example(cache.path(), instrument.path()).is_err());
+        assert!(instrument.path().join(INSTRUMENT_FILE).exists());
     }
 
     #[test]
@@ -658,7 +688,7 @@ mod tests {
             copy_instrument(Path::new(example), &target, details("Copy", "copy", "0.1.0")).unwrap();
 
             let status = read_instrument(&target, &examples_directory(cache.path()));
-            assert!(matches!(status, InstrumentStatus::Found { read_only: false, .. }), "{example}");
+            assert!(matches!(status, InstrumentStatus::Found { example: false, .. }), "{example}");
             assert_eq!(file_names(Path::new(example)), file_names(&target), "{example}");
         }
     }

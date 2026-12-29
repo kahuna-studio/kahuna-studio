@@ -11,6 +11,7 @@ It combines visual patching with the Kahuna compiler, allowing instruments to be
 - Instruments are built by connecting modules in visual patches, similar to a modular synthesizer.
 - Patches have a readable, version-control-friendly textual representation that can also be generated or modified using AI.
 - Instruments can be played while patching, allowing changes to be heard immediately.
+- Patches are saved as you work, and changes made to their files outside of the Studio are not overwritten unasked. Examples can be changed freely and open unchanged the next time; to keep the changes, save a copy.
 - The Kahuna compiler supports standalone executable export. Integration into Kahuna Studio is planned.
 - DAW plugin export (VST3, CLAP) is planned.
 - The application is self-contained: it brings along the compiler and sets up the required toolchain itself. Managing several compiler versions is planned.

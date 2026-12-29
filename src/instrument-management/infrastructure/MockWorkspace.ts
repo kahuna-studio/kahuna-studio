@@ -13,7 +13,7 @@ import type { FileDialogs } from '../application/FileDialogs';
 
 /**
  * In-memory stand-in for the file system and native dialogs until the Tauri adapters exist.
- * Examples are read-only, like a system-wide installation would be.
+ * The details of examples cannot be saved.
  */
 export class MockWorkspace implements InstrumentRepository, FileDialogs {
   private readonly recentEntries: InstrumentEntry[] = [...RECENT_INSTRUMENTS];
@@ -107,7 +107,7 @@ function entryOf(instrument: Instrument): InstrumentEntry {
   return { name, path: instrument.location, status: 'found', metadata: { name, creator, handle, version } };
 }
 
-function instrumentFromEntry(entry: InstrumentEntry, readOnly: boolean): Instrument {
+function instrumentFromEntry(entry: InstrumentEntry, example: boolean): Instrument {
   const metadata = entry.metadata!;
   return {
     location: entry.path,
@@ -115,6 +115,6 @@ function instrumentFromEntry(entry: InstrumentEntry, readOnly: boolean): Instrum
     handle: expectOk(parseInstrumentHandle(metadata.handle)),
     creator: expectOk(parseCreatorHandle(metadata.creator)),
     version: expectOk(parseVersion(metadata.version)),
-    access: readOnly ? 'read-only' : 'editable',
+    access: example ? 'example' : 'editable',
   };
 }

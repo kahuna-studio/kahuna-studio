@@ -20,10 +20,11 @@ import { SESSION_MESSAGES } from '../messages';
  * React state around the NewInstrumentForm model, shared by "new instrument" and "save as".
  * Session errors that concern a field are shown there; others go to `onFailure`.
  * Once a value was edited, the user cannot leave the tile `tile.id` (`tile.leavingRefusedMessage`
- * tells why) until the form is submitted, cancelled or edited back.
+ * tells why) until the form is submitted, cancelled or edited back. A form outside of the tiles, e.g.
+ * in a dialog, has no `tile`.
  */
 export function useInstrumentForm(
-  tile: { id: string; leavingRefusedMessage: string },
+  tile: { id: string; leavingRefusedMessage: string } | null,
   createInitial: () => NewInstrumentForm,
   onSubmit: (props: NewInstrumentProps) => Promise<Result<unknown, SessionError>>,
   onFailure: (message: string) => void,
@@ -33,7 +34,7 @@ export function useInstrumentForm(
   const [form, setForm] = useState(initial);
   const [submitting, setSubmitting] = useState(false);
 
-  useNavigationLock(tile.id, isEdited(form, initial), tile.leavingRefusedMessage);
+  useNavigationLock(tile?.id ?? '', tile !== null && isEdited(form, initial), tile?.leavingRefusedMessage ?? '');
 
   const setField = (field: FormField, value: string) => setForm((current) => changeField(current, field, value));
 
@@ -69,7 +70,8 @@ export function useInstrumentForm(
   const showSessionError = (error: SessionError) => {
     const withError = withSessionError(form, error);
     if (withError) setForm(withError);
-    else onFailure(SESSION_MESSAGES[error]);
+    // Staying was the user's decision, nothing to report.
+    else if (error !== 'cancelled') onFailure(SESSION_MESSAGES[error]);
   };
 
   return {

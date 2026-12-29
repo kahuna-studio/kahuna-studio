@@ -27,12 +27,12 @@ import {
   type Positions,
 } from '../domain/PatchEditing';
 import type { PatchCompiler } from './PatchCompiler';
-import type { PatchRepository } from './PatchRepository';
+import type { PatchRepository, StoredPatch } from './PatchRepository';
 
 export type LoadedPatch = {
   instrument: InstrumentReference;
-  /** Patches of read-only instruments can be viewed, not edited. */
-  readOnly: boolean;
+  /** Examples are not kept: see `changedSinceOpened`. */
+  example: boolean;
 } & PatchContent;
 
 export type PatchContent =
@@ -46,7 +46,16 @@ export type PatchContent =
     check: PatchCheck;
     /** True while the patch or its layout differ from what was saved last. */
     modified: boolean;
+    /** True while the patch or its layout differ from what they were when the instrument was opened. */
+    changedSinceOpened: boolean;
+    /** Why the last attempt to save did not write anything, else `null`. */
+    saveProblem: SaveProblem | null;
   };
+
+export type SaveProblem =
+  /* Somebody else changed the files. Nothing is saved until the user chooses: reload or overwrite. */
+  | { kind: 'changed-on-disk' }
+  | { kind: 'failed'; reason: string };
 
 /** What the compiler said last about the patch; while it checks a change, about the one before. */
 export interface PatchCheck extends Analysis {
@@ -76,7 +85,10 @@ interface PatchState {
   layout: PatchLayout | null;
 }
 
-export type SaveError = 'nothing-loaded' | 'read-only';
+export type SaveError = 'nothing-loaded' | 'changed-on-disk';
+
+/** How long edits are collected before they are saved. */
+export const AUTO_SAVE_DELAY_MS = 500;
 
 /**
  * Holds the patch of the loaded instrument, with the catalog that describes its units, and follows
@@ -85,6 +97,9 @@ export type SaveError = 'nothing-loaded' | 'read-only';
  *
  * The compiler checks the patch once it is loaded and after every change of it, not of its layout. The
  * same changes are published as `PatchChanged`.
+ *
+ * Edits are saved automatically, shortly after they are made. Files that were changed by somebody
+ * else are not overwritten without the user's say.
  *
  * Every edit can be undone. Edits take `drawn`, the positions at which the nodes are currently shown:
  * they are stored with the edit, so that nodes placed automatically stay where they are.
@@ -105,6 +120,12 @@ export class PatchService {
   private past: PatchState[] = [];
   private future: PatchState[] = [];
   private saved: PatchState | null = null;
+  private opened: PatchState | null = null;
+  /** What the files contain as far as the Studio knows. */
+  private stored: StoredPatch = NOTHING_STORED;
+  private scheduledSave: ReturnType<typeof setTimeout> | null = null;
+  /** Settles when the writes started so far are done; they run one after the other. */
+  private writing: Promise<unknown> = Promise.resolve();
 
   constructor(
     instrumentEvents: EventSubscriber<InstrumentEvent>,
@@ -126,6 +147,11 @@ export class PatchService {
   public hasUnsavedChanges(): boolean {
     const loaded = this.store.get();
     return loaded?.status === 'ready' && loaded.modified;
+  }
+
+  public isChangedSinceOpened(): boolean {
+    const loaded = this.store.get();
+    return loaded?.status === 'ready' && loaded.changedSinceOpened;
   }
 
   /** Returns the id of the new node, or `null` if the patch cannot be edited. */
@@ -226,24 +252,36 @@ export class PatchService {
     this.step(this.future, this.past);
   }
 
-  /** Stores the patch and its layout. Rejects with the reason if they cannot be written. */
-  public async save(): Promise<Result<InstrumentReference, SaveError>> {
-    const loaded = this.store.get();
-    if (loaded?.status !== 'ready') return err('nothing-loaded');
-    if (loaded.readOnly) return err('read-only');
+  /** Goes back to the patch and layout the instrument was opened with, as an edit that can be undone. */
+  public revertToOpened(): void {
+    const opened = this.opened;
+    if (opened && this.isChangedSinceOpened()) this.edit(() => opened);
+  }
 
-    const state = stateOf(loaded);
-    // Undone back to no layout: the stored positions have to be removed, not left as they are.
-    const layout = state.layout ?? (this.saved?.layout ? {} : null);
-    const load = this.latestLoad;
-    await this.repository.save(loaded.instrument.location, state.patch, layout);
-    if (load === this.latestLoad) this.markSaved(state);
-    return ok(loaded.instrument);
+  /** Stores the patch and its layout now. Rejects with the reason if they cannot be written. */
+  public save(): Promise<Result<InstrumentReference, SaveError>> {
+    return this.enqueueWrite({ overwrite: false, onlyModified: false });
+  }
+
+  /** Saves even if somebody else changed the files. */
+  public overwrite(): Promise<Result<InstrumentReference, SaveError>> {
+    return this.enqueueWrite({ overwrite: true, onlyModified: false });
+  }
+
+  /** Writes what is not written yet. Never rejects: what goes wrong is kept in `saveProblem`. */
+  public async flush(): Promise<void> {
+    await this.enqueueWrite({ overwrite: false, onlyModified: true }).catch(console.error);
+  }
+
+  /** Drops the loaded patch, unsaved edits included, and reads it from the files again. */
+  public async reload(): Promise<void> {
+    const loaded = this.store.get();
+    if (loaded) await this.load(loaded.instrument);
   }
 
   private edit(change: (state: PatchState) => PatchState) {
     const loaded = this.store.get();
-    if (loaded?.status !== 'ready' || loaded.readOnly) return;
+    if (loaded?.status !== 'ready') return;
 
     const current = stateOf(loaded);
     const next = change(current);
@@ -264,7 +302,7 @@ export class PatchService {
 
   private step(from: PatchState[], to: PatchState[]) {
     const loaded = this.store.get();
-    if (loaded?.status !== 'ready' || loaded.readOnly) return;
+    if (loaded?.status !== 'ready') return;
 
     const next = from.pop();
     if (!next) return;
@@ -273,8 +311,10 @@ export class PatchService {
   }
 
   private apply(loaded: ReadyPatch, state: PatchState) {
-    this.store.set({ ...loaded, ...state, modified: this.differsFromSaved(state) });
+    const modified = differs(state, this.saved);
+    this.store.set({ ...loaded, ...state, modified, changedSinceOpened: differs(state, this.opened) });
     if (state.patch !== loaded.patch) this.publishChange(state.patch);
+    if (modified && loaded.saveProblem?.kind !== 'changed-on-disk') this.scheduleSave();
     void this.checkPatch();
   }
 
@@ -306,22 +346,68 @@ export class PatchService {
     }
   }
 
-  private markSaved(state: PatchState) {
-    this.saved = state;
-    const loaded = this.store.get();
-    if (loaded?.status === 'ready') this.apply(loaded, stateOf(loaded));
+  private scheduleSave() {
+    this.cancelScheduledSave();
+    this.scheduledSave = setTimeout(() => void this.flush(), AUTO_SAVE_DELAY_MS);
   }
 
-  /* States are never changed, so the same objects mean the same content. */
-  private differsFromSaved(state: PatchState): boolean {
-    return state.patch !== this.saved?.patch || state.layout !== this.saved?.layout;
+  private cancelScheduledSave() {
+    if (this.scheduledSave !== null) clearTimeout(this.scheduledSave);
+    this.scheduledSave = null;
+  }
+
+  private enqueueWrite(options: WriteOptions): Promise<Result<InstrumentReference, SaveError>> {
+    this.cancelScheduledSave();
+    const load = this.latestLoad;
+    const written = this.writing.then(() => this.write(load, options));
+    this.writing = written.catch(() => {});
+    return written;
+  }
+
+  private async write(
+    load: number,
+    { overwrite, onlyModified }: WriteOptions,
+  ): Promise<Result<InstrumentReference, SaveError>> {
+    const loaded = this.store.get();
+    if (loaded?.status !== 'ready' || load !== this.latestLoad) return err('nothing-loaded');
+    if (onlyModified && !loaded.modified) return ok(loaded.instrument);
+
+    const state = stateOf(loaded);
+    // Undone back to no layout: the stored positions have to be removed, not left as they are.
+    const layout = state.layout ?? (this.stored.layout ? {} : null);
+    try {
+      const expected = overwrite ? undefined : this.stored;
+      const outcome = await this.repository.save(loaded.instrument.location, state.patch, layout, expected);
+      if (load !== this.latestLoad) return ok(loaded.instrument);
+      if (outcome === 'changed-on-disk') {
+        this.reportSaveProblem({ kind: 'changed-on-disk' });
+        return err('changed-on-disk');
+      }
+    } catch (error) {
+      if (load === this.latestLoad) this.reportSaveProblem({ kind: 'failed', reason: reasonOf(error) });
+      throw error;
+    }
+    this.markSaved(state, { patch: state.patch, layout: layout ?? this.stored.layout });
+    return ok(loaded.instrument);
+  }
+
+  private reportSaveProblem(saveProblem: SaveProblem) {
+    const loaded = this.store.get();
+    if (loaded?.status === 'ready') this.store.set({ ...loaded, saveProblem });
+  }
+
+  private markSaved(state: PatchState, stored: StoredPatch) {
+    this.saved = state;
+    this.stored = stored;
+    const loaded = this.store.get();
+    if (loaded?.status === 'ready') this.apply({ ...loaded, saveProblem: null }, stateOf(loaded));
   }
 
   /* "Save as" copies the stored files; edits that are not in them yet are saved into the copy. */
   private carryOver(instrument: InstrumentReference) {
     this.rebind(instrument);
-    // If that fails, the patch stays marked as modified, and saving it again reports why.
-    if (this.hasUnsavedChanges()) void this.save().catch((error: unknown) => console.error(error));
+    // If that fails, the patch stays marked as modified, and `saveProblem` says why.
+    if (this.hasUnsavedChanges()) void this.overwrite().catch(console.error);
   }
 
   private async load(instrument: InstrumentReference) {
@@ -330,27 +416,40 @@ export class PatchService {
     this.checked = null;
     this.show(instrument, { status: 'loading' });
 
-    const content = await this.readContent(instrument.location);
+    const content = await this.readContent(instrument.location, load);
     if (load !== this.latestLoad) return;
-    if (content.status === 'ready') this.saved = { patch: content.patch, layout: content.layout };
     this.show(instrument, content);
     if (content.status === 'ready') this.publishChange(content.patch);
   }
 
-  private async readContent(location: string): Promise<PatchContent> {
+  private async readContent(location: string, load: number): Promise<PatchContent> {
     try {
       // The patch first: why it cannot be read says more than the failure of the catalog would.
       const stored = await this.repository.load(location);
       const catalog = await this.compiler.catalog(location);
       const patch = stored.patch ?? (defaultPatch as PatchDocument);
-      return { status: 'ready', patch, layout: stored.layout, catalog, check: UNCHECKED, modified: false };
+      if (load === this.latestLoad) {
+        this.stored = stored;
+        this.opened = { patch, layout: stored.layout };
+        this.saved = this.opened;
+      }
+      return {
+        status: 'ready',
+        patch,
+        layout: stored.layout,
+        catalog,
+        check: UNCHECKED,
+        modified: false,
+        changedSinceOpened: false,
+        saveProblem: null,
+      };
     } catch (error) {
       return { status: 'failed', reason: reasonOf(error) };
     }
   }
 
   private show(instrument: InstrumentReference, content: PatchContent) {
-    this.store.set({ instrument, readOnly: instrument.access === 'read-only', ...content });
+    this.store.set({ instrument, example: instrument.access === 'example', ...content });
     void this.checkPatch();
   }
 
@@ -364,21 +463,42 @@ export class PatchService {
     this.past = [];
     this.future = [];
     this.saved = null;
+    this.opened = null;
+    this.stored = NOTHING_STORED;
+    this.cancelScheduledSave();
   }
 
   /* What is not loaded yet is loaded from where the instrument is now. */
   private rebind(instrument: InstrumentReference) {
     const loaded = this.store.get();
     if (!loaded) return;
-    if (loaded.status === 'ready') this.show(instrument, contentOf(loaded));
-    else void this.load(instrument);
+    if (loaded.status !== 'ready') {
+      void this.load(instrument);
+      return;
+    }
+    this.show(instrument, contentOf(loaded));
+    // A save that was scheduled for the previous location has to go to the new one.
+    if (loaded.modified) this.scheduleSave();
   }
 }
 
 type ReadyPatch = Extract<LoadedPatch, { status: 'ready' }>;
 
-function contentOf({ patch, layout, catalog, check, modified }: ReadyPatch): PatchContent {
-  return { status: 'ready', patch, layout, catalog, check, modified };
+interface WriteOptions {
+  overwrite: boolean;
+  onlyModified: boolean;
+}
+
+const NOTHING_STORED: StoredPatch = { patch: null, layout: null };
+
+function contentOf(loaded: ReadyPatch): PatchContent {
+  const { patch, layout, catalog, check, modified, changedSinceOpened, saveProblem } = loaded;
+  return { status: 'ready', patch, layout, catalog, check, modified, changedSinceOpened, saveProblem };
+}
+
+/* States are never changed, so the same objects mean the same content. */
+function differs(state: PatchState, other: PatchState | null): boolean {
+  return state.patch !== other?.patch || state.layout !== other?.layout;
 }
 
 function stateOf({ patch, layout }: ReadyPatch): PatchState {

@@ -1,4 +1,4 @@
-import type { PatchRepository, StoredPatch } from '../application/PatchRepository';
+import type { PatchRepository, SaveOutcome, StoredPatch } from '../application/PatchRepository';
 import type { PatchLayout } from '../domain/Layout';
 import type { PatchDocument } from '../domain/Patch';
 
@@ -10,9 +10,9 @@ export class MockPatchRepository implements PatchRepository {
     return Promise.resolve(this.stored.get(instrumentPath) ?? { patch: null, layout: null });
   }
 
-  public save(instrumentPath: string, patch: PatchDocument, layout: PatchLayout | null): Promise<void> {
+  public save(instrumentPath: string, patch: PatchDocument, layout: PatchLayout | null): Promise<SaveOutcome> {
     const previous = this.stored.get(instrumentPath)?.layout ?? null;
     this.stored.set(instrumentPath, { patch, layout: layout ?? previous });
-    return Promise.resolve();
+    return Promise.resolve('saved');
   }
 }

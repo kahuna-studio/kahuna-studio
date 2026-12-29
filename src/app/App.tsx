@@ -1,5 +1,6 @@
+import { useCallback } from 'react';
 import { ShortcutsTile, Workbench } from '../workbench';
-import { InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
+import { ExampleQuestionDialog, InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { PatchTile, patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
 import { DocumentTheme, SettingsTile } from '../settings';
@@ -14,14 +15,16 @@ import '../styles/themes.css';
 import '../styles/base.css';
 
 export function App({ services }: { services: AppServices }) {
-  const instrument = useStore(services.instruments.session.current);
+  const { session } = services.instruments;
+  const instrument = useStore(session.current);
+  const keepCopy = useCallback(() => session.keepCopyOfExample(), [session]);
 
   return (
     <AppProviders services={services}>
       <DocumentTheme />
       <InstallationNotice
         installation={services.installation}
-        hasUnsavedWork={() => services.patching.hasUnsavedChanges()}
+        prepareRestart={() => session.confirmLeaving()}
       />
       <Workbench
         layout={TILE_LAYOUT}
@@ -33,14 +36,16 @@ export function App({ services }: { services: AppServices }) {
       >
         <WorkbenchPolicies
           events={services.events}
-          session={services.instruments.session}
+          session={session}
+          patching={services.patching}
           closeGuard={services.closeGuard}
         />
         <ShortcutsTile commands={COMMANDS} />
         <SettingsTile />
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
-        <PatchTile />
+        <PatchTile onKeepCopy={keepCopy} />
+        <ExampleQuestionDialog />
       </Workbench>
     </AppProviders>
   );

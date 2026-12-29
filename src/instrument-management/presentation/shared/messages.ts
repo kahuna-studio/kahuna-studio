@@ -52,6 +52,7 @@ export const LEAVING_REFUSED_MESSAGES = {
 export const SESSION_MESSAGES: Record<SessionError, string> = {
   'nothing-loaded': 'No instrument is loaded.',
   'unsaved-changes': 'The instrument has unsaved changes. Save or revert them first.',
+  cancelled: 'Cancelled.',
   'already-exists': 'There is already a directory with that handle in this parent directory.',
-  'read-only': 'This instrument is read-only. Use “Save as…” to edit a copy.',
+  example: 'The details of an example cannot be changed. Keep a copy first.',
 };

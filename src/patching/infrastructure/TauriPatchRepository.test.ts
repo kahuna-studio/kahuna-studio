@@ -63,6 +63,24 @@ describe('TauriPatchRepository', () => {
     expect(calls).toEqual([['save_patch', { path: '/instrument', patch, layout: null }]]);
   });
 
+  it('writes if the files hold what is expected, however they are formatted', async () => {
+    const { repository, calls } = answering({ patch: '{"nodes":[]}', layout: null });
+
+    const outcome = await repository.save('/instrument', { nodes: [] }, null, { patch: { nodes: [] }, layout: null });
+
+    expect(outcome).toBe('saved');
+    expect(calls.map(([command]) => command)).toEqual(['read_patch', 'save_patch']);
+  });
+
+  it('writes nothing over files that somebody else changed', async () => {
+    const { repository, calls } = answering({ patch: '{"nodes":[],"edited":true}', layout: null });
+
+    const outcome = await repository.save('/instrument', { nodes: [] }, null, { patch: { nodes: [] }, layout: null });
+
+    expect(outcome).toBe('changed-on-disk');
+    expect(calls.map(([command]) => command)).toEqual(['read_patch']);
+  });
+
   it('writes the layout sorted by node id', async () => {
     const { repository, calls } = answering(undefined);
 

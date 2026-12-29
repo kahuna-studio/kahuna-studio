@@ -5,8 +5,11 @@ import type { InstrumentHandle } from './InstrumentHandle';
 import type { InstrumentName } from './InstrumentName';
 import type { Version } from './Version';
 
-/** Read-only instruments (e.g. examples) can be viewed and copied, but not changed. */
-export type InstrumentAccess = 'editable' | 'read-only';
+/**
+ * An example is a throwaway copy: its patch can be edited, its details cannot, and it is written
+ * anew whenever it is opened. What is worth keeping is saved as a copy.
+ */
+export type InstrumentAccess = 'editable' | 'example';
 
 /**
  * An instrument project. Identified by its location on disk.
@@ -34,7 +37,7 @@ export interface NewInstrumentProps extends InstrumentDetails {
   handle: InstrumentHandle;
 }
 
-export type InstrumentError = 'read-only';
+export type InstrumentError = 'example';
 
 /** What the user may change of a saved instrument, with where its directory should end up. */
 export interface InstrumentChanges extends InstrumentDetails {
@@ -64,13 +67,13 @@ export function createInstrument({ parentDirectory, name, handle, creator, versi
   };
 }
 
-/** A copy at a new location. Always editable, also when the source is read-only. */
+/** A copy at a new location. Always an instrument of its own, also when the source is an example. */
 export function copyInstrument(props: NewInstrumentProps): Instrument {
   return createInstrument(props);
 }
 
 export function changeInstrument(instrument: Instrument, changes: InstrumentChanges): Result<ChangedInstrument, InstrumentError> {
-  if (instrument.access === 'read-only') return err('read-only');
+  if (instrument.access === 'example') return err('example');
 
   const { name, creator, version, handle } = changes;
   const location = locationAfter(instrument, changes);

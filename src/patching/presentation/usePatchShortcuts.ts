@@ -5,6 +5,7 @@ import { isMac } from '../../shared/platform';
 export interface PatchShortcutHandlers {
   onUndo: () => void;
   onRedo: () => void;
+  onRevert: () => void;
   onDelete: () => void;
   onAdd: () => void;
 }
@@ -29,6 +30,7 @@ export function usePatchShortcuts(enabled: boolean, handlers: PatchShortcutHandl
 
 function handlerFor(event: KeyboardEvent, handlers: PatchShortcutHandlers): (() => void) | null {
   if (isCommand(event, 'z')) return handlers.onUndo;
+  if (isCommand(event, 'r', { shift: true })) return handlers.onRevert;
   if (isCommand(event, 'z', { shift: true }) || (!isMac() && isCommand(event, 'y'))) return handlers.onRedo;
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
   if (event.key === 'Delete' || event.key === 'Backspace') return handlers.onDelete;

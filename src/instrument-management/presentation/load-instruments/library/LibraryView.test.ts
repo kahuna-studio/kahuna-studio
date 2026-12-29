@@ -12,10 +12,10 @@ const SOURCES = {
 };
 
 describe('toLibraryView', () => {
-  it('lists recent instruments before read-only examples', () => {
+  it('lists recent instruments before examples', () => {
     const view = toLibraryView(SOURCES);
     expect(view.map((section) => section.kind)).toEqual(['recent', 'examples']);
-    expect(view.map((section) => section.entries[0].readOnly)).toEqual([false, true]);
+    expect(view.map((section) => section.entries[0].example)).toEqual([false, true]);
   });
 
   it('leaves out sections without entries', () => {
@@ -23,7 +23,7 @@ describe('toLibraryView', () => {
     expect(toLibraryView({ recent: [], examples: [] })).toEqual([]);
   });
 
-  it('does not badge found examples, the section already says they are read-only', () => {
+  it('does not badge found examples, the section already says they are examples', () => {
     const [, examples] = toLibraryView(SOURCES);
     expect(examples.entries[0]).toMatchObject({ badge: null, openable: true });
   });

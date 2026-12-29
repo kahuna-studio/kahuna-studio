@@ -66,7 +66,7 @@ describe('instrument details', () => {
       ok: true,
       value: { instrument: { name: 'Deep Bass', location: '/home/a/sub-bass' }, moved: false },
     });
-    expect(changeInstrument({ ...instrument, access: 'read-only' }, changes)).toEqual({ ok: false, error: 'read-only' });
+    expect(changeInstrument({ ...instrument, access: 'example' }, changes)).toEqual({ ok: false, error: 'example' });
   });
 
   describe('where the directory ends up', () => {
@@ -95,7 +95,7 @@ describe('instrument details', () => {
     });
   });
 
-  it('copies read-only instruments as editable', () => {
+  it('copies examples as editable', () => {
     const copy = copyInstrument({ ...props, handle: expectOk(parseInstrumentHandle('copy')) });
     expect(copy).toMatchObject({ access: 'editable', location: '/home/a/copy' });
   });

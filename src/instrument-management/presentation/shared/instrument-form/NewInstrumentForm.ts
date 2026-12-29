@@ -38,11 +38,11 @@ export interface SaveAsSource {
 }
 
 /**
- * Pre-filled for saving a copy. Copies of read-only instruments (examples) keep their name and
- * go to the user's default location; editable ones become "… copy" next to the original.
+ * Pre-filled for saving a copy. Copies of examples keep their name and go to the user's
+ * default location; others become "… copy" next to the original.
  */
 export function saveAsForm(instrument: SaveAsSource, defaults: NewInstrumentDefaults): NewInstrumentForm {
-  return instrument.access === 'read-only'
+  return instrument.access === 'example'
     ? formFor(instrument.name, defaults.parentDirectory, defaults.creator, instrument.version)
     : formFor(`${instrument.name} copy`, getParentDirectory(instrument.location), instrument.creator, instrument.version);
 }

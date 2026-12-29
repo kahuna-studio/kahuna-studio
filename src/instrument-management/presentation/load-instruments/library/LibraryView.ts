@@ -10,8 +10,8 @@ export interface LibraryEntryView {
   displayPath: string;
   /** "creator/handle · version" of a found instrument; the problem or the path of any other. */
   detail: string;
-  /** Examples open read-only; they can be saved as an editable copy. */
-  readOnly: boolean;
+  /** Examples open as a fresh copy that is not kept. */
+  example: boolean;
   /** Invalid instruments cannot be opened. */
   badge: 'Missing' | 'Invalid' | null;
   openable: boolean;
@@ -37,21 +37,21 @@ export function toLibraryView(sources: LibrarySources): LibrarySection[] {
     {
       kind: 'examples',
       title: 'Examples',
-      hint: 'Examples open read-only. Use “Save as …” to work on your own copy.',
+      hint: 'Examples open fresh each time. To keep your changes, keep a copy.',
       entries: sources.examples.map((entry) => toEntryView(entry, true)),
     },
   ];
   return sections.filter((section) => section.entries.length > 0);
 }
 
-function toEntryView(entry: InstrumentEntry, readOnly: boolean): LibraryEntryView {
+function toEntryView(entry: InstrumentEntry, example: boolean): LibraryEntryView {
   const displayPath = shortenPath(entry.path);
   return {
     key: entry.path,
     entry,
     displayPath,
     detail: detailOf(entry, displayPath),
-    readOnly,
+    example,
     badge: badgeOf(entry),
     openable: entry.status === 'found',
   };

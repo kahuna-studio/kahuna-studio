@@ -7,6 +7,8 @@ export interface StoredPatch {
   layout: PatchLayout | null;
 }
 
+export type SaveOutcome = 'saved' | 'changed-on-disk';
+
 /** Port: where the patch of an instrument and its layout are stored. */
 export interface PatchRepository {
   /**
@@ -14,6 +16,9 @@ export interface PatchRepository {
    * not know, or if something stored cannot be read.
    */
   load(instrumentPath: string): Promise<StoredPatch>;
-  /** A layout of `null` leaves the stored one as it is. */
-  save(instrumentPath: string, patch: PatchDocument, layout: PatchLayout | null): Promise<void>;
+  /**
+   * A layout of `null` leaves the stored one as it is. With `expected`, nothing is written if what
+   * is stored differs from it, i.e. if somebody else changed it.
+   */
+  save(instrumentPath: string, patch: PatchDocument, layout: PatchLayout | null, expected?: StoredPatch): Promise<SaveOutcome>;
 }

@@ -62,9 +62,9 @@ describe('InstrumentSession', () => {
     session = new InstrumentSession(new MockWorkspace(), events);
   });
 
-  it('opens examples read-only', async () => {
+  it('opens examples', async () => {
     const result = await session.open(EXAMPLE);
-    expect(result).toMatchObject({ ok: true, value: { name: 'Sine Pad', access: 'read-only' } });
+    expect(result).toMatchObject({ ok: true, value: { name: 'Sine Pad', access: 'example' } });
     expect(published).toEqual(['InstrumentOpened Sine Pad']);
   });
 
@@ -85,14 +85,14 @@ describe('InstrumentSession', () => {
     expect(await session.create(props('fat-bass'))).toEqual({ ok: false, error: 'already-exists' });
   });
 
-  it('saves changed details, but not for read-only instruments', async () => {
+  it('saves changed details, but not for examples', async () => {
     await session.open(RECENT);
     const changes = changesFor(session);
     expect(await session.saveDetails(changes)).toMatchObject({ ok: true, value: { name: 'Deep Bass' } });
     expect(published.at(-1)).toBe('InstrumentUpdated Deep Bass');
 
     await session.open(EXAMPLE);
-    expect(await session.saveDetails(changes)).toEqual({ ok: false, error: 'read-only' });
+    expect(await session.saveDetails(changes)).toEqual({ ok: false, error: 'example' });
   });
 
   describe('a new handle', () => {
@@ -162,9 +162,9 @@ describe('InstrumentSession', () => {
     let unsaved = true;
     session.trackUnsavedWork(work(() => unsaved));
 
-    expect(session.close()).toEqual({ ok: false, error: 'unsaved-changes' });
+    expect(await session.close()).toEqual({ ok: false, error: 'unsaved-changes' });
     expect(await session.open(EXAMPLE)).toEqual({ ok: false, error: 'unsaved-changes' });
-    expect(session.close({ discardChanges: true }).ok).toBe(true);
+    expect((await session.close({ discardChanges: true })).ok).toBe(true);
 
     unsaved = false;
     expect(published.at(-1)).toBe('InstrumentClosed Sub Bass');
@@ -195,6 +195,84 @@ describe('InstrumentSession', () => {
     await session.create(props('other'));
     expect(session.refusedLeaving.get()).toBe(3);
     expect(session.current.get()?.location).toBe(RECENT);
+  });
+});
+
+describe('leaving an example', () => {
+  let changed: boolean;
+  let flushed: number;
+  let session: InstrumentSession;
+
+  beforeEach(async () => {
+    session = new InstrumentSession(new MockWorkspace(), new InMemoryEventBus<InstrumentEvent>());
+    changed = true;
+    flushed = 0;
+    session.attachDocument({ flush: async () => void flushed++, isChangedSinceOpened: () => changed });
+    await session.open(EXAMPLE);
+  });
+
+  const asked = () => new Promise((resolve) => setTimeout(resolve));
+
+  it.each([
+    ['closing', () => session.close()],
+    ['opening another one', () => session.open(RECENT)],
+    ['creating another one', () => session.create(props('fat-bass'))],
+    ['exiting', () => session.confirmLeaving()],
+  ])('asks before %s, and stays if the user cancels', async (_, leave) => {
+    const leaving = leave();
+    await asked();
+    expect(session.question.get()).toMatchObject({ reason: 'leaving', instrument: { name: 'Sine Pad' } });
+
+    session.answerQuestion(false);
+
+    expect(await leaving).toEqual({ ok: false, error: 'cancelled' });
+    expect(session.current.get()?.location).toBe(EXAMPLE);
+    expect(session.question.get()).toBeNull();
+  });
+
+  it('goes on if the user gives up the changes', async () => {
+    const opening = session.open(RECENT);
+    await asked();
+    session.answerQuestion(true);
+
+    expect((await opening).ok).toBe(true);
+    expect(session.current.get()?.location).toBe(RECENT);
+  });
+
+  it('goes on after a copy was kept', async () => {
+    const closing = session.close();
+    await asked();
+    await session.saveAs(props('my-pad', 'My Pad'));
+    session.answerQuestion(true);
+
+    expect((await closing).ok).toBe(true);
+    expect(session.current.get()).toBeNull();
+  });
+
+  it('does not ask about an unchanged example', async () => {
+    changed = false;
+
+    expect((await session.close()).ok).toBe(true);
+  });
+
+  it('writes what is pending before it decides', async () => {
+    changed = false;
+    await session.close();
+
+    expect(flushed).toBeGreaterThan(0);
+  });
+
+  it('can be left at once only if nothing is pending or to be asked', () => {
+    expect(session.canLeaveAtOnce(true)).toBe(false);
+    changed = false;
+    expect(session.canLeaveAtOnce(true)).toBe(true);
+    expect(session.canLeaveAtOnce(false)).toBe(false);
+  });
+
+  it('asks for a copy to keep without leaving', () => {
+    session.keepCopyOfExample();
+
+    expect(session.question.get()).toMatchObject({ reason: 'keeping' });
   });
 });
 
