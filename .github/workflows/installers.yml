@@ -71,7 +71,7 @@ jobs:
         run: |
           # an installed compiler has no access to the sources it was built from
           rm -rf .compiler-source
-          studio=src-tauri/target/release/kahuna-studio-backend
+          studio=src-tauri/target/release/kahuna-studio
           "$studio" --verify-installation src-tauri/target/release "$RUNNER_TEMP/verify-installation"
 
       - name: Collect the release files
@@ -82,6 +82,11 @@ jobs:
           find src-tauri/target/release/bundle -type f \
             \( -name '*.deb*' -o -name '*.rpm*' -o -name '*-setup.exe*' -o -name '*.dmg' -o -name '*.app.tar.gz*' \) \
             -exec cp {} release/ \;
+          # GitHub replaces spaces in the names of release files, which would break the URLs in latest.json
+          for file in release/Kahuna\ Studio*; do
+            [ -e "$file" ] || continue
+            mv "$file" "release/kahuna-studio${file#release/Kahuna Studio}"
+          done
           # both macOS builds give their update package the same name
           for file in release/*.app.tar.gz*; do
             [ -e "$file" ] || continue

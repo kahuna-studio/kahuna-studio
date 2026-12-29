@@ -1,6 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "kahuna-studio",
+  "productName": "Kahuna Studio",
+  "mainBinaryName": "kahuna-studio",
   "version": "0.1.0",
   "identifier": "com.kahuna-studio.desktop",
   "build": {
@@ -36,6 +37,13 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "deb", "rpm", "app", "dmg"],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "installerHooks": "windows/installer-hooks.nsh"
+      }
+    },
     "linux": {
       "deb": { "depends": ["gcc", "libc6-dev", "pkg-config", "libasound2-dev"] },
       "rpm": { "depends": ["gcc", "glibc-devel", "pkgconf-pkg-config", "alsa-lib-devel"] }
