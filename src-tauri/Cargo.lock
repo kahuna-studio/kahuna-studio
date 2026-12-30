@@ -2340,7 +2340,7 @@ dependencies = [
 [[package]]
 name = "kahuna-compiler"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "clap",
  "dunce",
@@ -2368,7 +2368,7 @@ dependencies = [
 [[package]]
 name = "kahuna-core"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "serde",
 ]
@@ -2376,7 +2376,7 @@ dependencies = [
 [[package]]
 name = "kahuna-examples"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "include_dir",
  "kahuna-patch",
@@ -2385,7 +2385,7 @@ dependencies = [
 [[package]]
 name = "kahuna-patch"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "eyre",
  "schemars 1.2.3",
@@ -2398,7 +2398,7 @@ dependencies = [
 [[package]]
 name = "kahuna-runtime"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "cpal",
  "crossterm",
@@ -2439,7 +2439,7 @@ dependencies = [
 [[package]]
 name = "kahuna-unit-syntax"
 version = "0.1.0"
-source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=b08da08870ad376e268bdab09635e3b94c007fae#b08da08870ad376e268bdab09635e3b94c007fae"
+source = "git+https://github.com/kahuna-studio/kahuna-compiler?rev=236c2ecc78f615943f9643a3de905c247902d12c#236c2ecc78f615943f9643a3de905c247902d12c"
 dependencies = [
  "heck",
  "kahuna-core",
@@ -4884,7 +4884,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

@@ -61,16 +61,20 @@ impl Toolchains {
     }
 }
 
-/// Sets up the toolchain like the first start of an installed Studio does and builds an example with it. The
-/// release workflow runs this on every platform.
+/// Sets up the toolchain like the first start of an installed Studio does and builds every example with it, into
+/// all targets. The release workflow runs this on every platform.
 pub fn verify(resources: &Path, work: &Path) -> Result<(), String> {
     if BundledCompiler::find(&resources.join(COMPILERS_DIRECTORY)).is_none() {
         return Err(format!("There is no bundled compiler in {}", resources.display()));
     }
     let compiler = Toolchains::default().compiler(resources, work, |line| eprintln!("{line}"))?;
     let examples = crate::instruments::prepare_examples(work).map_err(|error| error.to_string())?;
-    let example = examples.first().ok_or("There is no example instrument")?;
-    compiler.build(Path::new(example), &work.join("build"))
+    if examples.is_empty() {
+        return Err("There is no example instrument".into());
+    }
+    // One output directory for all examples, so the dependencies are compiled once.
+    let output = work.join("build");
+    examples.iter().try_for_each(|example| compiler.build(Path::new(example), &output, &["standalone", "clap", "vst3"]))
 }
 
 struct BundledCompiler {

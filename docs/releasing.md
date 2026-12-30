@@ -1,6 +1,6 @@
 # Releasing
 
-The workflow [installers.yml](../.github/workflows/installers.yml) builds the installers for all systems. Before it uploads them, it installs the toolchain like a first start does and builds an example instrument with the bundled compiler. Pull requests only get the installers as workflow artifacts; every push to `main` publishes them as a new release. The release number is `0.1.<run number>`, so there is no version to maintain.
+The workflow [installers.yml](../.github/workflows/installers.yml) builds the installers for all systems. Before it uploads them, it installs the toolchain like a first start does and builds the example instruments with the bundled compiler, as executables and as CLAP and VST3 plugins. Pull requests only get the installers as workflow artifacts; every push to `main` publishes them as a new release. The release number is `0.1.<run number>`, so there is no version to maintain.
 
 The bundled compiler is built from the revision of `kahuna-compiler` in [src-tauri/Cargo.toml](../src-tauri/Cargo.toml), and its Rust version is set in [scripts/bundle-compiler.mjs](../scripts/bundle-compiler.mjs) (and in the workflow).
 

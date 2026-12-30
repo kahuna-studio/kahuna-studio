@@ -65,10 +65,12 @@ impl Compiler {
         command
     }
 
-    /// Builds `instrument` into an executable, with the generated files below `output_directory`.
-    pub fn build(&self, instrument: &Path, output_directory: &Path) -> Result<(), String> {
+    /// Builds `instrument` into `targets`, as `build --target` names them, with the generated files below
+    /// `output_directory`.
+    pub fn build(&self, instrument: &Path, output_directory: &Path, targets: &[&str]) -> Result<(), String> {
         let mut command = self.command();
         command.arg("build").arg(instrument).arg("--output-dir").arg(output_directory);
+        command.args(targets.iter().flat_map(|target| ["--target", *target]));
         let status = command.status().map_err(|error| self.cannot_run(&error))?;
         status.success().then_some(()).ok_or_else(|| format!("The build failed: {status}"))
     }

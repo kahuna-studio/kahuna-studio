@@ -12,8 +12,7 @@ It combines visual patching with the Kahuna compiler, allowing instruments to be
 - Patches have a readable, version-control-friendly textual representation that can also be generated or modified using AI.
 - Instruments can be played while patching, allowing changes to be heard immediately.
 - Patches are saved as you work, and changes made to their files outside of the Studio are not overwritten unasked. Examples can be changed freely and open unchanged the next time; to keep the changes, save a copy.
-- The Kahuna compiler supports standalone executable export. Integration into Kahuna Studio is planned.
-- DAW plugin export (VST3, CLAP) is planned.
+- The Kahuna compiler exports standalone executables and DAW plugins (VST3, CLAP). Integration into Kahuna Studio is planned.
 - The application is self-contained: it brings along the compiler and sets up the required toolchain itself. Managing several compiler versions is planned.
 
 ---
@@ -41,7 +40,7 @@ Kahuna Studio is in an early stage of development, but its core functionality is
 | Feature | kahuna-compiler | Kahuna Studio |
 |---|---|---|
 | Installer and updates | – | ✅ |
-| Plugin export (VST3, CLAP) | 🟡 Plugin adapter, `build` does not export yet | ❌ |
+| Plugin export (VST3, CLAP) | 🟡 `build` exports, without automation and UI | ❌ |
 | Automation parameters | ❌ | ❌ |
 | Instrument UI editor | – | ❌ |
 | Presets | ❌ | ❌ |
