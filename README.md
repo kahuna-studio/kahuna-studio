@@ -41,7 +41,7 @@ Kahuna Studio is in an early stage of development, but its core functionality is
 |---|---|---|
 | Installer and updates | – | ✅ |
 | Plugin export (VST3, CLAP) | 🟡 Without instrument UI | ✅ |
-| Automation parameters | ✅ | ❌ |
+| Automation parameters | ✅ | ✅ |
 | Instrument UI editor | – | ❌ |
 | Presets | ❌ | ❌ |
 | Standalone export | ✅ | ✅ |

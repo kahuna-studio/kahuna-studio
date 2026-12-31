@@ -38,6 +38,8 @@ export class MockAudioEngine implements AudioEngine {
     this.listener?.({ type: 'applied' });
   }
 
+  public setParameter(): void {}
+
   public playDemo(): void {}
 
   public onFrame(): Unsubscribe {

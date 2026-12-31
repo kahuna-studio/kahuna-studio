@@ -35,6 +35,11 @@ export interface AudioEngine {
    * The listener of the run learns whether the latest patch is applied or rejected.
    */
   update(patch: string): void;
+  /**
+   * Sets a parameter of the patch that plays, if the instrument is playing. The value counts until a
+   * patch starts the parameter at another one.
+   */
+  setParameter(id: string, value: number | boolean): void;
   /** Plays a few notes on the instrument, if it is playing. */
   playDemo(): void;
   onFrame(listener: (frame: IoFrame) => void): Unsubscribe;

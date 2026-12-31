@@ -62,6 +62,7 @@ pub fn run() {
             live_start,
             live_stop,
             live_patch,
+            live_parameter,
             live_demo,
             export_start,
             export_cancel,
@@ -315,6 +316,12 @@ async fn live_stop(app: AppHandle, run: u64) -> Result<(), String> {
 #[command]
 fn live_patch(runs: State<'_, LiveRuns>, run: u64, patch: String) -> Result<(), String> {
     runs.send_patch(run, &patch)
+}
+
+/// Sets a parameter of the patch that the run `run` plays.
+#[command]
+fn live_parameter(runs: State<'_, LiveRuns>, run: u64, id: String, value: serde_json::Value) {
+    runs.set_parameter(run, &id, &value);
 }
 
 #[command]

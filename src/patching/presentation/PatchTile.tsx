@@ -4,6 +4,7 @@ import { KeyHint } from '../../shared/presentation/KeyHint';
 import { useStore } from '../../shared/presentation/useStore';
 import type { LoadedPatch, PatchService } from '../application/PatchService';
 import { PatchCanvas, type PatchEditing } from './PatchCanvas';
+import type { ParameterPlayer } from './ParameterPlayer';
 import { drawnPositions } from './patchPlacement';
 import { toPatchView, type PatchView } from './PatchView';
 import { usePatching } from './PatchingContext';
@@ -11,22 +12,28 @@ import { patchTile } from './tileInfo';
 import { useSaveShortcut } from './useSaveShortcut';
 import './PatchTile.css';
 
-/** `onKeepCopy` asks for a copy of the loaded example. */
-export function PatchTile({ onKeepCopy }: { onKeepCopy: () => void }) {
+interface PatchTileProps {
+  /** Asks for a copy of the loaded example. */
+  onKeepCopy: () => void;
+  player: ParameterPlayer;
+}
+
+export function PatchTile({ onKeepCopy, player }: PatchTileProps) {
   const patching = usePatching();
   const loaded = useStore(patching.loaded);
   useSaveShortcut(patching, onKeepCopy);
 
   return (
     <Tile id={patchTile.id} scope={loaded?.instrument.name ?? 'Instrument'} hidden={!loaded}>
-      {loaded && <PatchContents loaded={loaded} onKeepCopy={onKeepCopy} />}
+      {loaded && <PatchContents loaded={loaded} onKeepCopy={onKeepCopy} player={player} />}
     </Tile>
   );
 }
 
 const NOTHING_TO_DRAW = { patch: null, catalog: null, layout: null };
+const NO_PARAMETERS: readonly never[] = [];
 
-function PatchContents({ loaded, onKeepCopy }: { loaded: LoadedPatch; onKeepCopy: () => void }) {
+function PatchContents({ loaded, onKeepCopy, player }: PatchTileProps & { loaded: LoadedPatch }) {
   const patching = usePatching();
   const { activeTileId } = useWorkbench();
   /* The parts the drawing depends on; of a check, only the ranges. */
@@ -51,6 +58,8 @@ function PatchContents({ loaded, onKeepCopy }: { loaded: LoadedPatch; onKeepCopy
         <PatchCanvas
           key={loaded.instrument.location}
           view={view}
+          parameters={patch?.parameters ?? NO_PARAMETERS}
+          player={player}
           check={loaded.check}
           editing={editing}
           active={activeTileId === patchTile.id}
@@ -116,6 +125,8 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
     setOffset: (cable, bound, offset) => patching.setOffset(cable, bound, offset, drawn),
     setDefault: (port, value) => patching.setDefault(port, value, drawn),
     remove: (ids, cables) => patching.remove(ids, cables, drawn),
+    exposeParameter: (port, settings) => patching.exposeParameter(port, settings, drawn),
+    removeParameter: (port) => patching.removeParameter(port, drawn),
     revert: () => patching.revertToOpened(),
     undo: () => patching.undo(),
     redo: () => patching.redo(),

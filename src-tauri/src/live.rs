@@ -77,6 +77,12 @@ impl LiveRuns {
         Ok(())
     }
 
+    /// Sets the parameter `id` of the patch the run `run` plays to `value`, a number or a boolean. The host does not
+    /// reply.
+    pub fn set_parameter(&self, run: u64, id: &str, value: &Value) {
+        self.send(run, json!({ "type": "parameter", "id": id, "value": value }));
+    }
+
     /// Has the run `run` play its demo notes.
     pub fn play_demo(&self, run: u64) {
         self.send(run, json!({ "type": "demo" }));
@@ -372,6 +378,23 @@ mod tests {
                 Ok(LiveEvent::Output { line: r#"{"patch":{"nodes":[]},"type":"patch"}"#.into() })
             );
             assert_eq!(events.recv_timeout(TIMEOUT), Ok(LiveEvent::Output { line: r#"{"type":"demo"}"#.into() }));
+        }
+
+        #[test]
+        fn a_parameter_is_sent_with_its_value() {
+            let fake = FakeCompiler::new(
+                "live-parameter",
+                r#"echo '{"type":"ready","sample_rate":48000}'; while read -r line; do echo "$line" >&2; done"#,
+            );
+            let (runs, events) = started(&fake);
+            assert_eq!(events.recv_timeout(TIMEOUT), Ok(LiveEvent::Ready));
+
+            runs.set_parameter(1, "cutoff", &json!(1200));
+
+            assert_eq!(
+                events.recv_timeout(TIMEOUT),
+                Ok(LiveEvent::Output { line: r#"{"id":"cutoff","type":"parameter","value":1200}"#.into() })
+            );
         }
 
         #[test]

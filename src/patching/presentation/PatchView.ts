@@ -8,9 +8,11 @@ import {
   type DefaultValue,
   type Edge,
   type MergeNode,
+  type Parameter,
   type PatchDocument,
   type PatchNode,
   type Port,
+  type PortReference,
   type RegionNode,
 } from '../domain/Patch';
 import {
@@ -88,6 +90,8 @@ export interface PortView {
   variadic?: boolean;
   /** The value of an input without a cable; absent if it takes none. */
   value?: ValueView;
+  /** Set for an input that is a parameter or can become one. */
+  parameter?: ParameterSlot;
   /** Set for an input that modulations can lead to. */
   modulatable?: boolean;
   /** The modulations of an input, each shown in a row of its own below the port. */
@@ -115,6 +119,17 @@ export interface ValueView {
   unitDefault?: DefaultValue;
   /** Whether the patch sets the value. */
   isSet: boolean;
+}
+
+export interface ParameterSlot {
+  port: PortReference;
+  type: ValueInput;
+  /** Absent while the port is not a parameter. */
+  parameter?: Parameter;
+  /** The value a parameter of the port starts at: that of the patch, else that of the unit. */
+  start?: DefaultValue;
+  /** The range of the port; `null` is an open side. */
+  portRange: NonNullable<PortDescription['range']>;
 }
 
 export interface WireView {
@@ -297,7 +312,8 @@ function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: P
   const patchValue = port.value?.isSet ? port.value.current : undefined;
   const modulation = modulationOf(port);
   const { range } = port;
-  return { ...port, info: portInfo({ name: port.name, side, stream, description, range, patchValue, modulation }) };
+  const parameter = port.parameter?.parameter?.name;
+  return { ...port, info: portInfo({ name: port.name, side, stream, description, range, patchValue, modulation, parameter }) };
 }
 
 /* What the modulations of an input do to its value, if that value is known: not with a cable. */
@@ -320,7 +336,8 @@ function withModulations(port: ListedPort, node: PatchNode, cables: Cable[]): Li
   return modulations.length > 0 ? { ...port, modulations } : port;
 }
 
-/* An input that is fed by a cable has no value to show: the cable wins. */
+/* An input that is fed by a cable has no value to show: the cable wins. It can't become a parameter,
+   but stays one if it was. */
 function withValue(
   port: ListedPort,
   node: PatchNode,
@@ -336,10 +353,21 @@ function withValue(
   const isFed = cables.some((cable) => !cable.isModulation && cable.to.node === node.id && portName(cable.to) === port.id);
   const stored = patch.defaults?.[portKey(node.id, port.id)];
   const current = stored ?? description.default;
+  const reference = portKey(node.id, port.id);
+  const parameter = patch.parameters?.find((candidate) => candidate.port === reference);
 
   return {
     ...port,
     ...(modulatable && { modulatable }),
+    ...(type && (!isFed || parameter) && {
+      parameter: {
+        port: reference,
+        type,
+        portRange: description.range ?? [null, null],
+        ...(parameter && { parameter }),
+        ...(current !== undefined && { start: current }),
+      },
+    }),
     ...(type && !isFed && {
       value: {
         type,

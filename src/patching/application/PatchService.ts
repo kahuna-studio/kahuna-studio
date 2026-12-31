@@ -8,14 +8,17 @@ import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchLayout, Position } from '../domain/Layout';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import { patchChanged, type PatchingEvent } from '../domain/events';
+import { parameterStarts } from '../domain/Parameters';
 import type { DefaultValue, Edge, MergeNode, ModulationBound, PatchDocument, PortReference } from '../domain/Patch';
 import {
   addNode,
   connect,
   deleteNodes,
   disconnect,
+  exposeParameter,
   modulate,
   moveToContainers,
+  removeParameter,
   setOffset,
   setDefault,
   setLanes,
@@ -24,6 +27,7 @@ import {
   withPositions,
   type ContainerId,
   type InputTarget,
+  type ParameterSettings,
   type Positions,
 } from '../domain/PatchEditing';
 import type { PatchCompiler } from './PatchCompiler';
@@ -209,6 +213,15 @@ export class PatchService {
     this.editPatch((patch) => setDefault(patch, port, value), drawn);
   }
 
+  /** Makes a port a parameter, or changes the parameter it is. */
+  public exposeParameter(port: PortReference, settings: ParameterSettings, drawn: Positions): void {
+    this.editPatch((patch) => exposeParameter(patch, port, settings), drawn);
+  }
+
+  public removeParameter(port: PortReference, drawn: Positions): void {
+    this.editPatch((patch) => removeParameter(patch, port), drawn);
+  }
+
   /**
    * Adds a node with a cable to a port that exists, as one edit. Returns the id of the new node, or
    * `null` if the patch cannot be edited.
@@ -313,13 +326,13 @@ export class PatchService {
   private apply(loaded: ReadyPatch, state: PatchState) {
     const modified = differs(state, this.saved);
     this.store.set({ ...loaded, ...state, modified, changedSinceOpened: differs(state, this.opened) });
-    if (state.patch !== loaded.patch) this.publishChange(state.patch);
+    if (state.patch !== loaded.patch) this.publishChange(state.patch, loaded.catalog);
     if (modified && loaded.saveProblem?.kind !== 'changed-on-disk') this.scheduleSave();
     void this.checkPatch();
   }
 
-  private publishChange(patch: PatchDocument) {
-    this.events.publish(patchChanged(JSON.stringify(patch)));
+  private publishChange(patch: PatchDocument, catalog: Catalog) {
+    this.events.publish(patchChanged(JSON.stringify(patch), parameterStarts(patch, catalog)));
   }
 
   /* One check at a time: what is changed while it runs is covered by the next one. */
@@ -419,7 +432,7 @@ export class PatchService {
     const content = await this.readContent(instrument.location, load);
     if (load !== this.latestLoad) return;
     this.show(instrument, content);
-    if (content.status === 'ready') this.publishChange(content.patch);
+    if (content.status === 'ready') this.publishChange(content.patch, content.catalog);
   }
 
   private async readContent(location: string, load: number): Promise<PatchContent> {

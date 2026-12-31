@@ -10,6 +10,7 @@ import {
   type Edge,
   type MergeNode,
   type ModulationBound,
+  type Parameter,
   type PatchDocument,
   type PatchNode,
   type PortReference,
@@ -124,6 +125,42 @@ export function setDefault(patch: PatchDocument, port: PortReference, value: Def
   return Object.keys(defaults).length > 0 ? { ...rest, defaults } : rest;
 }
 
+/** What the user chooses about a parameter; its id is given by the editor. */
+export interface ParameterSettings {
+  readonly name: string;
+  readonly range?: readonly [number, number];
+  /** The value to give the port in `defaults`; absent to leave it as it is. */
+  readonly start?: DefaultValue;
+}
+
+/**
+ * Makes a port a parameter, or changes the parameter it is, which keeps its id, unit and skew. The
+ * same patch is returned if nothing changes.
+ */
+export function exposeParameter(patch: PatchDocument, port: PortReference, settings: ParameterSettings): PatchDocument {
+  const { name, range, start } = settings;
+  const started = start === undefined ? patch : setDefault(patch, port, start);
+  const parameters = started.parameters ?? [];
+  const existing = parameters.find((parameter) => parameter.port === port);
+  if (existing && existing.name === name && sameRange(existing.range, range)) return started;
+
+  const { range: _previousRange, ...kept } = existing ?? { id: parameterId(name, parameters), name, port };
+  const parameter: Parameter = { ...kept, name, ...(range && { range }) };
+  return {
+    ...started,
+    parameters: existing
+      ? parameters.map((candidate) => (candidate === existing ? parameter : candidate))
+      : [...parameters, parameter],
+  };
+}
+
+/** Takes the parameter of a port away; the value of the port stays. */
+export function removeParameter(patch: PatchDocument, port: PortReference): PatchDocument {
+  const parameters = patch.parameters ?? [];
+  const kept = parameters.filter((parameter) => parameter.port !== port);
+  return kept.length === parameters.length ? patch : withParameters(patch, kept);
+}
+
 /** Removes cables, given as the edge objects of the patch. */
 export function disconnect(patch: PatchDocument, cables: readonly Edge[]): PatchDocument {
   const removed = (patch.edges ?? []).filter((edge) => cables.includes(edge));
@@ -134,7 +171,8 @@ export function disconnect(patch: PatchDocument, cables: readonly Edge[]): Patch
 }
 
 /**
- * Removes nodes, those inside of removed regions included, with their cables and port values.
+ * Removes nodes, those inside of removed regions included, with their cables, port values and
+ * parameters.
  * The remaining connections of a variadic input are numbered from 0 again.
  */
 export function deleteNodes(
@@ -148,9 +186,11 @@ export function deleteNodes(
   const removedEdges = (patch.edges ?? []).filter((edge) => touches(edge.from) || touches(edge.to));
   const keptEdges = (patch.edges ?? []).filter((edge) => !removedEdges.includes(edge));
 
+  const parameters = patch.parameters?.filter((parameter) => !touches(parameter.port));
+
   return {
     patch: {
-      ...patch,
+      ...(parameters ? withParameters(patch, parameters) : patch),
       nodes: without(patch.nodes, deleted),
       ...(patch.edges && { edges: renumberInputs(keptEdges, removedEdges) }),
       ...(patch.defaults && {
@@ -196,6 +236,25 @@ export function withPositions(layout: PatchLayout | null, positions: Positions):
 export function withoutPositions(layout: PatchLayout, ids: readonly string[]): PatchLayout {
   const kept = Object.entries(layout.nodes ?? {}).filter(([id]) => !ids.includes(id));
   return { ...layout, nodes: Object.fromEntries(kept) };
+}
+
+/* A patch without parameters has no list of them. */
+function withParameters(patch: PatchDocument, parameters: readonly Parameter[]): PatchDocument {
+  const { parameters: _previous, ...rest } = patch;
+  return parameters.length > 0 ? { ...rest, parameters } : rest;
+}
+
+/* E.g. `filter_cutoff` for "Filter Cutoff": `^[a-z][a-z0-9_]*$`, as the compiler requires. */
+function parameterId(name: string, parameters: readonly Parameter[]): string {
+  const words = name.toLowerCase().match(/[a-z0-9]+/g)?.join('_') ?? '';
+  const base = /^[a-z]/.test(words) ? words : ['parameter', words].filter(Boolean).join('_');
+  const taken = new Set(parameters.map((parameter) => parameter.id));
+  if (!taken.has(base)) return base;
+  return Array.from({ length: taken.size + 1 }, (_, number) => `${base}_${number + 2}`).find((id) => !taken.has(id))!;
+}
+
+function sameRange(first?: readonly [number, number], second?: readonly [number, number]): boolean {
+  return first?.[0] === second?.[0] && first?.[1] === second?.[1];
 }
 
 function createNode(id: string, template: NodeTemplate): PatchNode {

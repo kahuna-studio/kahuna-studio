@@ -2,13 +2,16 @@ import type { EventPublisher, EventSubscriber, Unsubscribe } from '../../shared/
 import { StateStore, type ReadableStore } from '../../shared/application/StateStore';
 import { err, ok, type Result } from '../../shared/domain/Result';
 import type { InstrumentEvent } from '../../instrument-management';
-import type { PatchingEvent } from '../../patching';
+import type { DefaultValue, ParameterStarts, PatchingEvent } from '../../patching';
 import { isActive, NO_TARGET, start, stop, withTarget, type Execution, type ExecutionError, type ExecutionTarget } from '../domain/Execution';
 import { executionFailed, executionStarted, executionStopped, patchAccepted, patchRejected, type ExecutionEvent } from '../domain/events';
 import { EMPTY_REPORT, withOutput, type RunReport } from '../domain/RunReport';
 import type { AudioEngine, EngineEvent, IoFrame } from './AudioEngine';
 import type { CpuMonitor } from './CpuMonitor';
 import type { InputMonitor } from './InputMonitor';
+
+/** Values by parameter id. */
+export type TurnedParameters = Readonly<Record<string, DefaultValue>>;
 
 /**
  * Starts and stops the engine for the loaded instrument and holds what the engine reports. The engine
@@ -20,6 +23,10 @@ export class ExecutionService {
   public readonly execution: ReadableStore<Execution> = this.store;
   private readonly reportStore = new StateStore<RunReport>(EMPTY_REPORT);
   public readonly report: ReadableStore<RunReport> = this.reportStore;
+  private readonly turnedStore = new StateStore<TurnedParameters>({});
+  /** The parameters of the current run that play another value than the one they start at. */
+  public readonly turned: ReadableStore<TurnedParameters> = this.turnedStore;
+  private parameterStarts: ParameterStarts = {};
   /** Identifies the current run. */
   private latestRun = 0;
   /** The patch of the loaded instrument, saved or not; `null` until it is loaded. */
@@ -45,7 +52,7 @@ export class ExecutionService {
     incoming.subscribe('InstrumentClosed', () => this.switchTarget(null));
     incoming.subscribe('InstrumentUpdated', ({ instrument }) => this.retarget(instrument));
     incoming.subscribe('InstrumentSavedAs', ({ instrument }) => this.retarget(instrument));
-    incoming.subscribe('PatchChanged', ({ patch }) => this.changePatch(patch));
+    incoming.subscribe('PatchChanged', ({ patch, parameterStarts }) => this.changePatch(patch, parameterStarts));
   }
 
   public async toggle(): Promise<Result<Execution, ExecutionError>> {
@@ -59,6 +66,7 @@ export class ExecutionService {
 
     const run = ++this.latestRun;
     this.reportStore.set(EMPTY_REPORT);
+    this.turnedStore.set({});
     this.store.set(starting.value);
     try {
       const playing = this.engine.start(starting.value.target, (event) => {
@@ -80,10 +88,18 @@ export class ExecutionService {
     if (!result.ok) return result;
 
     this.latestRun++;
+    this.turnedStore.set({});
     this.store.set(result.value);
     this.events.publish(executionStopped(result.value.target));
     await this.engine.stop();
     return result;
+  }
+
+  /** Sets a parameter of the running instrument; the patch and its start value stay as they are. */
+  public turnParameter(id: string, value: DefaultValue): void {
+    if (this.store.get().status !== 'running') return;
+    this.turnedStore.set({ ...this.turnedStore.get(), [id]: value });
+    this.engine.setParameter(id, value);
   }
 
   /** Plays a few notes on the running instrument. */
@@ -151,15 +167,25 @@ export class ExecutionService {
     if (report.rejection !== null && current.status === 'running') this.events.publish(patchAccepted(current.target));
   }
 
-  private changePatch(patch: string) {
+  private changePatch(patch: string, parameterStarts: ParameterStarts) {
+    this.forgetRestarted(parameterStarts);
     this.patch = patch;
     if (isActive(this.store.get())) this.engine.update(patch);
+  }
+
+  /* The engine keeps a turned value as long as the patch starts the parameter at the same one. */
+  private forgetRestarted(parameterStarts: ParameterStarts) {
+    const turned = Object.entries(this.turnedStore.get());
+    const kept = turned.filter(([id]) => id in parameterStarts && parameterStarts[id] === this.parameterStarts[id]);
+    this.parameterStarts = parameterStarts;
+    if (kept.length < turned.length) this.turnedStore.set(Object.fromEntries(kept));
   }
 
   private fail(reason: string) {
     const current = this.store.get();
     if (!isActive(current)) return;
     this.latestRun++;
+    this.turnedStore.set({});
     this.reportStore.set({ ...this.reportStore.get(), failure: reason });
     this.store.set(withTarget(current.target));
     this.events.publish(executionFailed(current.target));
@@ -175,6 +201,8 @@ export class ExecutionService {
   private switchTarget(target: ExecutionTarget | null) {
     if (isActive(this.store.get())) void this.stop().catch((error: unknown) => console.error(error));
     this.patch = null;
+    this.parameterStarts = {};
+    this.turnedStore.set({});
     this.reportStore.set(EMPTY_REPORT);
     this.store.set(target ? withTarget({ name: target.name, location: target.location }) : NO_TARGET);
   }

@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { ShortcutsTile, Workbench } from '../workbench';
 import { ExampleQuestionDialog, InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
-import { PatchTile, patchCommands } from '../patching';
+import { patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
 import { ExportTile } from '../export';
 import { DocumentTheme, SettingsTile } from '../settings';
@@ -9,6 +9,7 @@ import { InstallationNotice } from '../installation';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
 import { useStore } from '../shared/presentation/useStore';
 import { AppProviders } from './AppProviders';
+import { PlayablePatchTile } from './PlayablePatchTile';
 import { WorkbenchPolicies } from './WorkbenchPolicies';
 import { START_TILE_ID, TILE_LAYOUT } from './tileLayout';
 import type { AppServices } from './composition';
@@ -45,7 +46,7 @@ export function App({ services }: { services: AppServices }) {
         <SettingsTile />
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
-        <PatchTile onKeepCopy={keepCopy} />
+        <PlayablePatchTile execution={services.execution} onKeepCopy={keepCopy} />
         <ExportTile />
         <ExampleQuestionDialog />
       </Workbench>

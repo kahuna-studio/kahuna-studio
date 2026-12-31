@@ -56,7 +56,7 @@ export class TauriAudioEngine implements AudioEngine {
   private readonly frameListeners = new Set<(frame: IoFrame) => void>();
   /** Settles once the backend has started the latest run, so that a stop cannot overtake it. */
   private spawned: Promise<unknown> = Promise.resolve();
-  /** Settles once the backend has taken all patches, so that they cannot overtake each other. */
+  /** Settles once the backend has taken all patches and values, so that they cannot overtake each other. */
   private sent: Promise<unknown> = Promise.resolve();
 
   constructor(invoke: Invoke, openChannel: OpenChannel, selectedDevices: () => RunDevices) {
@@ -101,6 +101,14 @@ export class TauriAudioEngine implements AudioEngine {
     if (!run) return;
     if (run.playing) this.send(run, patch);
     else run.patch = patch;
+  }
+
+  public setParameter(id: string, value: number | boolean): void {
+    const run = this.current;
+    if (!run?.playing) return;
+    this.sent = this.sent
+      .then(() => this.invoke('live_parameter', { run: run.id, id, value }))
+      .catch((error: unknown) => console.error(error));
   }
 
   public playDemo(): void {

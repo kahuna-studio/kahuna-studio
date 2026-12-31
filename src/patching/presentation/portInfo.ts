@@ -12,6 +12,8 @@ export interface PortFacts {
   description?: PortDescription;
   /** The range the compiler derived, which stands in for the one of the description. */
   range?: PortDescription['range'];
+  /** The name of the parameter the port is. */
+  parameter?: string;
   /** The value the patch sets for the port. */
   patchValue?: number | boolean;
   /** For a modulated input whose value is known: that value and the offsets of its modulations. */
@@ -49,7 +51,7 @@ export interface PortFact {
   value: string;
 }
 
-export function portInfo({ name, side, stream, description, range, patchValue, modulation }: PortFacts): PortInfo {
+export function portInfo({ name, side, stream, description, range, patchValue, modulation, parameter }: PortFacts): PortInfo {
   if (!description) return { name, facts: [], note: 'Not in the catalog' };
 
   const shownRange = range ?? description.range;
@@ -62,6 +64,7 @@ export function portInfo({ name, side, stream, description, range, patchValue, m
       ...(description.options ? [fact('Options', description.options.join(', '))] : []),
       ...(side === 'input' ? inputFacts(stream.kind, description, patchValue) : []),
       ...(modulation ? [fact('Modulated span', spanLabel(modulation, description.range))] : []),
+      ...(parameter !== undefined ? [fact('Parameter', parameter)] : []),
     ],
   };
 }

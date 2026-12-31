@@ -31,6 +31,7 @@ class FakeEngine implements AudioEngine {
   public async stop() { this.calls.push('stop'); }
   public update(patch: string) { this.calls.push(`update ${patch}`); }
   public playDemo() { this.calls.push('demo'); }
+  public setParameter(id: string, value: number | boolean) { this.calls.push(`set ${id} ${value}`); }
   public measure: (frame: IoFrame) => void = () => {};
   public onFrame(listener: (frame: IoFrame) => void) {
     this.measure = listener;
@@ -71,8 +72,26 @@ describe('ExecutionService', () => {
   });
 
   const open = () => bus.publish({ type: 'InstrumentOpened', occurredAt: new Date(), instrument });
-  const edit = (patch: string) => bus.publish({ type: 'PatchChanged', occurredAt: new Date(), patch });
+  const edit = (patch: string, parameterStarts: Record<string, number> = {}) =>
+    bus.publish({ type: 'PatchChanged', occurredAt: new Date(), patch, parameterStarts });
   const close = () => bus.publish({ type: 'InstrumentClosed', occurredAt: new Date(), instrument });
+
+  it('turns parameters of a running instrument until their start value changes', async () => {
+    open();
+    edit('first', { cutoff: 100, level: 1 });
+    service.turnParameter('cutoff', 200);
+    await service.start();
+    service.turnParameter('cutoff', 300);
+    service.turnParameter('level', 0.5);
+
+    edit('second', { cutoff: 100, level: 0.8 });
+
+    expect(engine.calls).toContain('set cutoff 300');
+    expect(engine.calls).not.toContain('set cutoff 200');
+    expect(service.turned.get()).toEqual({ cutoff: 300 });
+    await service.stop();
+    expect(service.turned.get()).toEqual({});
+  });
 
   it('shows the input of the devices without an instrument', () => {
     const frames: IoFrame[] = [];

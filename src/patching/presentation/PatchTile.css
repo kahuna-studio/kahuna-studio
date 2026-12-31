@@ -29,6 +29,8 @@
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
 .patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
+.patch-viewport .react-flow__handle.port.exposed { background: var(--port-parameter); border-color: var(--port-parameter); }
+
 .patch-viewport .node.faulty, .patch-viewport .region.faulty { outline: 1.5px solid var(--deny); outline-offset: 2px; }
 .patch-viewport .port-name.faulty { color: var(--deny); border-color: var(--deny); }
 .patch-viewport .react-flow__handle.port.faulty { background: var(--canvas); border-color: var(--deny); }
@@ -57,6 +59,60 @@
 .patch-problems li { padding: 2px 0; }
 .patch-problems button { padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .patch-problems button:hover, .patch-problems button:focus-visible { text-decoration: underline; }
+
+.port-label { padding: 0; border: none; background: none; color: inherit; font: inherit; }
+.port-label:hover, .port-label:focus-visible { color: var(--text); text-decoration: underline; }
+
+.patch-parameters, .parameter-dialog {
+  position: absolute;
+  z-index: 5;
+  box-sizing: border-box;
+  border: 1px solid var(--node-border);
+  border-radius: 4px;
+  background: var(--ctl-bg);
+  color: var(--text);
+  font: 0.5625rem monospace;
+}
+.patch-parameters { top: 30px; right: 16px; max-width: calc(100% - 40px); max-height: 45%; overflow: auto; padding: 5px 10px; }
+.patch-parameters summary { color: var(--port-parameter); letter-spacing: 1px; cursor: pointer; }
+.patch-parameters ul { margin: 5px 0 0; padding: 0; list-style: none; }
+.patch-parameters li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.patch-parameters p { margin: 4px 0 0; color: var(--muted); }
+.patch-parameters button { padding: 0 3px; border: 1px solid transparent; border-radius: 3px; background: none; color: inherit; font: inherit; }
+.patch-parameters button:not(:disabled):hover, .patch-parameters button:focus-visible { border-color: var(--accent); }
+.patch-parameters button:disabled { opacity: .35; }
+.patch-parameters .parameter-name { width: 110px; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.patch-parameters input[type="range"] { width: 100px; accent-color: var(--port-parameter); }
+.patch-parameters input[type="checkbox"] { margin: 0 87px 0 0; accent-color: var(--port-parameter); }
+.patch-parameters .parameter-value { min-width: 56px; text-align: right; white-space: nowrap; }
+
+.parameter-dialog {
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 240px;
+  padding: 12px;
+  border-color: var(--port-parameter);
+  box-shadow: 0 8px 20px var(--node-sh);
+}
+.parameter-dialog label { white-space: nowrap; display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); }
+.parameter-dialog input, .parameter-dialog select, .parameter-dialog button {
+  border: 1px solid var(--ctl-border);
+  border-radius: 3px;
+  background: var(--canvas);
+  color: var(--text);
+  font: inherit;
+  padding: 2px 6px;
+}
+.parameter-dialog input, .parameter-dialog select { box-sizing: border-box; width: 140px; }
+.parameter-dialog input:focus, .parameter-dialog select:focus, .parameter-dialog button:hover, .parameter-dialog button:focus-visible { border-color: var(--accent); outline: none; }
+.parameter-dialog p { margin: 0; color: var(--deny); }
+.parameter-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.parameter-actions .remove { margin-right: auto; }
 
 .port-value {
   margin-left: 5px;

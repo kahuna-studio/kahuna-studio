@@ -10,6 +10,26 @@ export interface PatchDocument {
   readonly edges?: readonly Edge[];
   /** Values of unconnected input ports, by port, e.g. `"adsr_0.release": 1.5`. */
   readonly defaults?: Readonly<Record<PortReference, DefaultValue>>;
+  /** The values a host can automate, in the order it lists them. */
+  readonly parameters?: readonly Parameter[];
+}
+
+/**
+ * A port whose value can be set while the instrument plays. It starts at the value of the port in
+ * `defaults`, else at the default of the unit.
+ */
+export interface Parameter {
+  /** What saved host projects refer to the parameter by: it never changes. */
+  readonly id: string;
+  /** What the host shows. */
+  readonly name: string;
+  readonly port: PortReference;
+  /** `[low, high]` of a number; the range of the port if left out. */
+  readonly range?: readonly [number, number];
+  /** What a number is measured in, e.g. `Hz`. */
+  readonly unit?: string;
+  /** How the knob of a number is divided: at `position`, the value is `low + (high - low) * position^(1 / skew)`. */
+  readonly skew?: number;
 }
 
 export type PatchNode = InterfaceNode | RegionNode | UnitNode | MergeNode;

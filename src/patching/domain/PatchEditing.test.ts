@@ -7,8 +7,10 @@ import {
   containersOf,
   deleteNodes,
   disconnect,
+  exposeParameter,
   modulate,
   moveToContainers,
+  removeParameter,
   setOffset,
   setDefault,
   setLanes,
@@ -241,5 +243,43 @@ describe('setLanes', () => {
   it('leaves the patch as it is for the same or an impossible number', () => {
     for (const lanes of [8, 0, -1, 1.5]) expect(setLanes(patch, 'outer', lanes)).toBe(patch);
     expect(setLanes(patch, 'unknown', 2)).toBe(patch);
+  });
+});
+
+describe('parameters', () => {
+  const exposed = exposeParameter(patch, 'adsr_0.release', { name: 'Amp Release', start: 0.5 });
+
+  it('adds the parameter with an id of its name and sets the start value', () => {
+    expect(exposed.parameters).toEqual([{ id: 'amp_release', name: 'Amp Release', port: 'adsr_0.release' }]);
+    expect(exposed.defaults?.['adsr_0.release']).toBe(0.5);
+  });
+
+  it('gives ids that are valid and unique', () => {
+    const second = exposeParameter(exposed, 'adsr_0.decay', { name: 'amp release' });
+    const third = exposeParameter(second, 'adsr_0.attack', { name: '2. Attack' });
+
+    expect(third.parameters!.map((parameter) => parameter.id)).toEqual(['amp_release', 'amp_release_2', 'parameter_2_attack']);
+  });
+
+  it('keeps the id and what the settings do not name', () => {
+    const skewed = { ...exposed, parameters: [{ ...exposed.parameters![0], skew: 0.5, range: [0, 2] as const }] };
+
+    const renamed = exposeParameter(skewed, 'adsr_0.release', { name: 'Release' });
+
+    expect(renamed.parameters).toEqual([{ id: 'amp_release', name: 'Release', port: 'adsr_0.release', skew: 0.5 }]);
+  });
+
+  it('returns the same patch if nothing changes', () => {
+    expect(exposeParameter(exposed, 'adsr_0.release', { name: 'Amp Release' })).toBe(exposed);
+    expect(removeParameter(exposed, 'adsr_0.decay')).toBe(exposed);
+  });
+
+  it('drops the list with the last parameter', () => {
+    expect(removeParameter(exposed, 'adsr_0.release')).not.toHaveProperty('parameters');
+  });
+
+  it('removes the parameters of deleted nodes', () => {
+    expect(deleteNodes(exposed, ['voices_0']).patch).not.toHaveProperty('parameters');
+    expect(deleteNodes(exposed, ['sine_0']).patch.parameters).toEqual(exposed.parameters);
   });
 });

@@ -35,11 +35,14 @@ import type { Catalog } from '../domain/Catalog';
 import type { Diagnostic } from '../domain/Diagnostic';
 import type { NodeTemplate } from '../domain/NodeTemplate';
 import type { PortDescription } from '../domain/Catalog';
-import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, PortReference } from '../domain/Patch';
-import { isLaneCount, type InputTarget } from '../domain/PatchEditing';
+import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, Parameter, PortReference } from '../domain/Patch';
+import { isLaneCount, type InputTarget, type ParameterSettings } from '../domain/PatchEditing';
 import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
 import { NodeCatalog } from './NodeCatalog';
 import { NumberValue } from './NumberValue';
+import { ParameterDialog } from './ParameterDialog';
+import { ParameterList } from './ParameterList';
+import type { ParameterPlayer } from './ParameterPlayer';
 import { markPatch, nodesConcerned, type PatchMarks } from './patchMarks';
 import { MERGE_SLOT_HEIGHT, MERGE_WIDTH } from './patchLayout';
 import { inMergeSection, movesOf, placementAt } from './patchPlacement';
@@ -88,6 +91,8 @@ export interface PatchEditing {
   ) => void;
   setOffset: (cable: PatchEdge, bound: ModulationBound, offset: number) => void;
   setDefault: (port: PortReference, value: DefaultValue | undefined) => void;
+  exposeParameter: (port: PortReference, settings: ParameterSettings) => void;
+  removeParameter: (port: PortReference) => void;
   /** Returns the id of the new node. */
   addConnected: (template: NodeTemplate, placement: Placement, cable: NewNodeCable) => string | null;
   remove: (ids: string[], cables: PatchEdge[]) => void;
@@ -98,6 +103,9 @@ export interface PatchEditing {
 
 interface PatchCanvasProps {
   view: PatchView;
+  /** The parameters of the patch. */
+  parameters: readonly Parameter[];
+  player: ParameterPlayer;
   check: PatchCheck;
   /** `null` if the patch can only be looked at. */
   editing: PatchEditing | null;
@@ -124,6 +132,8 @@ interface Interaction {
   connectable: boolean;
   /** `null` if merges cannot be replaced. */
   startReplacing: ((merge: NodeView) => void) | null;
+  /** Opens the parameter of an input; `null` if parameters can't be changed. */
+  startExposing: ((port: PortReference) => void) | null;
   /** `null` if values cannot be changed. */
   editing: PatchEditing | null;
 }
@@ -133,13 +143,15 @@ const InteractionContext = createContext<Interaction>({
   completing: null,
   connectable: false,
   startReplacing: null,
+  startExposing: null,
   editing: null,
 });
 
 /**
  * The patch on a canvas that can be panned and zoomed. With `editing`, a click on empty canvas
  * opens the catalog, nodes can be selected, moved and deleted, cables can be drawn
- * between ports and removed, and values of inputs and offsets of modulations can be changed.
+ * between ports and removed, values of inputs and offsets of modulations can be changed, and inputs
+ * can be made parameters. The parameters are listed, to be turned while the instrument plays.
  * The errors of the patch are marked where they are and listed.
  */
 export function PatchCanvas(props: PatchCanvasProps) {
@@ -150,7 +162,7 @@ export function PatchCanvas(props: PatchCanvasProps) {
   );
 }
 
-function Flow({ view, check, editing, active }: PatchCanvasProps) {
+function Flow({ view, parameters, player, check, editing, active }: PatchCanvasProps) {
   const [grid, setGrid] = useState(false);
   const { nodes, onNodesChange, selectOnly } = useCanvasNodes(view);
   const marks = useMemo(() => markPatch(view, check.diagnostics), [view, check]);
@@ -161,10 +173,15 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
   /* The catalog is open while this is set. */
   const [adding, setAdding] = useState<Adding | null>(null);
   const [loose, setLoose] = useState<LooseCable | null>(null);
+  /* The input whose parameter is open. */
+  const [exposing, setExposing] = useState<PortReference | null>(null);
+  const slots = useMemo(() => parameterSlots(view), [view]);
+  const exposed = exposing === null ? undefined : slots.get(exposing);
   const cableTooltip = useCableTooltip(view.wires);
 
-  /* Leaving the patch closes the catalog. */
+  /* Leaving the patch closes the catalog and the parameter. */
   if (!active && adding) setAdding(null);
+  if (!active && exposing !== null) setExposing(null);
 
   /* What the catalog is opened for at a point of the screen. */
   const addingAt = useCallback((point: PatchPosition, cable?: LooseCable): Adding => {
@@ -191,7 +208,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       setAdding(addingAt(pointer.current ?? middle));
     },
   }), [addingAt, editing, flow, view]);
-  usePatchShortcuts(active && editing !== null && adding === null, handlers);
+  usePatchShortcuts(active && editing !== null && adding === null && !exposed, handlers);
 
   const interaction = useMemo<Interaction>(() => ({
     marks,
@@ -199,6 +216,7 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
     connectable: editing !== null,
     startReplacing: editing && ((merge: NodeView) =>
       setAdding({ placement: { container: null, position: merge }, mergesOnly: true, replaced: merge })),
+    startExposing: editing && setExposing,
     editing,
   }), [view, marks, loose, editing]);
 
@@ -309,6 +327,28 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
       </InteractionContext.Provider>
       {cableTooltip.element}
       <ProblemList check={check} canShow={(diagnostic) => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
+      <ParameterList
+        parameters={parameters}
+        slots={slots}
+        player={player}
+        editing={editing && { edit: setExposing, remove: editing.removeParameter }}
+      />
+      {editing && exposed && (
+        <ParameterDialog
+          key={exposed.port}
+          slot={exposed}
+          suggestedName={suggestedName(view, exposed.port)}
+          onApply={(settings) => {
+            editing.exposeParameter(exposed.port, settings);
+            setExposing(null);
+          }}
+          onRemove={() => {
+            editing.removeParameter(exposed.port);
+            setExposing(null);
+          }}
+          onClose={() => setExposing(null)}
+        />
+      )}
       <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
       {editing && adding && (
         <NodeCatalog
@@ -325,6 +365,19 @@ function Flow({ view, check, editing, active }: PatchCanvasProps) {
 function findPort(view: PatchView, nodeId: string, side: PortSide, portId: string): PortView | undefined {
   const node = view.nodes.find((candidate) => candidate.id === nodeId);
   return (side === 'input' ? node?.inputs : node?.outputs)?.find((port) => port.id === portId);
+}
+
+/* The inputs that are or can become parameters, by `node.port`. */
+function parameterSlots(view: PatchView) {
+  return new Map(view.nodes.flatMap((node) => node.inputs.flatMap((port) =>
+    (port.parameter ? [[port.parameter.port, port.parameter] as const] : []))));
+}
+
+/* E.g. "sine frequency". */
+function suggestedName(view: PatchView, reference: PortReference): string {
+  const node = view.nodes.find((candidate) => candidate.inputs.some((port) => port.parameter?.port === reference));
+  const port = node?.inputs.find((candidate) => candidate.parameter?.port === reference);
+  return `${node?.caption} ${port?.name}`;
 }
 
 /* The cable that hangs on a handle of the canvas: a `source` is an output, a `target` an input. */
@@ -509,7 +562,7 @@ function Lanes({ id, lanes }: { id: string; lanes: number }) {
 /* A `lane` pin is an output of a region, which sits on the inner side of its entrance and points at
    its nodes. */
 function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side: 'in' | 'out' | 'lane' }) {
-  const { completing, connectable, marks } = useContext(InteractionContext);
+  const { completing, connectable, marks, startExposing } = useContext(InteractionContext);
   const problem = marks.ports.get(portKey(nodeId, port.id));
   const faulty = problem === undefined ? '' : 'faulty';
   const tooltip = usePortTooltip(port.info, problem, side === 'in' ? 'left' : 'right');
@@ -527,14 +580,26 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         style={{ top: port.offsetY, ...(side === 'lane' && { left: PORT_SECTION_WIDTH - 10 }) }}
         {...tooltip.anchor}
       >
-        {port.name}
+        {port.parameter && startExposing ? (
+          <button
+            type="button"
+            className="port-label nodrag nopan"
+            aria-label={`Parameter of ${port.parameter.port}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              startExposing(port.parameter!.port);
+            }}
+          >
+            {port.name}
+          </button>
+        ) : port.name}
         {port.value && <PortValue reference={portKey(nodeId, port.id)} value={port.value} />}
       </span>
       <Handle
         id={port.id}
         type={side === 'in' ? 'target' : 'source'}
         position={side === 'in' ? Position.Left : Position.Right}
-        className={`port ${port.stream.kind ?? ''} ${fit ?? ''} ${faulty}`}
+        className={`port ${port.stream.kind ?? ''} ${port.parameter?.parameter ? 'exposed' : ''} ${fit ?? ''} ${faulty}`}
         style={style}
         {...tooltip.anchor}
         isConnectable={connectable}

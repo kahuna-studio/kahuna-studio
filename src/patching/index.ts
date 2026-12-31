@@ -1,7 +1,9 @@
 /* Public API of the patching context (core domain). */
 
 export type { PatchChanged, PatchingEvent } from './domain/events';
-export type { PatchDocument, PatchNode, Edge, PortReference } from './domain/Patch';
+export type { PatchDocument, PatchNode, Edge, PortReference, DefaultValue, Parameter } from './domain/Patch';
+export type { ParameterStarts } from './domain/Parameters';
+export type { ParameterPlayer } from './presentation/ParameterPlayer';
 export type { PatchLayout, Position } from './domain/Layout';
 export {
   PatchService,
