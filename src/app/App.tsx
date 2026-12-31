@@ -3,6 +3,7 @@ import { ShortcutsTile, Workbench } from '../workbench';
 import { ExampleQuestionDialog, InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { PatchTile, patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
+import { ExportTile } from '../export';
 import { DocumentTheme, SettingsTile } from '../settings';
 import { InstallationNotice } from '../installation';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
@@ -45,6 +46,7 @@ export function App({ services }: { services: AppServices }) {
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
         <PatchTile onKeepCopy={keepCopy} />
+        <ExportTile />
         <ExampleQuestionDialog />
       </Workbench>
     </AppProviders>

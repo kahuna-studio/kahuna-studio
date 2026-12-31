@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { InstrumentManagementContext } from '../instrument-management';
 import { ExecutionContext } from '../execution';
+import { ExportContext } from '../export';
 import { PatchingContext } from '../patching';
 import { SettingsContext } from '../settings';
 import type { AppServices } from './composition';
@@ -12,7 +13,9 @@ export function AppProviders({ services, children }: { services: AppServices; ch
       <InstrumentManagementContext.Provider value={services.instruments}>
         <PatchingContext.Provider value={services.patching}>
           <ExecutionContext.Provider value={services.execution}>
-            {children}
+            <ExportContext.Provider value={services.exporting}>
+              {children}
+            </ExportContext.Provider>
           </ExecutionContext.Provider>
         </PatchingContext.Provider>
       </InstrumentManagementContext.Provider>

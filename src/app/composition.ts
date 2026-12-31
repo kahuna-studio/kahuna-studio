@@ -28,6 +28,7 @@ import {
   TauriPatchRepository,
   type PatchingEvent,
 } from '../patching';
+import { ExportService, MockExporter, TauriExporter, type ExportEvent } from '../export';
 import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
 import { TauriCloseGuard, TauriWindowControls, type CloseGuard, type WindowFrame } from '../workbench';
 import { NoInstallation, TauriInstallation } from '../installation';
@@ -35,7 +36,7 @@ import { isMac } from '../shared/platform';
 import type { JsonStore } from '../shared/application/JsonStore';
 
 /** Every domain event in the app. Contexts only see the subset they publish or consume. */
-export type AppEvent = InstrumentEvent | PatchingEvent | ExecutionEvent;
+export type AppEvent = InstrumentEvent | PatchingEvent | ExecutionEvent | ExportEvent;
 
 /**
  * Composition root: creates adapters and services and wires them to one event bus.
@@ -61,6 +62,7 @@ export async function createServices() {
   const patchCompiler = isTauri() ? new TauriPatchCompiler(invoke) : new MockPatchCompiler();
   const patching = new PatchService(events, patchRepository, patchCompiler, events);
   const session = new InstrumentSession(workspace, events);
+  const exporter = isTauri() ? new TauriExporter(invoke, openChannel) : new MockExporter();
 
   // The patch is saved automatically; it is only unsaved work if it could not be written.
   session.attachDocument({
@@ -79,6 +81,7 @@ export async function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(audioEngine, inputMonitor, cpuMonitor, events, events),
     patching,
+    exporting: new ExportService(exporter, () => flushPatch(patching), events, events),
     settings,
     installation: isTauri() ? new TauriInstallation(invoke, openChannel) : new NoInstallation(),
   };
@@ -108,6 +111,11 @@ function openCloseGuard(): CloseGuard {
 async function savePatch(patching: PatchService): Promise<void> {
   const saved = await patching.save();
   if (!saved.ok) throw new Error('The patch cannot be saved: see the patch for the reason.');
+}
+
+async function flushPatch(patching: PatchService): Promise<void> {
+  await patching.flush();
+  if (patching.hasUnsavedChanges()) throw new Error('The patch is not saved: see the patch for the reason.');
 }
 
 function openStorage(fileName: string): Promise<JsonStore> {

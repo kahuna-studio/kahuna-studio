@@ -6,6 +6,7 @@
 //! `lib.rs` only pass arguments through.
 
 use crate::app_files;
+use kahuna_compiler::pipeline::GENERATED_DIR;
 use kahuna_patch::instrument::{INSTRUMENT_FILE, InstrumentMetadata};
 use kahuna_patch::patch_graph::PatchGraph;
 use semver::Version;
@@ -251,7 +252,7 @@ fn move_directory(source: &Path, target: &Path) -> io::Result<()> {
     }
 }
 
-/// Copies files and directories recursively. Symbolic links are refused, because a link out of
+/// Copies files and directories recursively, leaving out what the compiler has built. Symbolic links are refused, because a link out of
 /// the instrument would make the copy depend on the original.
 fn copy_directory(source: &Path, target: &Path) -> io::Result<()> {
     fs::create_dir_all(target)?;
@@ -259,6 +260,9 @@ fn copy_directory(source: &Path, target: &Path) -> io::Result<()> {
         let entry = entry?;
         let destination = target.join(entry.file_name());
         let kind = entry.file_type()?;
+        if kind.is_dir() && entry.file_name() == GENERATED_DIR {
+            continue;
+        }
         if kind.is_dir() {
             copy_directory(&entry.path(), &destination)?;
         } else if kind.is_file() {
@@ -740,6 +744,18 @@ mod tests {
 
         assert!(error.contains("handle"), "{error}");
         assert!(!target.exists());
+    }
+
+    #[test]
+    fn a_copy_leaves_out_what_the_compiler_has_built() {
+        let source = TestDirectory::with_instrument(VALID);
+        fs::create_dir_all(source.path().join(GENERATED_DIR).join("bin")).unwrap();
+        let parent = TestDirectory::empty();
+        let target = parent.path().join("copy");
+
+        copy_instrument(source.path(), &target, details("X", "x", "0.1.0")).unwrap();
+
+        assert!(!target.join(GENERATED_DIR).exists());
     }
 
     #[cfg(unix)]

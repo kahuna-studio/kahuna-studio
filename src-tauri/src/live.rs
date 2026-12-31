@@ -4,15 +4,14 @@
 
 use crate::compiler::Compiler;
 use crate::devices::SelectedDevices;
-#[cfg(windows)]
-use crate::process::background_command;
+use crate::process::{exit_reason, kill_process_tree, lines, separate_process_tree};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::collections::VecDeque;
 use std::hash::{DefaultHasher, Hash, Hasher};
-use std::io::{BufRead, BufReader, Read, Write};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
+use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -211,14 +210,6 @@ fn follow(mut child: Child, playing: &AtomicBool, on_event: Arc<impl Fn(LiveEven
     on_event(LiveEvent::Exited { reason });
 }
 
-/// The lines of a stream, also those that are not UTF-8.
-fn lines(stream: impl Read) -> impl Iterator<Item = String> {
-    BufReader::new(stream)
-        .split(b'\n')
-        .map_while(Result::ok)
-        .map(|line| String::from_utf8_lossy(&line).trim_end().to_string())
-}
-
 /// The event of a reply of the host (`docs/live.md` of the compiler).
 fn reply_of(line: &str) -> Option<LiveEvent> {
     let reply: Value = serde_json::from_str(line).ok()?;
@@ -238,43 +229,6 @@ fn io_of(reply: &Value) -> Option<LiveEvent> {
         midi_in: reply["midi_in"].as_bool()?,
         midi_out: reply["midi_out"].as_bool()?,
     })
-}
-
-/// The compiler's `Error: …`, which can continue over several lines, else how it exited.
-fn exit_reason(status: std::io::Result<ExitStatus>, last_lines: &[String]) -> String {
-    if let Some(start) = last_lines.iter().rposition(|line| line.starts_with("Error: ")) {
-        return last_lines[start..].join("\n").trim_start_matches("Error: ").to_string();
-    }
-    match status {
-        Ok(status) => format!("The Kahuna compiler stopped ({status})"),
-        Err(error) => format!("Lost the Kahuna compiler: {error}"),
-    }
-}
-
-/* Cargo and the host are children of the compiler, which killing it alone would leave running. */
-
-#[cfg(unix)]
-fn separate_process_tree(command: &mut Command) {
-    use std::os::unix::process::CommandExt;
-    command.process_group(0);
-}
-
-#[cfg(unix)]
-fn kill_process_tree(process_id: u32) {
-    // SAFETY: `kill` has no memory effects; a negative id names the process group made at the start.
-    unsafe {
-        libc::kill(-(process_id as libc::pid_t), libc::SIGKILL);
-    }
-}
-
-/// `taskkill /T` follows the parent processes, so there is nothing to prepare.
-#[cfg(windows)]
-fn separate_process_tree(_command: &mut Command) {}
-
-#[cfg(windows)]
-fn kill_process_tree(process_id: u32) {
-    // nothing to do about a failure: the processes are gone already, or cannot be killed
-    let _ = background_command("taskkill").args(["/T", "/F", "/PID", &process_id.to_string()]).status();
 }
 
 #[cfg(test)]

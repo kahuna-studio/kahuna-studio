@@ -68,11 +68,18 @@ impl Compiler {
     /// Builds `instrument` into `targets`, as `build --target` names them, with the generated files below
     /// `output_directory`.
     pub fn build(&self, instrument: &Path, output_directory: &Path, targets: &[&str]) -> Result<(), String> {
-        let mut command = self.command();
-        command.arg("build").arg(instrument).arg("--output-dir").arg(output_directory);
-        command.args(targets.iter().flat_map(|target| ["--target", *target]));
+        let mut command = self.build_command(instrument, targets);
+        command.arg("--output-dir").arg(output_directory);
         let status = command.status().map_err(|error| self.cannot_run(&error))?;
         status.success().then_some(()).ok_or_else(|| format!("The build failed: {status}"))
+    }
+
+    /// The command that builds `instrument` into `targets`, with the results in the instrument directory.
+    pub fn build_command(&self, instrument: &Path, targets: &[impl AsRef<str>]) -> Command {
+        let mut command = self.command();
+        command.arg("build").arg(instrument);
+        command.args(targets.iter().flat_map(|target| ["--target", target.as_ref()]));
+        command
     }
 
     /// The message for a compiler process that cannot be started.

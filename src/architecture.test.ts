@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
    so violations show up before they spread. Test files are exempt. */
 
 const SRC = __dirname;
-const CONTEXTS = new Set(['instrument-management', 'patching', 'execution', 'settings', 'workbench', 'installation']);
+const CONTEXTS = new Set(['instrument-management', 'patching', 'execution', 'export', 'settings', 'workbench', 'installation']);
 const LAYERS = new Set(['domain', 'application', 'infrastructure', 'presentation']);
 
 interface Location {

@@ -2,6 +2,7 @@ mod app_files;
 mod compiler;
 mod cpu;
 mod devices;
+mod export;
 mod instruments;
 mod live;
 mod monitor;
@@ -12,6 +13,7 @@ mod updates;
 use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::{DeviceLists, SelectedDevices};
+use export::{ExportEvent, Exports};
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 use live::{LiveEvent, LiveRuns};
 use monitor::{InputActivity, InputMonitor};
@@ -35,6 +37,7 @@ pub fn run() {
     tauri::Builder::default()
         .manage(CpuMonitor::new())
         .manage(LiveRuns::default())
+        .manage(Exports::default())
         .manage(InputMonitor::default())
         .manage(Toolchains::default())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -60,6 +63,9 @@ pub fn run() {
             live_stop,
             live_patch,
             live_demo,
+            export_start,
+            export_cancel,
+            open_export_directory,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -86,6 +92,7 @@ pub fn run() {
             // A build would go on without the Studio.
             if let RunEvent::Exit = event {
                 app.state::<LiveRuns>().stop_all();
+                app.state::<Exports>().cancel_all();
             }
         });
 
@@ -313,6 +320,42 @@ fn live_patch(runs: State<'_, LiveRuns>, run: u64, patch: String) -> Result<(), 
 #[command]
 fn live_demo(runs: State<'_, LiveRuns>, run: u64) {
     runs.play_demo(run);
+}
+
+/// Builds the instrument at `path` into `targets` as the export `export`, cancelling the one before. Returns once the
+/// compiler is started; its output and the end of the build are reported to `on_event`.
+#[command]
+async fn export_start(
+    app: AppHandle,
+    export: u64,
+    path: String,
+    targets: Vec<String>,
+    on_event: Channel<ExportEvent>,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.state::<Exports>().start(export, &compiler(&app)?, Path::new(&path), &targets, move |event| {
+            // nobody is left to tell if the window is gone
+            let _ = on_event.send(event);
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Ends the export `export`, if it is still the current one.
+#[command]
+async fn export_cancel(app: AppHandle, export: u64) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || app.state::<Exports>().cancel(export))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// Shows the results of the exports of the instrument at `path` in the file manager.
+#[command]
+fn open_export_directory(path: String) -> Result<(), String> {
+    let directory = export::results_directory(Path::new(&path));
+    tauri_plugin_opener::open_path(&directory, None::<&str>)
+        .map_err(|error| format!("Cannot open {}: {error}", directory.display()))
 }
 
 /// Sets up what the compiler needs, which takes a while at the first start of an installed Studio.

@@ -72,6 +72,9 @@ export function WorkbenchPolicies({ events, session, patching, closeGuard }: Wor
   useDomainEvent(events, 'PatchAccepted', ({ target }) => notify.info(`The patch of “${target.name}” is played again`));
   useDomainEvent(events, 'ExecutionStopped', ({ target }) => notify.info(`Stopped “${target.name}”`));
 
+  useDomainEvent(events, 'ExportSucceeded', ({ instrument }) => notify.info(`Exported “${instrument.name}”`));
+  useDomainEvent(events, 'ExportFailed', ({ instrument }) => notify.error(`Could not export “${instrument.name}”`));
+
   if (!askingToClose) return null;
   return (
     <UnsavedChangesDialog

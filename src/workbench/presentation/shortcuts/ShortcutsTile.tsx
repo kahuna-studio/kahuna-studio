@@ -16,16 +16,12 @@ export function ShortcutsTile({ commands }: { commands: Shortcut[] }) {
   return (
     <Tile id={shortcutsTile.id} scope="Global">
       <TileBody>
-        <p className="section-title">VIEWS</p>
+        <p className="section-title">TILES &amp; NAVIGATION</p>
         <dl className="sc-list">
           {layout.map((tile) => (
-            <ShortcutRow key={tile.id} keys={`mod+${tile.shortcutKey}`} label={tile.title} />
+              <ShortcutRow key={tile.id} keys={`mod+${tile.shortcutKey}`} label={tile.title} />
           ))}
-        </dl>
-
-        <p className="section-title">NAVIGATION</p>
-        <dl className="sc-list">
-          <ShortcutRow keys="mod+arrows" label="Move to the neighbouring view" />
+          <ShortcutRow keys="mod+arrows" label="Move to the neighbouring tile" />
         </dl>
 
         <p className="section-title">COMMANDS</p>
