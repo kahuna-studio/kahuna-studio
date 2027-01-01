@@ -29,11 +29,9 @@
 .patch-viewport .react-flow__edge.modulation path { stroke-dasharray: 5 4; }
 .patch-viewport .react-flow__edge.selected path { stroke-width: 3.5; }
 
-.patch-viewport .react-flow__handle.port.exposed { background: var(--port-parameter); border-color: var(--port-parameter); }
 
 .patch-viewport .node.faulty, .patch-viewport .region.faulty { outline: 1.5px solid var(--deny); outline-offset: 2px; }
-.patch-viewport .port-name.faulty { color: var(--deny); border-color: var(--deny); }
-.patch-viewport .react-flow__handle.port.faulty { background: var(--canvas); border-color: var(--deny); }
+.patch-viewport .port-name.faulty { color: var(--deny); }
 .patch-viewport .react-flow__edge.faulty path { stroke: var(--deny); }
 
 .patch-problems {
@@ -115,15 +113,16 @@
 .parameter-actions .remove { margin-right: auto; }
 
 .port-value {
-  margin-left: 5px;
-  padding: 0 3px;
+  margin-left: 6px;
+  padding: 0 4px;
   border: 1px solid transparent;
-  border-radius: 3px;
+  border-radius: 4px;
   background: none;
   color: var(--node-sub);
   font: inherit;
 }
-.port-value.set { color: var(--text); border-color: var(--node-border); }
+/* A value the patch sets looks like the field it is changed in. */
+.port-value.set { border-color: var(--node-border); }
 button.port-value:hover { border-color: var(--accent); }
 input.port-value { width: 52px; background: var(--ctl-bg); color: var(--text); border-color: var(--accent); outline: none; }
 input.port-value[aria-invalid="true"] { border-color: var(--deny); }
@@ -138,7 +137,7 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   gap: 2px;
   padding-left: 6px;
   color: var(--node-sub);
-  font: 0.5625rem monospace;
+  font-size: 0.6875rem;
   white-space: nowrap;
 }
 .modulation-source { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
@@ -166,15 +165,17 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   width: 100%;
   height: 100%;
   border: 1px solid var(--node-border);
-  border-radius: 3px;
+  border-radius: 5px;
 }
 .node { background: var(--node); box-shadow: 0 8px 20px var(--node-sh); }
 .region { background: var(--edge-soft); }
 
-.node header, .region header { padding: 0 10px 5px; line-height: 1.3; white-space: nowrap; text-align: center; border-bottom: 1px solid var(--node-border); }
-.node small, .region small { display: block; color: var(--node-sub); font: 0.5625rem monospace; }
-.node strong, .region strong { font-size: 0.6rem; color: var(--text); }
-.region header { display: flex; align-items: center; justify-content: center; gap: 8px; height: 30px; padding-bottom: 0; }
+.node header, .region header { display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap; }
+.node header { height: 36px; }
+.node strong, .region strong { overflow: hidden; text-overflow: ellipsis; font-size: 0.6rem; color: var(--text); }
+/* The narrower merges have the replace button beside their title. */
+.node header:has(.replace) strong { font-size: 0.75rem; }
+.region header { height: 30px; justify-content: center; border-bottom: 1px solid var(--node-border); }
 .lanes { color: var(--node-sub); font: 0.5625rem monospace; }
 .lanes > button, .lanes > input { margin: 0 1px 0 0; }
 
@@ -188,8 +189,8 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   font: 0.5625rem/14px monospace;
   white-space: nowrap;
 }
-.port-name.in { left: 8px; }
-.port-name.out { right: 8px; }
+.port-name.in { left: 14px; }
+.port-name.out { right: 14px; }
 .region .port-name.lane { right: auto; transform: translate(-100%, -50%); }
 
 /* The entrance and the merge section of a region. */
@@ -200,8 +201,8 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
   box-sizing: border-box;
   background: var(--edge-soft);
 }
-.region-section.entrance { left: -1px; border-right: 1px solid var(--node-border); border-radius: 0 0 0 7px; }
-.region-section.merges { right: -1px; border-left: 1px solid var(--node-border); border-radius: 0 0 7px 0; }
+.region-section.entrance { left: -1px; border-right: 1px solid var(--node-border); border-radius: 0 0 0 9px; }
+.region-section.merges { right: -1px; border-left: 1px solid var(--node-border); border-radius: 0 0 9px 0; }
 .region-section span {
   display: block;
   padding-top: 5px;
@@ -223,7 +224,7 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 }
 
 .node header .replace {
-  margin-left: 5px;
+  margin-left: auto;
   padding: 0 3px;
   border: 1px solid var(--node-border);
   border-radius: 3px;
@@ -235,18 +236,27 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 
 /* Ports have tooltips also where React Flow takes no pointer events, as in a patch that cannot be edited. */
 .patch-viewport .port-name, .patch-viewport .react-flow__handle.port { pointer-events: auto; }
+/* Events are square, everything else is round. The color says what the port carries, or that it is a
+   parameter of the host. A ring at a distance marks a modulated input. */
 .patch-viewport .react-flow__handle.port {
-  width: 10px;
-  height: 10px;
-  background: var(--port);
-  border: 2px solid var(--port-ring);
+  --connector: var(--muted);
+  width: 8px;
+  height: 8px;
+  background: var(--connector);
+  border: 2px solid var(--connector);
+  border-radius: 50%;
   cursor: inherit;
 }
-.patch-viewport .react-flow__handle.port.event { border-radius: 2px; }
+.patch-viewport .react-flow__handle.port.event { --connector: var(--cable-event); border-radius: 2px; }
+.patch-viewport .react-flow__handle.port.signal { --connector: var(--cable-signal); }
+.patch-viewport .react-flow__handle.port.parameter { --connector: var(--cable-parameter); }
+.patch-viewport .react-flow__handle.port.exposed { --connector: var(--port-parameter); }
+.patch-viewport .react-flow__handle.port.modulated { outline: 1.5px solid var(--connector); outline-offset: 2px; }
+.patch-viewport .react-flow__handle.port.unconnected { --connector: var(--deny); background: var(--canvas); }
 .patch-viewport .editable .react-flow__handle.port { cursor: crosshair; }
 .patch-viewport .connecting .react-flow__handle.port.fits { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent); }
 .patch-viewport .connecting .react-flow__handle.port.misfit, .patch-viewport .connecting .port-name.misfit { opacity: .25; }
-.patch-viewport .connecting .port-name.fits { color: var(--text); border-color: var(--accent); }
+.patch-viewport .connecting .port-name.fits { color: var(--accent); }
 /* Cables have tooltips also in a patch that cannot be edited, where React Flow gives them no pointer events. */
 .patch-viewport .react-flow__edge.inactive { pointer-events: visibleStroke; }
 

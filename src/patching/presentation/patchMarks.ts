@@ -9,6 +9,8 @@ export interface PatchMarks {
   nodes: ReadonlyMap<string, string>;
   /** The messages about a port, by `node.port` handle. */
   ports: ReadonlyMap<string, string>;
+  /** The inputs that lack a connection, by `node.port` handle. */
+  unconnected: ReadonlySet<string>;
   /** The ids of the wires with an error. */
   wires: ReadonlySet<string>;
 }
@@ -23,6 +25,10 @@ export function markPatch(view: PatchView, diagnostics: readonly Diagnostic[]): 
     nodes: messagesBy(located.map(({ node, diagnostic }) => [node.id, diagnostic.message])),
     ports: messagesBy(located.flatMap(({ node, diagnostic }) =>
       faultyPorts(node, diagnostic).map((port) => [portKey(node.id, port.id), diagnostic.message] as const))),
+    unconnected: new Set(located
+      .filter(({ diagnostic }) => diagnostic.code === 'missing_connection')
+      .flatMap(({ node, diagnostic }) => faultyPorts(node, diagnostic).map((port) => portKey(node.id, port.id)))
+      .filter((handle) => !view.wires.some((wire) => !wire.isModulation && portKey(wire.target, wire.targetPort) === handle))),
     wires: new Set(view.wires
       .filter((wire) => diagnostics.some(({ edge }) => edge?.from === wire.edge.from && edge.to === wire.edge.to))
       .map((wire) => wire.id)),

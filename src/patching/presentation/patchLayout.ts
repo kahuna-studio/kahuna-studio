@@ -47,7 +47,7 @@ interface Context {
 }
 
 export const FRAME_PADDING = 24;
-export const MERGE_WIDTH = 128;
+export const MERGE_WIDTH = 176;
 const MERGE_SECTION_PADDING = 16;
 export const MERGE_SECTION_WIDTH = MERGE_WIDTH + 2 * MERGE_SECTION_PADDING;
 /** The room below the last merge of a region, where another one can be put. */

@@ -28,6 +28,14 @@ describe('markPatch', () => {
     expect(oneRow.wires.size).toBe(1);
   });
 
+  it('names the inputs that lack a connection', () => {
+    const lacking = markPatch(view, [{ code: 'missing_connection', message, node: 'vca_0', port: 'in' }]);
+    const other = markPatch(view, [{ code: 'type_mismatch', message, node: 'sine_0', port: 'frequency' }]);
+
+    expect([...lacking.unconnected]).toEqual(['vca_0.in']);
+    expect([...other.unconnected]).toEqual([]);
+  });
+
   it('collects the messages of a node', () => {
     const marks = markPatch(view, [
       { code: 'cycle', message: 'first', node: 'sine_0' },

@@ -139,7 +139,7 @@ interface Interaction {
 }
 
 const InteractionContext = createContext<Interaction>({
-  marks: { nodes: new Map(), ports: new Map(), wires: new Set() },
+  marks: { nodes: new Map(), ports: new Map(), unconnected: new Set(), wires: new Set() },
   completing: null,
   connectable: false,
   startReplacing: null,
@@ -565,6 +565,12 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
   const { completing, connectable, marks, startExposing } = useContext(InteractionContext);
   const problem = marks.ports.get(portKey(nodeId, port.id));
   const faulty = problem === undefined ? '' : 'faulty';
+  const connector = [
+    port.connector,
+    port.parameter?.parameter && 'exposed',
+    port.modulations && 'modulated',
+    marks.unconnected.has(portKey(nodeId, port.id)) && 'unconnected',
+  ].filter(Boolean).join(' ');
   const tooltip = usePortTooltip(port.info, problem, side === 'in' ? 'left' : 'right');
   const fit = completing && (completing.has(portKey(nodeId, port.id)) ? 'fits' : 'misfit');
   /* A lane pin is centered on the edge of the entrance. */
@@ -599,7 +605,7 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         id={port.id}
         type={side === 'in' ? 'target' : 'source'}
         position={side === 'in' ? Position.Left : Position.Right}
-        className={`port ${port.stream.kind ?? ''} ${port.parameter?.parameter ? 'exposed' : ''} ${fit ?? ''} ${faulty}`}
+        className={`port ${connector} ${fit ?? ''}`}
         style={style}
         {...tooltip.anchor}
         isConnectable={connectable}

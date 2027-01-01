@@ -3,7 +3,7 @@ import type { Catalog } from '../domain/Catalog';
 import defaultPatch from '../domain/defaultPatch.json';
 import type { PatchDocument } from '../domain/Patch';
 import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
-import { portsCompleting, toPatchView, type NodeView, type PatchView } from './PatchView';
+import { portKey, portsCompleting, toPatchView, type NodeView, type PatchView } from './PatchView';
 
 const catalog: Catalog = await new MockPatchCompiler().catalog();
 const view = toPatchView(defaultPatch as PatchDocument, catalog);
@@ -248,5 +248,17 @@ describe('the merge section of a region', () => {
     const stored = toPatchView(defaultPatch as PatchDocument, catalog, { nodes: { [merge.id]: { x: 5, y: 900 } } });
 
     expect(node(merge.id, stored)).toMatchObject({ x: merge.x, y: merge.y });
+  });
+});
+
+describe('a connector', () => {
+  it('carries at a connected input what its cable carries', () => {
+    const connectors = view.nodes.flatMap((candidate) => [...candidate.inputs, ...candidate.outputs]
+      .map((port) => [portKey(candidate.id, port.id), port.connector] as const));
+    const connectorOf = new Map(connectors);
+
+    for (const wire of view.wires.filter((candidate) => !candidate.isModulation)) {
+      expect(connectorOf.get(portKey(wire.target, wire.targetPort))).toBe(wire.kind);
+    }
   });
 });

@@ -43,13 +43,13 @@ import { cableInfo, portInfo, type PortInfo } from './portInfo';
    Pure functions. */
 
 const MODULATION_SUFFIX = '~';
-export const NODE_WIDTH = 176;
-const HEADER_HEIGHT = 42;
-const PORT_ROW_HEIGHT = 20;
+export const NODE_WIDTH = 208;
+const HEADER_HEIGHT = 40;
+const PORT_ROW_HEIGHT = 24;
 const NODE_PADDING = 8;
 /** The entrance of a region at its left side: its inputs, and the ports it offers to its nodes, such
     as the voice of `poly`. */
-export const PORT_SECTION_WIDTH = 110;
+export const PORT_SECTION_WIDTH = 176;
 /** The room for the titles of the sections of a region, between its header and their content. */
 const SECTION_TITLE_HEIGHT = 12;
 /** The room an empty region offers, so that nodes can be put into it. */
@@ -85,6 +85,9 @@ export interface PortView {
   name: string;
   /** What an output provides, or what an input takes. */
   stream: Stream;
+  /** What shape and color of the connector show: that of the cable at an input, else that of the
+      port; absent while it is not determined. */
+  connector?: ConnectorKind;
   /** What the editor tells about the port. */
   info: PortInfo;
   variadic?: boolean;
@@ -101,6 +104,8 @@ export interface PortView {
   /** Vertical position relative to the node. */
   offsetY: number;
 }
+
+export type ConnectorKind = 'event' | 'signal' | 'parameter';
 
 export interface ModulationView {
   /** The edge of the patch that the row shows. */
@@ -162,7 +167,7 @@ export interface ViewOptions {
 
 type ListedPort = Omit<PortView, 'offsetY' | 'info' | 'modulations'> & { modulations?: Omit<ModulationView, 'offsetY'>[] };
 
-type DescribedPort = ListedPort & { info: PortInfo };
+type DescribedPort = ListedPort & { info: PortInfo; connector?: ConnectorKind };
 
 interface NodePorts {
   inputs: PortView[];
@@ -274,12 +279,14 @@ function portsOf(
     .map((port) => {
       /* The inputs of a merge carry what its output provides. */
       const stream = node.kind === 'merge' ? streams(portKey(node.id, 'out')) : port.stream;
-      return withInfo(port, 'input', stream, description?.inputs ?? []);
+      const source = cables.find((cable) => !cable.isModulation && cable.to.node === node.id && portName(cable.to) === port.id);
+      const carried = source ? streams(portKey(source.from.node, portName(source.from))) : stream;
+      return withConnector(withInfo(port, 'input', stream, description?.inputs ?? []), carried);
     });
   const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
     .map((port) => ({ ...port, stream: streams(portKey(node.id, port.id)) }))
     .map((port) => withRange(port, description?.outputs ?? [], ranges?.outputs[portKey(node.id, port.id)]))
-    .map((port) => withInfo(port, 'output', port.stream, description?.outputs ?? []));
+    .map((port) => withConnector(withInfo(port, 'output', port.stream, description?.outputs ?? []), port.stream));
   /* A region has both on its left side, its outputs below its inputs. */
   const firstOutputRow = node.kind === 'region' ? inputs.length : 0;
 
@@ -314,6 +321,11 @@ function withInfo(port: ListedPort, side: PortSide, stream: Stream, described: P
   const { range } = port;
   const parameter = port.parameter?.parameter?.name;
   return { ...port, info: portInfo({ name: port.name, side, stream, description, range, patchValue, modulation, parameter }) };
+}
+
+/* A `number` without a cable that settles it is neither a signal nor a parameter yet. */
+function withConnector(port: DescribedPort, { kind }: Stream): DescribedPort {
+  return kind === undefined || kind === 'number' ? port : { ...port, connector: kind };
 }
 
 /* What the modulations of an input do to its value, if that value is known: not with a cable. */
