@@ -119,7 +119,6 @@
   border-radius: 4px;
   background: none;
   color: var(--node-sub);
-  font: inherit;
 }
 /* A value the patch sets looks like the field it is changed in. */
 .port-value.set { border-color: var(--node-border); }
@@ -179,14 +178,16 @@ input.port-value[aria-invalid="true"] { border-color: var(--deny); }
 .lanes { color: var(--node-sub); font: 0.5625rem monospace; }
 .lanes > button, .lanes > input { margin: 0 1px 0 0; }
 
+.port-name, .modulation-source, .port-value {
+  color: var(--muted);
+  font: 0.5625rem/14px monospace;
+}
 .port-name {
   position: absolute;
   transform: translateY(-50%);
   padding: 0 3px;
   border: 1px solid var(--node-border);
   border-radius: 3px;
-  color: var(--muted);
-  font: 0.5625rem/14px monospace;
   white-space: nowrap;
 }
 .port-name.in { left: 14px; }
