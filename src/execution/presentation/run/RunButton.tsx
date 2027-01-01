@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useToolbarPanel } from '../../../workbench';
 import { useStore } from '../../../shared/presentation/useStore';
 import { useExecution } from '../ExecutionContext';
 import { RunOutput } from './RunOutput';
@@ -14,20 +15,24 @@ export function RunButton() {
 
   // While playing, a rejected patch leaves the output closed: it would cover the patch being edited.
   const situation = JSON.stringify([state.status, report.failure]);
-  const [choice, setChoice] = useState<{ situation: string; open: boolean } | null>(null);
   const openByItself = opensByItself(state.status, report);
-  const open = choice?.situation === situation ? choice.open : openByItself;
+  const { open, show, hide, toggle } = useToolbarPanel('run-output');
   const hasOutput = openByItself || report.rejection !== null || report.output.length > 0;
+
+  // Every new situation decides anew whether the output is open.
+  useEffect(() => {
+    if (openByItself) show();
+    else hide();
+  }, [situation, openByItself, show, hide]);
 
   const handlers = useMemo(() => ({
     onToggleRun: () => {
-      setChoice(null);
       execution.toggle().catch((error: unknown) => console.error(error));
     },
     onPlayDemo: () => execution.playDemo(),
-    onToggleOutput: () => setChoice({ situation, open: !open }),
-    onCloseOutput: () => setChoice({ situation, open: false }),
-  }), [execution, situation, open]);
+    onToggleOutput: toggle,
+    onCloseOutput: hide,
+  }), [execution, toggle, hide]);
   useRunShortcuts(handlers);
 
   const button = buttonView(state.status);

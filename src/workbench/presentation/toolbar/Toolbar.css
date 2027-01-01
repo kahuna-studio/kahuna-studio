@@ -20,3 +20,19 @@
 }
 .logo { font-weight: 800; letter-spacing: 3px; }
 .logo img { display: block; height: 16px; pointer-events: none; }
+
+/* A panel below the toolbar, aligned with the control it belongs to, which is `position: relative`. */
+.toolbar-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: 0;
+  width: min(640px, 80vw);
+  padding: 12px 14px;
+  border: 1px solid var(--node-border);
+  border-radius: 8px;
+  background: var(--node);
+  color: var(--text);
+  box-shadow: 0 6px 14px var(--sh-b), 0 12px 26px var(--sh-c);
+  white-space: normal;
+  user-select: text;
+}

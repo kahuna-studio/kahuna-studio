@@ -1,6 +1,6 @@
 import type { Export, ExportTarget } from '../domain/Export';
 
-/* View model of the export tile. */
+/* View model of the export. */
 
 export const TARGET_LABELS: Readonly<Record<ExportTarget, string>> = {
   clap: 'CLAP plugin',

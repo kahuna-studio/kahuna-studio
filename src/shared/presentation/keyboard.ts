@@ -11,3 +11,8 @@ export function isCommand(event: KeyboardEvent, key: string, { shift = false } =
   const command = isMac() ? event.metaKey : event.ctrlKey;
   return command && !event.altKey && event.shiftKey === shift && event.key.toLowerCase() === key;
 }
+
+/** Alt (⌥ on macOS) with the key `code`, and neither Ctrl nor ⌘. */
+export function isStudioShortcut(event: KeyboardEvent, code: string): boolean {
+  return event.altKey && !event.ctrlKey && !event.metaKey && event.code === code;
+}

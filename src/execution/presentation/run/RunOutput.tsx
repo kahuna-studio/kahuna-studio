@@ -14,7 +14,7 @@ export function RunOutput({ execution, report }: { execution: Execution; report:
   }, [report.output]);
 
   return (
-    <section className="run-output" aria-label="Run output">
+    <section className="toolbar-panel run-output" aria-label="Run output">
       <p className="run-output-title" role="status">{view.title}</p>
       {view.problem && <p className="run-output-problem">{view.problem}</p>}
       {report.output.length > 0 && <pre ref={log} tabIndex={0}>{report.output.join('\n')}</pre>}

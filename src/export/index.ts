@@ -6,5 +6,5 @@ export { ExportService } from './application/ExportService';
 export { MockExporter } from './infrastructure/MockExporter';
 export { TauriExporter } from './infrastructure/TauriExporter';
 export { ExportContext } from './presentation/ExportContext';
-export { ExportTile } from './presentation/ExportTile';
-export { exportTile } from './presentation/tileInfo';
+export { ExportButton } from './presentation/ExportButton';
+export { exportCommands } from './presentation/exportCommands';

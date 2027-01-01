@@ -3,7 +3,7 @@ import { ShortcutsTile, Workbench } from '../workbench';
 import { ExampleQuestionDialog, InstrumentDetailsTile, LoadInstrumentsTile, loadInstrumentsTile } from '../instrument-management';
 import { patchCommands } from '../patching';
 import { CpuIndicator, RunButton, IoIndicators, runCommands } from '../execution';
-import { ExportTile } from '../export';
+import { ExportButton, exportCommands } from '../export';
 import { DocumentTheme, SettingsTile } from '../settings';
 import { InstallationNotice } from '../installation';
 import { MODIFIER_LABEL } from '../shared/presentation/keyboard';
@@ -34,7 +34,7 @@ export function App({ services }: { services: AppServices }) {
         instrumentName={instrument?.name ?? null}
         instrumentRequiredHint={INSTRUMENT_REQUIRED_HINT}
         windowFrame={services.windowFrame}
-        toolbar={<><IoIndicators /><CpuIndicator /><RunButton /></>}
+        toolbar={<><IoIndicators /><CpuIndicator /><RunButton /><ExportButton /></>}
       >
         <WorkbenchPolicies
           events={services.events}
@@ -47,14 +47,13 @@ export function App({ services }: { services: AppServices }) {
         <LoadInstrumentsTile />
         <InstrumentDetailsTile />
         <PlayablePatchTile execution={services.execution} onKeepCopy={keepCopy} />
-        <ExportTile />
         <ExampleQuestionDialog />
       </Workbench>
     </AppProviders>
   );
 }
 
-const COMMANDS = [...runCommands, ...patchCommands];
+const COMMANDS = [...runCommands, ...exportCommands, ...patchCommands];
 
 const INSTRUMENT_REQUIRED_HINT =
   `No instrument loaded: open or create one (${MODIFIER_LABEL} + ${loadInstrumentsTile.shortcutKey.toUpperCase()})`;
