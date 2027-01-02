@@ -29,7 +29,7 @@ export function InstrumentFormFields({ form, setField, leaveField, chooseDirecto
       value={form.values[field]}
       error={form.errors[field]}
       disabled={disabled}
-      onChange={(value) => setField(field, value)}
+      onChange={value => setField(field, value)}
       onBlur={() => leaveField(field)}
       {...extra}
     />

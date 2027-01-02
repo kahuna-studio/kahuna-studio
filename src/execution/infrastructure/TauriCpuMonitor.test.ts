@@ -19,7 +19,7 @@ describe('TauriCpuMonitor', () => {
 
   it('reports the load right away and then every second', async () => {
     const loads: number[] = [];
-    const unsubscribe = monitor.onLoad((load) => loads.push(load));
+    const unsubscribe = monitor.onLoad(load => loads.push(load));
     await vi.advanceTimersByTimeAsync(0);
     expect(loads).toEqual([0.25]);
     await vi.advanceTimersByTimeAsync(2000);

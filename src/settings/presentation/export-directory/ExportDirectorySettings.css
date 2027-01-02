@@ -1,0 +1,5 @@
+.export-folders { display: flex; flex-direction: column; gap: 10px; max-width: 680px; }
+.export-folder { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 10px; align-items: center; }
+.export-folder-format { grid-column: 1 / -1; color: var(--muted-2); font: 0.5625rem monospace; letter-spacing: 1px; text-transform: uppercase; }
+.export-folder-path { min-width: 0; overflow-wrap: anywhere; user-select: text; }
+.export-folder-path.default { color: var(--muted); }

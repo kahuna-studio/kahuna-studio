@@ -24,7 +24,7 @@ export function useIoIndicators(): IoIndicators {
   const [clipIn, pulseClipIn] = usePulse(CLIP_HOLD_MS);
   const [clipOut, pulseClipOut] = usePulse(CLIP_HOLD_MS);
 
-  useEffect(() => execution.onIo((next) => {
+  useEffect(() => execution.onIo(next => {
     setFrame(next);
     if (next.midiIn) pulseMidiIn();
     if (next.midiOut) pulseMidiOut();

@@ -19,7 +19,7 @@ export function SettingsTile() {
         <section className="settings-section">
           <p className="section-title">THEME</p>
           <div className="theme-grid" role="radiogroup" aria-label="Theme">
-            {THEME_SWATCHES.map((swatch) => (
+            {THEME_SWATCHES.map(swatch => (
               <ThemeCard
                 key={swatch.id}
                 swatch={swatch}

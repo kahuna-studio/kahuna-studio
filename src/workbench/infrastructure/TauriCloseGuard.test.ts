@@ -36,7 +36,7 @@ function fakeWindow() {
   const destroy = vi.fn(async () => {});
   const window: ClosableWindow = {
     destroy,
-    onCloseRequested: async (registered) => {
+    onCloseRequested: async registered => {
       handler = registered;
       return unlisten;
     },

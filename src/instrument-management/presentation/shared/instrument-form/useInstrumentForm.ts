@@ -3,7 +3,7 @@ import type { Result } from '../../../../shared/domain/Result';
 import type { NewInstrumentProps } from '../../../domain/Instrument';
 import type { SessionError } from '../../../application/InstrumentSession';
 import { useNavigationLock } from '../../../../workbench';
-import { useInstrumentManagement } from '../InstrumentManagementContext';
+import { useInstrumentManagement } from '../../InstrumentManagementContext';
 import {
   changeField,
   isEdited,
@@ -36,13 +36,13 @@ export function useInstrumentForm(
 
   useNavigationLock(tile?.id ?? '', tile !== null && isEdited(form, initial), tile?.leavingRefusedMessage ?? '');
 
-  const setField = (field: FormField, value: string) => setForm((current) => changeField(current, field, value));
+  const setField = (field: FormField, value: string) => setForm(current => changeField(current, field, value));
 
-  const leave = (field: FormField) => setForm((current) => leaveField(current, field));
+  const leave = (field: FormField) => setForm(current => leaveField(current, field));
 
   const chooseDirectory = () => {
     dialogs.chooseParentDirectory(form.values.parentDirectory)
-      .then((directory) => directory && setField('parentDirectory', directory))
+      .then(directory => directory && setField('parentDirectory', directory))
       .catch((error: Error) => onFailure(error.message));
   };
 

@@ -6,7 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const RUST_VERSION = '1.100.1';
-const CRATES = ['core', 'engine', 'live', 'patch', 'plugin', 'runtime', 'std', 'unit', 'unit-syntax'].map((name) => `kahuna-${name}`);
+const CRATES = ['core', 'engine', 'live', 'patch', 'plugin', 'runtime', 'std', 'unit', 'unit-syntax'].map(name => `kahuna-${name}`);
 const ROOT = resolve(fileURLToPath(import.meta.url), '..', '..');
 
 bundleCompiler(process.env.KAHUNA_COMPILER_SOURCE ?? checkOutDependency());

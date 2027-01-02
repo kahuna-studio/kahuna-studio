@@ -37,16 +37,16 @@ export function toCatalogView(
   const matches = nodeTemplates(catalog)
     .filter(offers)
     .map(toEntry)
-    .filter((entry) => searchable(`${entry.name} ${entry.detail}`).includes(needle));
+    .filter(entry => searchable(`${entry.name} ${entry.detail}`).includes(needle));
 
   return Object.entries(GROUP_TITLES)
     .map(([kind, title]) => ({
       title,
       entries: matches
-        .filter((entry) => entry.template.kind === kind)
+        .filter(entry => entry.template.kind === kind)
         .sort((first, second) => rank(first, needle) - rank(second, needle) || first.name.localeCompare(second.name)),
     }))
-    .filter((group) => group.entries.length > 0);
+    .filter(group => group.entries.length > 0);
 }
 
 function toEntry(template: NodeTemplate): CatalogEntry {

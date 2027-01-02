@@ -17,4 +17,4 @@ const SWATCHES: Record<ThemeId, Omit<ThemeSwatch, 'id'>> = {
   paper: { name: 'Paper', color: '#6b52b0', surface: '#fbfaf7' },
 };
 
-export const THEME_SWATCHES: readonly ThemeSwatch[] = THEME_IDS.map((id) => ({ id, ...SWATCHES[id] }));
+export const THEME_SWATCHES: readonly ThemeSwatch[] = THEME_IDS.map(id => ({ id, ...SWATCHES[id] }));

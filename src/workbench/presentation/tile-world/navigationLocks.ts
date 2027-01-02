@@ -20,12 +20,7 @@ export function createNavigationLocks(): NavigationLocks {
         locks.delete(entry);
       };
     },
-    reasonToStay: (tileId) => {
-      for (const entry of locks) {
-        if (entry.tileId === tileId) return entry.reason;
-      }
-      return null;
-    },
+    reasonToStay: tileId => [...locks].find(entry => entry.tileId === tileId)?.reason ?? null,
   };
 }
 

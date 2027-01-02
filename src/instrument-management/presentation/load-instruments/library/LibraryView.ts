@@ -33,15 +33,22 @@ export interface LibrarySources {
 /** Sections without entries are left out; an empty result means "no instruments to show". */
 export function toLibraryView(sources: LibrarySources): LibrarySection[] {
   const sections: LibrarySection[] = [
-    { kind: 'recent', title: 'Recent', entries: sources.recent.map((entry) => toEntryView(entry, false)) },
+    { kind: 'recent', title: 'Recent', entries: sources.recent.map(entry => toEntryView(entry, false)) },
     {
       kind: 'examples',
       title: 'Examples',
       hint: 'Examples open fresh each time. To keep your changes, keep a copy.',
-      entries: sources.examples.map((entry) => toEntryView(entry, true)),
+      entries: sources.examples.map(entry => toEntryView(entry, true)),
     },
   ];
-  return sections.filter((section) => section.entries.length > 0);
+  return sections.filter(section => section.entries.length > 0);
+}
+
+export function shortenPath(path: string): string {
+  const segments = getSegmentsOf(path);
+  if (segments.length <= VISIBLE_SEGMENTS + 1) return path;
+  const separator = getSeparatorOf(path);
+  return `…${separator}${segments.slice(-VISIBLE_SEGMENTS).join(separator)}`;
 }
 
 function toEntryView(entry: InstrumentEntry, example: boolean): LibraryEntryView {
@@ -69,10 +76,3 @@ function badgeOf(entry: InstrumentEntry): LibraryEntryView['badge'] {
 }
 
 const VISIBLE_SEGMENTS = 2;
-
-export function shortenPath(path: string): string {
-  const segments = getSegmentsOf(path);
-  if (segments.length <= VISIBLE_SEGMENTS + 1) return path;
-  const separator = getSeparatorOf(path);
-  return `…${separator}${segments.slice(-VISIBLE_SEGMENTS).join(separator)}`;
-}

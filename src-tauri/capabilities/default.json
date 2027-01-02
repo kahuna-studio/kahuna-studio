@@ -15,45 +15,6 @@
     "core:window:allow-unmaximize",
     "core:window:allow-toggle-maximize",
     "core:window:allow-internal-toggle-maximize",
-    "core:window:allow-start-dragging",
-    {
-      "identifier": "fs:scope",
-      "allow": [
-        { "path": "$CONFIG/kahuna" },
-        { "path": "$CONFIG/kahuna/**/*" }
-      ]
-    },
-
-    {
-      "identifier": "fs:allow-write-text-file",
-      "allow": [
-        { "path": "$CONFIG/kahuna" },
-        { "path": "$CONFIG/kahuna/**/*" }
-      ]
-    },
-
-    {
-      "identifier": "fs:allow-read-text-file",
-      "allow": [
-        { "path": "$CONFIG/kahuna" },
-        { "path": "$CONFIG/kahuna/**/*" }
-      ]
-    },
-
-    {
-      "identifier": "fs:allow-mkdir",
-      "allow": [
-        { "path": "$CONFIG/kahuna" },
-        { "path": "$CONFIG/kahuna/**/*" }
-      ]
-    },
-
-    {
-      "identifier": "fs:allow-exists",
-      "allow": [
-        { "path": "$CONFIG/kahuna" },
-        { "path": "$CONFIG/kahuna/**/*" }
-      ]
-    }
+    "core:window:allow-start-dragging"
   ]
 }

@@ -80,7 +80,7 @@ export interface Edge {
 export type ModulationBound = 'low' | 'high';
 
 export function isModulation(edge: Edge): boolean {
-  return [edge.low, edge.high].some((offset) => offset !== undefined && offset !== null);
+  return [edge.low, edge.high].some(offset => offset !== undefined && offset !== null);
 }
 
 /** `node.port`, with the index of the connection for variadic inputs: `vca_0.in[1]`. */
@@ -110,5 +110,5 @@ export function parsePortReference(reference: PortReference): Port | null {
 }
 
 function withNestedNodes(nodes: readonly PatchNode[]): PatchNode[] {
-  return nodes.flatMap((node) => (node.kind === 'region' ? [node, ...withNestedNodes(node.nodes)] : [node]));
+  return nodes.flatMap(node => (node.kind === 'region' ? [node, ...withNestedNodes(node.nodes)] : [node]));
 }

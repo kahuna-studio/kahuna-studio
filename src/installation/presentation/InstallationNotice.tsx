@@ -39,7 +39,7 @@ function useSetup(installation: Installation) {
   const prepare = useCallback(() => {
     setState({ message: null, failed: false });
     installation
-      .prepareToolchain((message) => setState({ message, failed: false }))
+      .prepareToolchain(message => setState({ message, failed: false }))
       .then(() => setState({ message: null, failed: false }))
       .catch((error: unknown) => setState({ message: String(error), failed: true }));
   }, [installation]);
@@ -56,7 +56,7 @@ function useUpdate(installation: Installation, prepareRestart: Props['prepareRes
     // Without a network or a release there is simply nothing to offer.
     installation
       .updateAvailable()
-      .then((available) => setMessage(available ? 'A new version of Kahuna Studio is available.' : null))
+      .then(available => setMessage(available ? 'A new version of Kahuna Studio is available.' : null))
       .catch(() => {});
   }, [installation]);
 

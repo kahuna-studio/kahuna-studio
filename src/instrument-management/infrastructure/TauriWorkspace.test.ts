@@ -58,7 +58,7 @@ describe('TauriWorkspace', () => {
 
       const entries = await workspace.recent();
 
-      expect(entries.map((entry) => entry.path)).toEqual([MINE, '/broken']);
+      expect(entries.map(entry => entry.path)).toEqual([MINE, '/broken']);
       expect(store.read('instruments')).toEqual([
         { path: MINE, name: 'Aurora Veil' },
         { path: '/broken', name: 'Broken' },
@@ -84,7 +84,7 @@ describe('TauriWorkspace', () => {
       const entries = await workspace.examples();
 
       expect(entries).toMatchObject([{ path: EXAMPLE, name: 'Nebula Stack', status: 'found' }]);
-      expect(backend.calls.filter((call) => call === 'list_examples')).toHaveLength(1);
+      expect(backend.calls.filter(call => call === 'list_examples')).toHaveLength(1);
     });
   });
 
@@ -96,7 +96,7 @@ describe('TauriWorkspace', () => {
       const instrument = await workspace.load(MINE);
 
       expect(instrument).toMatchObject({ location: MINE, name: 'Aurora Veil', access: 'editable', version: '0.1.0' });
-      expect((store.read('instruments') as Array<{ path: string }>).map((item) => item.path)).toEqual([MINE, '/other']);
+      expect((store.read('instruments') as Array<{ path: string }>).map(item => item.path)).toEqual([MINE, '/other']);
     });
 
     it('opens examples and does not remember them', async () => {

@@ -27,6 +27,6 @@ export class StateStore<T> implements ReadableStore<T> {
   public set(next: T) {
     if (Object.is(next, this.state)) return;
     this.state = next;
-    this.listeners.forEach((listener) => listener());
+    this.listeners.forEach(listener => listener());
   }
 }

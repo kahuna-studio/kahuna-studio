@@ -16,13 +16,13 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
     let Some(update) = latest_update(&app).await? else {
         return Ok(());
     };
-    let package = update.download(|_, _| {}, || {}).await.map_err(|e| e.to_string())?;
+    let package = update.download(|_, _| {}, || {}).await.map_err(|error| error.to_string())?;
     // On Windows the installer ends this process right away, and it cannot replace a running compiler.
     app.state::<LiveRuns>().stop_all();
-    update.install(package).map_err(|e| e.to_string())?;
+    update.install(package).map_err(|error| error.to_string())?;
     app.restart()
 }
 
 async fn latest_update(app: &AppHandle) -> Result<Option<Update>, String> {
-    app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())
+    app.updater().map_err(|error| error.to_string())?.check().await.map_err(|error| error.to_string())
 }

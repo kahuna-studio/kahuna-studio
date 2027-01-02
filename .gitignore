@@ -4,6 +4,7 @@ logs
 npm-debug.log*
 
 node_modules
+*.tsbuildinfo
 dist
 /.compiler-source
 /src-tauri/bundled-compilers

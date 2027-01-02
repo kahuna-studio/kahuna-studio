@@ -14,12 +14,12 @@ const SOURCES = {
 describe('toLibraryView', () => {
   it('lists recent instruments before examples', () => {
     const view = toLibraryView(SOURCES);
-    expect(view.map((section) => section.kind)).toEqual(['recent', 'examples']);
-    expect(view.map((section) => section.entries[0].example)).toEqual([false, true]);
+    expect(view.map(section => section.kind)).toEqual(['recent', 'examples']);
+    expect(view.map(section => section.entries[0].example)).toEqual([false, true]);
   });
 
   it('leaves out sections without entries', () => {
-    expect(toLibraryView({ recent: [], examples: SOURCES.examples }).map((section) => section.kind)).toEqual(['examples']);
+    expect(toLibraryView({ recent: [], examples: SOURCES.examples }).map(section => section.kind)).toEqual(['examples']);
     expect(toLibraryView({ recent: [], examples: [] })).toEqual([]);
   });
 

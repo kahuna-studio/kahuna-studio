@@ -40,7 +40,7 @@ export function chooseActionOnDirectoryChange(form: DetailsForm, actionOnDirecto
 /** Whitespace-only differences do not count, since saving trims them away. */
 export function isModified(form: DetailsForm, instrument: Instrument): boolean {
   const saved = savedValues(instrument);
-  return (Object.keys(saved) as FormField[]).some((field) => form.values[field].trim() !== saved[field]);
+  return (Object.keys(saved) as FormField[]).some(field => form.values[field].trim() !== saved[field]);
 }
 
 /**

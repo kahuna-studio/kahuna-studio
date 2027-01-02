@@ -24,8 +24,8 @@ export function useToolbarPanel(id: string): ToolbarPanel {
   const { openPanel, setOpenPanel } = panels;
   const actions = useMemo(() => ({
     show: () => setOpenPanel(() => id),
-    hide: () => setOpenPanel((current) => (current === id ? null : current)),
-    toggle: () => setOpenPanel((current) => (current === id ? null : id)),
+    hide: () => setOpenPanel(current => (current === id ? null : current)),
+    toggle: () => setOpenPanel(current => (current === id ? null : id)),
   }), [id, setOpenPanel]);
 
   return useMemo(() => ({ open: openPanel === id, ...actions }), [openPanel, id, actions]);

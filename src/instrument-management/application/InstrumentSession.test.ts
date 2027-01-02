@@ -57,7 +57,7 @@ describe('InstrumentSession', () => {
     published = [];
     const types = ['InstrumentCreated', 'InstrumentOpened', 'InstrumentUpdated', 'InstrumentSavedAs', 'InstrumentClosed'] as const;
     for (const type of types) {
-      events.subscribe(type, (event) => published.push(`${event.type} ${event.instrument.name}`));
+      events.subscribe(type, event => published.push(`${event.type} ${event.instrument.name}`));
     }
     session = new InstrumentSession(new MockWorkspace(), events);
   });
@@ -211,7 +211,7 @@ describe('leaving an example', () => {
     await session.open(EXAMPLE);
   });
 
-  const asked = () => new Promise((resolve) => setTimeout(resolve));
+  const asked = () => new Promise(resolve => setTimeout(resolve));
 
   it.each([
     ['closing', () => session.close()],

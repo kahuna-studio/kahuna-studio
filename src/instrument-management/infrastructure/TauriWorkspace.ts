@@ -38,15 +38,15 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   public async recent(): Promise<InstrumentEntry[]> {
     const remembered = this.rememberedInstruments();
     const inspected = await Promise.all(remembered.map(({ path, name }) => this.entryAt(path, name)));
-    const entries = inspected.filter((entry) => entry !== null);
+    const entries = inspected.filter(entry => entry !== null);
     this.storeRecent(entries.map(({ path, name }) => ({ path, name })));
     return entries;
   }
 
   public async examples(): Promise<InstrumentEntry[]> {
     const paths = await this.exampleDirectories();
-    const inspected = await Promise.all(paths.map((path) => this.entryAt(path, lastSegment(path))));
-    return inspected.filter((entry) => entry !== null);
+    const inspected = await Promise.all(paths.map(path => this.entryAt(path, lastSegment(path))));
+    return inspected.filter(entry => entry !== null);
   }
 
   public async exists(location: string): Promise<boolean> {
@@ -141,7 +141,7 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   private forget(path: string) {
-    this.storeRecent(this.rememberedInstruments().filter((candidate) => candidate.path !== path));
+    this.storeRecent(this.rememberedInstruments().filter(candidate => candidate.path !== path));
   }
 
   private rememberSaved(instrument: Instrument) {
@@ -152,7 +152,7 @@ export class TauriWorkspace implements InstrumentRepository, FileDialogs {
 
   /** Moves the instrument to the front of the recent list. */
   private remember(instrument: RememberedInstrument) {
-    const others = this.rememberedInstruments().filter((candidate) => candidate.path !== instrument.path);
+    const others = this.rememberedInstruments().filter(candidate => candidate.path !== instrument.path);
     this.storeRecent([instrument, ...others]);
   }
 

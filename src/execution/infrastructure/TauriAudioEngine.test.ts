@@ -16,12 +16,12 @@ describe('TauriAudioEngine', () => {
       calls.push([command, args]);
       if (command === 'live_start' && startError) throw startError;
     }) as Invoke;
-    const openChannel: OpenChannel = (onMessage) => {
+    const openChannel: OpenChannel = onMessage => {
       send = onMessage as (message: unknown) => void;
       return 'channel';
     };
     const engine = new TauriAudioEngine(invoke, openChannel, () => selected);
-    const start = () => engine.start(target, (event) => events.push(event));
+    const start = () => engine.start(target, event => events.push(event));
     const select = (selection: RunDevices) => {
       selected = selection;
     };
@@ -92,7 +92,7 @@ describe('TauriAudioEngine', () => {
     const started = context.start();
     context.send({ type: 'ready' });
     await started;
-    const settled = () => new Promise((resolve) => setTimeout(resolve));
+    const settled = () => new Promise(resolve => setTimeout(resolve));
     return { ...context, settled };
   };
 
@@ -125,7 +125,7 @@ describe('TauriAudioEngine', () => {
   it('passes on the frames of the current run and silence once it is over', async () => {
     const { engine, send } = await playing();
     const frames: IoFrame[] = [];
-    engine.onFrame((frame) => frames.push(frame));
+    engine.onFrame(frame => frames.push(frame));
     const io = { type: 'io', audio_in: 0.1, audio_out: 0.5, midi_in: true, midi_out: false };
 
     send(io);

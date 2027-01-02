@@ -6,12 +6,12 @@ import { describeNode } from './Ports';
 export type ParameterStarts = Readonly<Record<string, DefaultValue | undefined>>;
 
 export function parameterStarts(patch: PatchDocument, catalog: Catalog): ParameterStarts {
-  const nodes = new Map(allNodes(patch).map((node) => [node.id, node]));
+  const nodes = new Map(allNodes(patch).map(node => [node.id, node]));
 
   return Object.fromEntries((patch.parameters ?? []).map(({ id, port }) => {
     const target = parsePortReference(port);
     const node = target && nodes.get(target.node);
-    const described = node && describeNode(node, catalog)?.inputs.find((input) => input.name === target.port);
+    const described = node && describeNode(node, catalog)?.inputs.find(input => input.name === target.port);
     return [id, patch.defaults?.[port] ?? described?.default];
   }));
 }

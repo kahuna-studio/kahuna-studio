@@ -8,6 +8,6 @@ export async function tauriExportFolders(invoke: Invoke): Promise<ExportFolders>
   const plugins = await invoke<{ clap: string; vst3: string }>('default_plugin_directories');
   return {
     defaults: { ...NO_EXPORT_DIRECTORIES, ...plugins },
-    choose: (start) => invoke<string | null>('select_directory', { start }),
+    choose: start => invoke<string | null>('select_directory', { start }),
   };
 }

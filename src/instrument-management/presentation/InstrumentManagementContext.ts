@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
-import type { InstrumentSession } from '../../application/InstrumentSession';
-import type { InstrumentQueries } from '../../application/InstrumentQueries';
-import type { FileDialogs } from '../../application/FileDialogs';
+import type { InstrumentSession } from '../application/InstrumentSession';
+import type { InstrumentQueries } from '../application/InstrumentQueries';
+import type { FileDialogs } from '../application/FileDialogs';
 
 export interface InstrumentManagement {
   session: InstrumentSession;

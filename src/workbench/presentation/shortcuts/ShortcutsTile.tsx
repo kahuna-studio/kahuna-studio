@@ -18,7 +18,7 @@ export function ShortcutsTile({ commands }: { commands: Shortcut[] }) {
       <TileBody>
         <p className="section-title">TILES &amp; NAVIGATION</p>
         <dl className="sc-list">
-          {layout.map((tile) => (
+          {layout.map(tile => (
               <ShortcutRow key={tile.id} keys={`mod+${tile.shortcutKey}`} label={tile.title} />
           ))}
           <ShortcutRow keys="mod+arrows" label="Move to the neighbouring tile" />
@@ -26,7 +26,7 @@ export function ShortcutsTile({ commands }: { commands: Shortcut[] }) {
 
         <p className="section-title">COMMANDS</p>
         <dl className="sc-list">
-          {commands.map((command) => <ShortcutRow key={command.keys} {...command} />)}
+          {commands.map(command => <ShortcutRow key={command.keys} {...command} />)}
         </dl>
       </TileBody>
     </Tile>

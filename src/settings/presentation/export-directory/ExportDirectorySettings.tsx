@@ -2,6 +2,7 @@ import { useWorkbench } from '../../../workbench';
 import { useStore } from '../../../shared/presentation/useStore';
 import { EXPORT_FORMATS, type ExportFormat } from '../../domain/ExportDirectory';
 import { useSettings } from '../SettingsContext';
+import './ExportDirectorySettings.css';
 
 const FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = {
   clap: 'CLAP plugins',
@@ -14,7 +15,7 @@ export function ExportDirectorySettings() {
     <section className="settings-section">
       <p className="section-title">EXPORT FOLDERS</p>
       <div className="export-folders">
-        {EXPORT_FORMATS.map((format) => <ExportDirectoryRow key={format} format={format} />)}
+        {EXPORT_FORMATS.map(format => <ExportDirectoryRow key={format} format={format} />)}
       </div>
     </section>
   );

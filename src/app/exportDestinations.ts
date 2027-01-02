@@ -16,7 +16,7 @@ export function exportDestinations(settings: SettingsService, folders: ExportFol
     },
     async chosen(targets: readonly ExportTarget[]) {
       const directory = await folders.choose(null);
-      return directory === null ? null : targets.map((target) => ({ target, directory }));
+      return directory === null ? null : targets.map(target => ({ target, directory }));
     },
   };
 }

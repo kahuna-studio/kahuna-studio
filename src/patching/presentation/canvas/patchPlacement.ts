@@ -29,7 +29,7 @@ export function inMergeSection(view: PatchView, point: Position): boolean {
  * Nodes that were dropped where they already were are left out.
  */
 export function movesOf(view: PatchView, dropped: readonly DroppedNode[]): NodeMove[] {
-  const moving = new Set(dropped.flatMap((node) => idsWithin(view, node.id)));
+  const moving = new Set(dropped.flatMap(node => idsWithin(view, node.id)));
 
   return dropped.flatMap(({ id, position }) => {
     const node = findNode(view, id);
@@ -59,7 +59,7 @@ function placementIn(view: PatchView, region: NodeView | null, corner: Position)
 
 /* Inner regions come after the outer ones in the view. */
 function regionAt(view: PatchView, point: Position, excluded: ReadonlySet<string>): NodeView | null {
-  return [...view.nodes].reverse().find((node) => {
+  return [...view.nodes].reverse().find(node => {
     if (!node.isRegion || excluded.has(node.id)) return false;
     const corner = originOf(view, node.id);
     return point.x >= corner.x && point.x <= corner.x + node.width
@@ -75,11 +75,11 @@ function originOf(view: PatchView, id: string | undefined): Position {
 }
 
 function idsWithin(view: PatchView, id: string): string[] {
-  return [id, ...view.nodes.filter((node) => node.parentId === id).flatMap((node) => idsWithin(view, node.id))];
+  return [id, ...view.nodes.filter(node => node.parentId === id).flatMap(node => idsWithin(view, node.id))];
 }
 
 function findNode(view: PatchView, id: string): NodeView {
-  return view.nodes.find((node) => node.id === id)!;
+  return view.nodes.find(node => node.id === id)!;
 }
 
 function isUnmoved(node: NodeView, move: NodeMove): boolean {

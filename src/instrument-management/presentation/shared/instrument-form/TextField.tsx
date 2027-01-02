@@ -19,7 +19,7 @@ export function TextField({ label, value, error, onChange, onBlur, placeholder, 
         placeholder={placeholder}
         disabled={disabled}
         aria-invalid={error ? true : undefined}
-        onChange={(event) => onChange(event.target.value)}
+        onChange={event => onChange(event.target.value)}
         onBlur={onBlur}
       />
       <span className="field-error">{error}</span>

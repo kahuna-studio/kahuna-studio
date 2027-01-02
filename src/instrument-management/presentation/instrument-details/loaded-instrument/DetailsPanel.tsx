@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Instrument } from '../../../domain/Instrument';
-import { useInstrumentManagement } from '../../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../../InstrumentManagementContext';
 import { useStore } from '../../../../shared/presentation/useStore';
 import { usePulse } from '../../../../shared/presentation/usePulse';
 import { toDetailsView } from './InstrumentDetailsView';

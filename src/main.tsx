@@ -10,7 +10,7 @@ disableBrowserDefaults(window, {
   openDevtools: isTauri() ? () => void invoke('open_devtools').catch(console.error) : undefined,
 });
 
-void createServices().then((services) => {
+void createServices().then(services => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
       <App services={services} />

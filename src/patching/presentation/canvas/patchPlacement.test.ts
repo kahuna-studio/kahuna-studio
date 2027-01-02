@@ -6,7 +6,7 @@ import { inMergeSection, movesOf, placementAt } from './patchPlacement';
 import { toPatchView } from '../view/PatchView';
 
 const view = toPatchView(defaultPatch as PatchDocument, await new MockPatchCompiler().catalog());
-const node = (id: string) => view.nodes.find((candidate) => candidate.id === id)!;
+const node = (id: string) => view.nodes.find(candidate => candidate.id === id)!;
 const region = node('voices_0');
 const sine = node('sine_0');
 

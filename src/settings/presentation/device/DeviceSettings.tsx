@@ -3,6 +3,7 @@ import { useStore } from '../../../shared/presentation/useStore';
 import { NO_DEVICES, type DeviceLists } from '../../domain/Device';
 import { useSettings } from '../SettingsContext';
 import { DEVICE_CHOICES, deviceOptions, unavailableMessage, type DeviceChoice } from './deviceOptions';
+import './DeviceSettings.css';
 
 /** One select per audio and MIDI device kind. The selection is stored as soon as it changes. */
 export function DeviceSettings() {
@@ -17,13 +18,13 @@ export function DeviceSettings() {
         <button className="device-refresh" type="button" onClick={refresh}>Refresh</button>
       </div>
       <div className="device-grid">
-        {DEVICE_CHOICES.map((choice) => (
+        {DEVICE_CHOICES.map(choice => (
           <DeviceSelect
             key={choice.kind}
             choice={choice}
             lists={lists}
             selected={selection[choice.kind]}
-            onSelect={(name) => settings.selectDevice(choice.kind, name)}
+            onSelect={name => settings.selectDevice(choice.kind, name)}
           />
         ))}
       </div>
@@ -51,9 +52,9 @@ function DeviceSelect({ choice, lists, selected, onSelect }: DeviceSelectProps) 
       <select
         id={id}
         value={selected ?? ''}
-        onChange={(event) => onSelect(event.target.value === '' ? null : event.target.value)}
+        onChange={event => onSelect(event.target.value === '' ? null : event.target.value)}
       >
-        {options.map((option) => (
+        {options.map(option => (
           <option key={option.value ?? ''} value={option.value ?? ''}>{option.label}</option>
         ))}
       </select>
@@ -70,11 +71,11 @@ function useDeviceLists() {
 
   useEffect(() => {
     let current = true;
-    void settings.listDevices().then((result) => current && setLists(result));
+    void settings.listDevices().then(result => current && setLists(result));
     return () => {
       current = false;
     };
   }, [settings, round]);
 
-  return { lists, refresh: () => setRound((value) => value + 1) };
+  return { lists, refresh: () => setRound(value => value + 1) };
 }

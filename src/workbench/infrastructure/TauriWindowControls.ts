@@ -30,6 +30,6 @@ export class TauriWindowControls implements WindowControls {
     // Maximizing and restoring have no events of their own, but both resize the window.
     const listening = this.window.onResized(report);
     report();
-    return () => void listening.then((unlisten) => unlisten()).catch(console.error);
+    return () => void listening.then(unlisten => unlisten()).catch(console.error);
   }
 }

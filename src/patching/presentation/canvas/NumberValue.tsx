@@ -45,7 +45,7 @@ export function NumberValue({ label, text, initial, className = 'port-value set'
         type="button"
         className={`${className} nodrag nopan`}
         aria-label={label}
-        onClick={(event) => {
+        onClick={event => {
           event.stopPropagation();
           setDraft(initial);
         }}
@@ -64,10 +64,10 @@ export function NumberValue({ label, text, initial, className = 'port-value set'
       aria-label={label}
       aria-invalid={invalid}
       value={draft}
-      onFocus={(event) => event.target.select()}
-      onClick={(event) => event.stopPropagation()}
-      onDoubleClick={(event) => event.stopPropagation()}
-      onChange={(event) => {
+      onFocus={event => event.target.select()}
+      onClick={event => event.stopPropagation()}
+      onDoubleClick={event => event.stopPropagation()}
+      onChange={event => {
         setDraft(event.target.value);
         setInvalid(false);
       }}

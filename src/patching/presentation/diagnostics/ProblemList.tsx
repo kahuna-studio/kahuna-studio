@@ -1,5 +1,6 @@
 import type { PatchCheck } from '../../application/PatchService';
 import type { Diagnostic } from '../../domain/Diagnostic';
+import './ProblemList.css';
 
 interface ProblemListProps {
   check: PatchCheck;

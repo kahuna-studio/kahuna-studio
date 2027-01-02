@@ -62,12 +62,12 @@ export class ExportService {
 
   /** Exports into the folders that are set up. Returns once the build is started; see `state`. */
   public start(): Promise<void> {
-    return this.exportInto((targets) => this.destinations.configured(targets));
+    return this.exportInto(targets => this.destinations.configured(targets));
   }
 
   /** Like `start`, into a folder that is asked for and not remembered. */
   public startInChosenFolder(): Promise<void> {
-    return this.exportInto((targets) => this.destinations.chosen(targets));
+    return this.exportInto(targets => this.destinations.chosen(targets));
   }
 
   public async cancel(): Promise<void> {
@@ -98,7 +98,7 @@ export class ExportService {
       this.store.set(building(this.store.get()));
       await this.saveInstrument();
       if (run !== this.latestRun) return;
-      await this.exporter.start(instrument.location, destinations, (event) => {
+      await this.exporter.start(instrument.location, destinations, event => {
         if (run === this.latestRun) this.receive(event);
       });
     } catch (error) {

@@ -14,5 +14,5 @@ export function useDomainEvent<E extends DomainEvent, T extends E['type']>(
     handlerRef.current = handler;
   });
 
-  useEffect(() => events.subscribe(type, (event) => handlerRef.current(event)), [events, type]);
+  useEffect(() => events.subscribe(type, event => handlerRef.current(event)), [events, type]);
 }

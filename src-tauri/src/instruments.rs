@@ -158,13 +158,14 @@ pub fn prepare_examples(cache_directory: &Path) -> io::Result<Vec<String>> {
         fs::remove_dir_all(&root)?;
     }
 
-    let mut directories = Vec::new();
-    for example in kahuna_examples::examples() {
-        let directory = root.join(&example.metadata.handle);
-        example.write_to(&directory)?;
-        directories.push(directory.to_string_lossy().to_string());
-    }
-    Ok(directories)
+    kahuna_examples::examples()
+        .into_iter()
+        .map(|example| {
+            let directory = root.join(&example.metadata.handle);
+            example.write_to(&directory)?;
+            Ok(directory.to_string_lossy().to_string())
+        })
+        .collect()
 }
 
 /// Writes the example in `directory` anew, dropping whatever was changed in it.
@@ -185,6 +186,11 @@ pub fn reset_example(cache_directory: &Path, directory: &Path) -> Result<(), Str
 /// Where `prepare_examples` puts the examples.
 pub fn examples_directory(cache_directory: &Path) -> std::path::PathBuf {
     cache_directory.join("examples")
+}
+
+/// `Ok(None)` if there is no `instrument.toml`, `Err` with a message if it cannot be used.
+pub fn read_metadata(directory: &Path) -> Result<Option<InstrumentMetadata>, String> {
+    read_contents(directory)?.map(|contents| parsed(&contents)).transpose()
 }
 
 fn ensure_known_toolchain(directory: &Path) -> Result<(), String> {
@@ -275,11 +281,6 @@ fn copy_directory(source: &Path, target: &Path) -> io::Result<()> {
         }
     }
     Ok(())
-}
-
-/// `Ok(None)` if there is no `instrument.toml`, `Err` with a message if it cannot be used.
-pub fn read_metadata(directory: &Path) -> Result<Option<InstrumentMetadata>, String> {
-    read_contents(directory)?.map(|contents| parsed(&contents)).transpose()
 }
 
 /// The settings of an existing `instrument.toml`, with the same results as `read_metadata`. The

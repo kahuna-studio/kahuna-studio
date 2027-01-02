@@ -2,6 +2,7 @@ import type { Parameter, PortReference } from '../../domain/Patch';
 import type { ParameterPlayer } from './ParameterPlayer';
 import { knobOf, positionOf, valueAt, valueText } from './parameterValues';
 import type { ParameterSlot } from '../view/PatchView';
+import './Parameters.css';
 
 const KNOB_STEP = 0.001;
 
@@ -23,7 +24,7 @@ export function ParameterList({ parameters, slots, player, editing }: ParameterL
     <details className="patch-parameters" open>
       <summary>{parameters.length === 1 ? '1 PARAMETER' : `${parameters.length} PARAMETERS`}</summary>
       <ul>
-        {parameters.map((parameter) => {
+        {parameters.map(parameter => {
           const slot = slots.get(parameter.port);
           return (
             <li key={parameter.id}>
@@ -65,7 +66,7 @@ function ParameterControl({ parameter: { id, name, unit }, slot, player }: Param
           aria-label={name}
           checked={value === true}
           disabled={!player.playing}
-          onChange={(event) => player.turn(id, event.target.checked)}
+          onChange={event => player.turn(id, event.target.checked)}
         />
       )}
       {knob && (
@@ -77,7 +78,7 @@ function ParameterControl({ parameter: { id, name, unit }, slot, player }: Param
           step={KNOB_STEP}
           value={typeof value === 'number' ? positionOf(knob, value) : 0}
           disabled={!player.playing}
-          onChange={(event) => player.turn(id, valueAt(knob, Number(event.target.value)))}
+          onChange={event => player.turn(id, valueAt(knob, Number(event.target.value)))}
         />
       )}
       <span className="parameter-value">{valueText(value, unit)}</span>

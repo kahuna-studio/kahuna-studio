@@ -21,7 +21,7 @@ function manifest(files) {
 }
 
 function release(files, ending) {
-  const file = files.find((name) => name.endsWith(ending));
+  const file = files.find(name => name.endsWith(ending));
   if (!file) throw new Error(`No release file ends with '${ending}'`);
   const signature = readFileSync(join(directory, `${file}.sig`), 'utf8').trim();
   return { url: `${downloadUrl}/${encodeURIComponent(file)}`, signature };

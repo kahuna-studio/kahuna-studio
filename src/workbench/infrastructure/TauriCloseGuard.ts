@@ -17,10 +17,10 @@ export class TauriCloseGuard implements CloseGuard {
   }
 
   public guard(mayClose: () => boolean): Unsubscribe {
-    const listening = this.window.onCloseRequested((event) => {
+    const listening = this.window.onCloseRequested(event => {
       if (!mayClose()) event.preventDefault();
     });
-    return () => void listening.then((unlisten) => unlisten()).catch(console.error);
+    return () => void listening.then(unlisten => unlisten()).catch(console.error);
   }
 
   public close(): Promise<void> {

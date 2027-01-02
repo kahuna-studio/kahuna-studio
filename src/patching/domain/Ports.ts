@@ -47,18 +47,18 @@ export function fittingPort(template: NodeTemplate, catalog: Catalog, loose: Loo
   const description = describeTemplate(template, catalog);
   const side: PortSide = loose.side === 'output' ? 'input' : 'output';
   const ports = (side === 'input' ? description?.inputs : description?.outputs) ?? [];
-  return ports.find((port) => completes(loose, side, port)) ?? null;
+  return ports.find(port => completes(loose, side, port)) ?? null;
 }
 
 /** The description of the unit, interface or merge of a node; `undefined` for an unknown one. */
 export function describeNode(node: PatchNode, catalog: Catalog): NodeDescription | undefined {
   switch (node.kind) {
     case 'interface':
-      return catalog.interfaces.find((candidate) => candidate.interface === node.interface);
+      return catalog.interfaces.find(candidate => candidate.interface === node.interface);
     case 'merge':
       return catalog.merge;
     default:
-      return catalog.units.find((candidate) => candidate.unit === (node.kind === 'region' ? node.region : node.unit));
+      return catalog.units.find(candidate => candidate.unit === (node.kind === 'region' ? node.region : node.unit));
   }
 }
 
@@ -67,26 +67,26 @@ export function describeNode(node: PatchNode, catalog: Catalog): NodeDescription
  * operator is a signal as soon as one of its inputs is, and a parameter otherwise.
  */
 export function outputStreams(patch: PatchDocument, catalog: Catalog): (reference: PortReference) => Stream {
-  const nodes = new Map(allNodes(patch).map((node) => [node.id, node]));
-  const feeding = (patch.edges ?? []).filter((edge) => !isModulation(edge));
+  const nodes = new Map(allNodes(patch).map(node => [node.id, node]));
+  const feeding = (patch.edges ?? []).filter(edge => !isModulation(edge));
 
   const resolve = (reference: PortReference, visited: ReadonlySet<string>): Stream => {
     const port = parsePortReference(reference);
     const node = port && nodes.get(port.node);
     if (!node) return {};
 
-    const described = describeNode(node, catalog)?.outputs.find((output) => output.name === port.port);
+    const described = describeNode(node, catalog)?.outputs.find(output => output.name === port.port);
     const isDerived = node.kind === 'merge' || described?.kind === 'number';
     if (!isDerived || visited.has(node.id)) return streamOf(described);
 
     const sources = feeding
-      .filter((edge) => parsePortReference(edge.to)?.node === node.id)
-      .map((edge) => resolve(edge.from, new Set([...visited, node.id])));
+      .filter(edge => parsePortReference(edge.to)?.node === node.id)
+      .map(edge => resolve(edge.from, new Set([...visited, node.id])));
     if (node.kind === 'merge') return sources[0] ?? {};
     return { ...streamOf(described), kind: numberKind(sources) };
   };
 
-  return (reference) => resolve(reference, new Set());
+  return reference => resolve(reference, new Set());
 }
 
 export function streamOf(port: PortDescription | undefined): Stream {
@@ -99,11 +99,11 @@ export function streamOf(port: PortDescription | undefined): Stream {
 function describeTemplate(template: NodeTemplate, catalog: Catalog): NodeDescription | undefined {
   switch (template.kind) {
     case 'interface':
-      return catalog.interfaces.find((candidate) => candidate.interface === template.interface);
+      return catalog.interfaces.find(candidate => candidate.interface === template.interface);
     case 'merge':
       return catalog.merge;
     default:
-      return catalog.units.find((candidate) => candidate.unit === template.unit);
+      return catalog.units.find(candidate => candidate.unit === template.unit);
   }
 }
 
@@ -115,6 +115,6 @@ function kindsFit(source: Stream['kind'], target: Stream['kind']): boolean {
 }
 
 function numberKind(sources: readonly Stream[]): Stream['kind'] {
-  if (sources.some((source) => source.kind === 'signal')) return 'signal';
-  return sources.length > 0 && sources.every((source) => source.kind === 'parameter') ? 'parameter' : 'number';
+  if (sources.some(source => source.kind === 'signal')) return 'signal';
+  return sources.length > 0 && sources.every(source => source.kind === 'parameter') ? 'parameter' : 'number';
 }

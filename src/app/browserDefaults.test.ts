@@ -15,7 +15,7 @@ describe('disableBrowserDefaults', () => {
     { key: 'R', ctrlKey: true, shiftKey: true },
     { key: 'p', ctrlKey: true },
     { key: 'I', code: 'KeyI', ctrlKey: true, shiftKey: true },
-  ])('suppresses %o', (keys) => {
+  ])('suppresses %o', keys => {
     expect(dispatch('keydown', keys).defaultPrevented).toBe(true);
   });
 
@@ -25,7 +25,7 @@ describe('disableBrowserDefaults', () => {
     { key: 'z', ctrlKey: true },
     { key: 'r' },
     { key: 'F2' },
-  ])('leaves %o alone', (keys) => {
+  ])('leaves %o alone', keys => {
     expect(dispatch('keydown', keys).defaultPrevented).toBe(false);
   });
 

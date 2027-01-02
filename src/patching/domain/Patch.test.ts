@@ -26,7 +26,7 @@ const nested: PatchDocument = {
 
 describe('Patch', () => {
   it('lists the nodes of nested regions after their region', () => {
-    expect(allNodes(nested).map((node) => node.id)).toEqual([
+    expect(allNodes(nested).map(node => node.id)).toEqual([
       'voices_0', 'stack_0', 'saw_0', 'voices_merge_0', 'audio_out_0',
     ]);
   });
@@ -42,10 +42,10 @@ describe('Patch', () => {
 
   it('has a default patch whose edges connect its own nodes', () => {
     const patch = defaultPatch as PatchDocument;
-    const ids = allNodes(patch).map((node) => node.id);
-    const referenced = patch.edges!.flatMap(({ from, to }) => [from, to]).map((ref) => parsePortReference(ref)?.node);
+    const ids = allNodes(patch).map(node => node.id);
+    const referenced = patch.edges!.flatMap(({ from, to }) => [from, to]).map(ref => parsePortReference(ref)?.node);
 
     expect(new Set(ids).size).toBe(ids.length);
-    expect(referenced.filter((node) => !node || !ids.includes(node))).toEqual([]);
+    expect(referenced.filter(node => !node || !ids.includes(node))).toEqual([]);
   });
 });

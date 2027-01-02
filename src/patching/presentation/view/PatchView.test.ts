@@ -8,8 +8,8 @@ import { portKey, portsCompleting, toPatchView, type NodeView, type PatchView } 
 const catalog: Catalog = await new MockPatchCompiler().catalog();
 const view = toPatchView(defaultPatch as PatchDocument, catalog);
 
-const node = (id: string, patchView: PatchView = view) => patchView.nodes.find((candidate) => candidate.id === id)!;
-const portIds = (ports: NodeView['inputs']) => ports.map((port) => port.id);
+const node = (id: string, patchView: PatchView = view) => patchView.nodes.find(candidate => candidate.id === id)!;
+const portIds = (ports: NodeView['inputs']) => ports.map(port => port.id);
 
 function overlap(first: NodeView, second: NodeView) {
   return first.x < second.x + second.width && second.x < first.x + first.width
@@ -38,11 +38,11 @@ describe('toPatchView', () => {
     expect(node('midi_in_0').caption).toBe('midi in');
     expect(node('freq_0').caption).toBe('to freq');
     expect(node('freq_0').inputs[0].name).toBe('midi events');
-    expect(node('vca_0').inputs.map((port) => port.name)).toEqual(['in', 'in']);
+    expect(node('vca_0').inputs.map(port => port.name)).toEqual(['in', 'in']);
   });
 
   it('tells about every cable where it leads and what it carries', () => {
-    const wire = view.wires.find((candidate) => candidate.id === 'sine_0.out->vca_0.in[0]')!;
+    const wire = view.wires.find(candidate => candidate.id === 'sine_0.out->vca_0.in[0]')!;
 
     expect(wire.info.facts).toEqual(expect.arrayContaining([
       { label: 'From', value: 'sine · out' },
@@ -58,7 +58,7 @@ describe('toPatchView', () => {
 
   it('frames the nodes of a region, which list after it', () => {
     const region = node('voices_0');
-    const children = view.nodes.filter((candidate) => candidate.parentId === region.id);
+    const children = view.nodes.filter(candidate => candidate.parentId === region.id);
 
     expect(region.isRegion).toBe(true);
     expect(children.length).toBeGreaterThan(0);
@@ -74,8 +74,8 @@ describe('toPatchView', () => {
     expect(node('midi_in_0').x).toBeLessThan(node('voices_0').x);
     expect(node('voices_0').x).toBeLessThan(node('audio_out_0').x);
     for (const first of view.nodes) {
-      const siblings = view.nodes.filter((other) => other !== first && other.parentId === first.parentId);
-      expect(siblings.filter((other) => overlap(first, other))).toEqual([]);
+      const siblings = view.nodes.filter(other => other !== first && other.parentId === first.parentId);
+      expect(siblings.filter(other => overlap(first, other))).toEqual([]);
     }
   });
 
@@ -142,7 +142,7 @@ describe('cables', () => {
   });
 
   it('keeps the edge of the patch on its wire', () => {
-    expect(view.wires.map((wire) => wire.edge)).toEqual(patch.edges);
+    expect(view.wires.map(wire => wire.edge)).toEqual(patch.edges);
     expect(view.wires[0].edge).toBe(patch.edges![0]);
   });
 });
@@ -150,7 +150,7 @@ describe('cables', () => {
 describe('values', () => {
   const patch = defaultPatch as PatchDocument;
   const port = (patchView: PatchView, nodeId: string, portId: string) =>
-    node(nodeId, patchView).inputs.find((candidate) => candidate.id === portId)!;
+    node(nodeId, patchView).inputs.find(candidate => candidate.id === portId)!;
 
   it('shows the value of the patch, else that of the unit', () => {
     const set = toPatchView({ ...patch, defaults: { 'adsr_0.release': 2 } }, catalog);
@@ -181,7 +181,7 @@ describe('a modulated input', () => {
     { from: 'gate_0.out', to: 'sine_0.frequency', low: 5, high: -5 },
   ];
   const patch = defaultPatch as PatchDocument;
-  const unfed = patch.edges!.filter((edge) => edge.to !== 'sine_0.frequency');
+  const unfed = patch.edges!.filter(edge => edge.to !== 'sine_0.frequency');
   const modulated = toPatchView(
     { ...patch, edges: [...unfed, ...modulations], defaults: { 'sine_0.frequency': 440 } },
     catalog,
@@ -195,7 +195,7 @@ describe('a modulated input', () => {
       ['adsr_0.envelope', 0, 600],
       ['gate_0.out', 5, -5],
     ]);
-    const rows = [frequency.offsetY, ...frequency.modulations!.map((row) => row.offsetY)];
+    const rows = [frequency.offsetY, ...frequency.modulations!.map(row => row.offsetY)];
     expect(rows).toEqual([...rows].sort((first, second) => first - second));
     for (const other of others) expect(other.offsetY).toBeGreaterThan(rows.at(-1)!);
   });
@@ -228,8 +228,8 @@ describe('the range of an output', () => {
 
 describe('the merge section of a region', () => {
   const region = node('voices_0');
-  const children = view.nodes.filter((candidate) => candidate.parentId === region.id);
-  const merges = children.filter((child) => child.mergeMode);
+  const children = view.nodes.filter(candidate => candidate.parentId === region.id);
+  const merges = children.filter(child => child.mergeMode);
 
   it('holds the merges, right of all other nodes, with a free place below them', () => {
     const { left, slotY } = region.mergeSection!;
@@ -239,7 +239,7 @@ describe('the merge section of a region', () => {
       if (child.mergeMode) expect(child.x).toBeGreaterThan(left);
       else expect(child.x + child.width).toBeLessThan(left);
     }
-    expect(slotY).toBeGreaterThan(Math.max(...merges.map((merge) => merge.y + merge.height)));
+    expect(slotY).toBeGreaterThan(Math.max(...merges.map(merge => merge.y + merge.height)));
     expect(slotY).toBeLessThan(region.height);
   });
 
@@ -253,11 +253,11 @@ describe('the merge section of a region', () => {
 
 describe('a connector', () => {
   it('carries at a connected input what its cable carries', () => {
-    const connectors = view.nodes.flatMap((candidate) => [...candidate.inputs, ...candidate.outputs]
-      .map((port) => [portKey(candidate.id, port.id), port.connector] as const));
+    const connectors = view.nodes.flatMap(candidate => [...candidate.inputs, ...candidate.outputs]
+      .map(port => [portKey(candidate.id, port.id), port.connector] as const));
     const connectorOf = new Map(connectors);
 
-    for (const wire of view.wires.filter((candidate) => !candidate.isModulation)) {
+    for (const wire of view.wires.filter(candidate => !candidate.isModulation)) {
       expect(connectorOf.get(portKey(wire.target, wire.targetPort))).toBe(wire.kind);
     }
   });

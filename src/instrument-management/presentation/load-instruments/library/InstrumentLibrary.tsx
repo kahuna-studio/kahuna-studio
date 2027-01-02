@@ -1,7 +1,7 @@
 import { useWorkbench } from '../../../../workbench';
 import { useAsync } from '../../../../shared/presentation/useAsync';
 import { useStore } from '../../../../shared/presentation/useStore';
-import { useInstrumentManagement } from '../../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../../InstrumentManagementContext';
 import { type LibraryEntryView, type LibrarySection, toLibraryView } from './LibraryView';
 import { SESSION_MESSAGES } from '../../shared/messages';
 import './InstrumentLibrary.css';
@@ -20,12 +20,12 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
 
   const open = (path: string) => {
     session.open(path)
-      .then((result) => !result.ok && result.error !== 'cancelled' && notify.error(SESSION_MESSAGES[result.error]))
+      .then(result => !result.ok && result.error !== 'cancelled' && notify.error(SESSION_MESSAGES[result.error]))
       .catch((error: Error) => notify.error(error.message));
   };
   const openFromDisk = () => {
     dialogs.chooseInstrumentDirectory()
-      .then((path) => path && open(path))
+      .then(path => path && open(path))
       .catch((error: Error) => notify.info(error.message));
   };
 
@@ -36,7 +36,7 @@ export function InstrumentLibrary({ onNew }: { onNew: () => void }) {
         <button className="btn" type="button" onClick={openFromDisk}>Open from disk …</button>
       </header>
 
-      {sections.map((section) => (
+      {sections.map(section => (
         <LibrarySectionView key={section.kind} section={section} loadedPath={loaded?.location} onOpen={open} />
       ))}
       {!isLoading && sections.length === 0 && (
@@ -58,7 +58,7 @@ function LibrarySectionView({ section, loadedPath, onOpen }: LibrarySectionViewP
       <h2 className="group-title">{section.title}</h2>
       {section.hint && <p className="group-hint">{section.hint}</p>}
       <ul className={`library-${section.kind}`}>
-        {section.entries.map((view) => (
+        {section.entries.map(view => (
           <li key={view.key}>
             <LibraryEntry view={view} active={view.entry.path === loadedPath} onOpen={() => onOpen(view.entry.path)} />
           </li>

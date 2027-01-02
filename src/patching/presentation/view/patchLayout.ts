@@ -72,7 +72,7 @@ export function layoutPatch(
 /* Places `nodes`, starting at `origin`, and everything inside of them into `boxes`, and returns how
    far they reach. */
 function layoutContainer(nodes: readonly PatchNode[], origin: Position, context: Context): Size {
-  const sizes = new Map(nodes.map((node) => [node.id, nodeSize(node, context)]));
+  const sizes = new Map(nodes.map(node => [node.id, nodeSize(node, context)]));
   const siblingLinks = liftLinks(nodes, context.links);
   const computed = placeInColumns(columnsOf(nodes, siblingLinks), sizes, siblingLinks);
   const placed = [...computed].map(([id, box]): [string, Box] => [
@@ -90,7 +90,7 @@ function nodeSize(node: PatchNode, context: Context): Size {
 /* Places everything inside of the region and returns the size the region needs for it. */
 function layoutRegion(region: RegionNode, context: Context): Size {
   const { insetLeft, insetTop, minContentWidth, minHeight } = context.measures.region(region);
-  const inner = region.nodes.filter((node) => node.kind !== 'merge');
+  const inner = region.nodes.filter(node => node.kind !== 'merge');
   const reach = layoutContainer(inner, { x: insetLeft, y: insetTop }, context);
   const sectionLeft = Math.max(insetLeft + minContentWidth, reach.width) + MERGE_SECTION_GAP;
   const mergeBottom = stackMerges(region, { x: sectionLeft + MERGE_SECTION_PADDING, y: insetTop }, context);
@@ -103,17 +103,16 @@ function layoutRegion(region: RegionNode, context: Context): Size {
 
 /* One below the other, in the order of their sources. Returns where the next one would start. */
 function stackMerges(region: RegionNode, origin: Position, context: Context): number {
-  const merges = region.nodes.filter((node) => node.kind === 'merge');
+  const merges = region.nodes.filter(node => node.kind === 'merge');
   const links = liftLinks(region.nodes, context.links);
-  const order = orderBySources(merges.map((merge) => merge.id), context.boxes, links);
-  let y = origin.y;
+  const order = orderBySources(merges.map(merge => merge.id), context.boxes, links);
+  const sizes = new Map(merges.map(merge => [merge.id, context.measures.unit(merge)]));
 
-  for (const id of order) {
-    const size = context.measures.unit(merges.find((merge) => merge.id === id)!);
+  return order.reduce((y, id) => {
+    const size = sizes.get(id)!;
     context.boxes.set(id, { x: origin.x, y, ...size });
-    y += size.height + ROW_GAP;
-  }
-  return y;
+    return y + size.height + ROW_GAP;
+  }, origin.y);
 }
 
 /* An entry without two numbers, e.g. edited by hand, counts as none. */
@@ -126,7 +125,7 @@ function storedPosition(id: string, stored: PatchLayout | null): Position | null
 
 /* Links as they appear between `nodes`: an end inside of a region counts as the region. */
 function liftLinks(nodes: readonly PatchNode[], links: Link[]): Link[] {
-  const owners = new Map(nodes.flatMap((node) => idsWithin(node).map((id) => [id, node.id] as const)));
+  const owners = new Map(nodes.flatMap(node => idsWithin(node).map(id => [id, node.id] as const)));
   return links.flatMap(({ from, to }) => {
     const source = owners.get(from);
     const target = owners.get(to);
@@ -142,13 +141,13 @@ function columnsOf(nodes: readonly PatchNode[], links: Link[]): string[][] {
   const depths = moveSourcesNextToTargets(longestPathDepths(nodes, links), links);
   const columnCount = Math.max(-1, ...depths.values()) + 1;
   return Array.from({ length: columnCount }, (_, column) =>
-    nodes.map((node) => node.id).filter((id) => depths.get(id) === column),
-  ).filter((column) => column.length > 0);
+    nodes.map(node => node.id).filter(id => depths.get(id) === column),
+  ).filter(column => column.length > 0);
 }
 
 /* Longest path from any source, relaxed once per node, so feedback loops terminate. */
 function longestPathDepths(nodes: readonly PatchNode[], links: Link[]): Map<string, number> {
-  const depths = new Map(nodes.map((node) => [node.id, 0]));
+  const depths = new Map(nodes.map(node => [node.id, 0]));
   for (let pass = 0; pass < nodes.length; pass++) {
     for (const { from, to } of links) {
       const candidate = depths.get(from)! + 1;
@@ -161,8 +160,8 @@ function longestPathDepths(nodes: readonly PatchNode[], links: Link[]): Map<stri
 /* A source such as an LFO is placed right before what it feeds, which keeps its cables short. */
 function moveSourcesNextToTargets(depths: Map<string, number>, links: Link[]): Map<string, number> {
   return new Map([...depths].map(([id, depth]) => {
-    const isSource = !links.some((link) => link.to === id);
-    const targetDepths = links.filter((link) => link.from === id).map((link) => depths.get(link.to)!);
+    const isSource = !links.some(link => link.to === id);
+    const targetDepths = links.filter(link => link.from === id).map(link => depths.get(link.to)!);
     return [id, isSource && targetDepths.length > 0 ? Math.max(depth, Math.min(...targetDepths) - 1) : depth];
   }));
 }
@@ -170,17 +169,15 @@ function moveSourcesNextToTargets(depths: Map<string, number>, links: Link[]): M
 /* Within a column, nodes are ordered by the height of their sources, so that fewer cables cross. */
 function placeInColumns(columns: string[][], sizes: Map<string, Size>, links: Link[]): Map<string, Box> {
   const boxes = new Map<string, Box>();
-  let x = 0;
 
-  for (const column of columns) {
-    let y = 0;
-    for (const id of orderBySources(column, boxes, links)) {
+  columns.reduce((x, column) => {
+    orderBySources(column, boxes, links).reduce((y, id) => {
       const size = sizes.get(id)!;
       boxes.set(id, { x, y, ...size });
-      y += size.height + ROW_GAP;
-    }
-    x += Math.max(...column.map((id) => sizes.get(id)!.width)) + COLUMN_GAP;
-  }
+      return y + size.height + ROW_GAP;
+    }, 0);
+    return x + Math.max(...column.map(id => sizes.get(id)!.width)) + COLUMN_GAP;
+  }, 0);
   return boxes;
 }
 
@@ -197,7 +194,7 @@ function orderBySources(column: string[], placed: Map<string, Box>, links: Link[
 
 function boundsOf(boxes: Box[]): Size {
   return {
-    width: Math.max(0, ...boxes.map((box) => box.x + box.width)),
-    height: Math.max(0, ...boxes.map((box) => box.y + box.height)),
+    width: Math.max(0, ...boxes.map(box => box.x + box.width)),
+    height: Math.max(0, ...boxes.map(box => box.y + box.height)),
   };
 }

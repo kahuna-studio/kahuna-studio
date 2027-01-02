@@ -22,7 +22,7 @@ describe('TauriInputMonitor', () => {
     const selected = new StateStore(devices);
     const monitor = new TauriInputMonitor(invoke, openChannel, selected);
     const inputs: InputLevels[] = [];
-    monitor.onInput((input) => inputs.push(input));
+    monitor.onInput(input => inputs.push(input));
 
     selected.set({ ...devices, midiInput: 'Pads' });
     report({ audio_in: 0.5, midi_in: true });

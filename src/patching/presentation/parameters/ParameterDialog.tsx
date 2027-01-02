@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { ParameterSettings } from '../../domain/PatchEditing';
 import { draftOf, readDraft, type ParameterDraft } from './parameterValues';
 import type { ParameterSlot } from '../view/PatchView';
+import './Parameters.css';
 
 interface ParameterDialogProps {
   slot: ParameterSlot;
@@ -32,8 +33,8 @@ export function ParameterDialog({ slot, suggestedName, onApply, onRemove, onClos
         inputMode={key === 'name' ? 'text' : 'decimal'}
         autoFocus={autoFocus}
         value={draft[key]}
-        onFocus={(event) => event.target.select()}
-        onChange={(event) => {
+        onFocus={event => event.target.select()}
+        onChange={event => {
           setDraft({ ...draft, [key]: event.target.value });
           setProblem(null);
         }}
@@ -46,7 +47,7 @@ export function ParameterDialog({ slot, suggestedName, onApply, onRemove, onClos
       className="parameter-dialog"
       aria-label={`Parameter of ${slot.port}`}
       onSubmit={submit}
-      onKeyDown={(event) => {
+      onKeyDown={event => {
         if (event.key !== 'Escape') return;
         event.stopPropagation();
         onClose();
@@ -63,7 +64,7 @@ export function ParameterDialog({ slot, suggestedName, onApply, onRemove, onClos
       ) : (
         <label>
           Start value
-          <select value={String(draft.start === 'true')} onChange={(event) => setDraft({ ...draft, start: event.target.value })}>
+          <select value={String(draft.start === 'true')} onChange={event => setDraft({ ...draft, start: event.target.value })}>
             <option value="false">off</option>
             <option value="true">on</option>
           </select>

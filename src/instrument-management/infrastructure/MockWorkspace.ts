@@ -53,7 +53,7 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
   public async move(source: Instrument, target: Instrument): Promise<void> {
     if (isExample(source.location)) throw new Error('Examples cannot be moved');
     this.saved.delete(source.location);
-    const index = this.recentEntries.findIndex((candidate) => candidate.path === source.location);
+    const index = this.recentEntries.findIndex(candidate => candidate.path === source.location);
     if (index >= 0) this.recentEntries.splice(index, 1);
     await this.save(target);
   }
@@ -71,11 +71,11 @@ export class MockWorkspace implements InstrumentRepository, FileDialogs {
   }
 
   private findEntry(path: string): InstrumentEntry | undefined {
-    return [...this.recentEntries, ...EXAMPLE_INSTRUMENTS].find((candidate) => candidate.path === path);
+    return [...this.recentEntries, ...EXAMPLE_INSTRUMENTS].find(candidate => candidate.path === path);
   }
 
   private remember(entry: InstrumentEntry) {
-    const index = this.recentEntries.findIndex((candidate) => candidate.path === entry.path);
+    const index = this.recentEntries.findIndex(candidate => candidate.path === entry.path);
     if (index >= 0) this.recentEntries.splice(index, 1);
     this.recentEntries.unshift(entry);
   }
@@ -94,7 +94,7 @@ const EXAMPLE_INSTRUMENTS: readonly InstrumentEntry[] = [
 ];
 
 function isExample(path: string): boolean {
-  return EXAMPLE_INSTRUMENTS.some((entry) => entry.path === path);
+  return EXAMPLE_INSTRUMENTS.some(entry => entry.path === path);
 }
 
 function foundEntry(name: string, path: string, creator = 'kahuna-studio'): InstrumentEntry {

@@ -24,7 +24,7 @@ function TargetSelection({ state }: { state: Export }) {
   return (
     <fieldset className="export-targets" disabled={state.status === 'building'}>
       <legend className="section-title">FORMATS</legend>
-      {EXPORT_TARGETS.map((target) => (
+      {EXPORT_TARGETS.map(target => (
         <label key={target}>
           <input type="checkbox" checked={state.targets.includes(target)} onChange={() => exporting.toggleTarget(target)} />
           {TARGET_LABELS[target]}
@@ -59,7 +59,7 @@ function ExportedFiles({ files }: { files: readonly string[] }) {
   if (files.length === 0) return null;
   return (
     <ul className="export-files" aria-label="Exported files">
-      {files.map((file) => (
+      {files.map(file => (
         <li key={file}>
           <span>{file}</span>
           <button type="button" className="btn" onClick={() => void exporting.reveal(file).catch(report)}>Show</button>

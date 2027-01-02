@@ -38,7 +38,7 @@ export class TauriCpuMonitor implements CpuMonitor {
   private async poll() {
     try {
       const load = await this.invoke<number>('cpu_load');
-      this.listeners.forEach((listener) => listener(load));
+      this.listeners.forEach(listener => listener(load));
     } catch (error) {
       console.error(error);
     }

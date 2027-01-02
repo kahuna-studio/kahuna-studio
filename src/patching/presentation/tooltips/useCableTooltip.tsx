@@ -32,7 +32,7 @@ export function useCableTooltip(wires: WireView[]) {
   };
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const wire = shown && wires.find((candidate) => candidate.id === shown.wireId);
+  const wire = shown && wires.find(candidate => candidate.id === shown.wireId);
 
   return {
     hover,

@@ -116,7 +116,7 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
   return {
     catalog,
     add: (template, placement) => patching.addNode(template, placement, drawn),
-    move: (moves) => patching.moveNodes(moves, drawn),
+    move: moves => patching.moveNodes(moves, drawn),
     setMergeMode: (id, mode) => patching.setMergeMode(id, mode, drawn),
     setLanes: (id, lanes) => patching.setLanes(id, lanes, drawn),
     connect: (from, to) => patching.connect(from, to, drawn),
@@ -126,7 +126,7 @@ function editingOf(patching: PatchService, catalog: PatchEditing['catalog'], vie
     setDefault: (port, value) => patching.setDefault(port, value, drawn),
     remove: (ids, cables) => patching.remove(ids, cables, drawn),
     exposeParameter: (port, settings) => patching.exposeParameter(port, settings, drawn),
-    removeParameter: (port) => patching.removeParameter(port, drawn),
+    removeParameter: port => patching.removeParameter(port, drawn),
     revert: () => patching.revertToOpened(),
     undo: () => patching.undo(),
     redo: () => patching.redo(),

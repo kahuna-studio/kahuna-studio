@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Instrument } from '../../../domain/Instrument';
 import { useNavigationLock } from '../../../../workbench';
-import { useInstrumentManagement } from '../../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../../InstrumentManagementContext';
 import type { DirectoryChangeAction } from '../../../domain/Instrument';
 import {
   asksForActionOnDirectoryChange,
@@ -63,13 +63,13 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
     }
   };
 
-  const setField = (field: FormField, value: string) => setForm((current) => changeDetail(current, field, value));
+  const setField = (field: FormField, value: string) => setForm(current => changeDetail(current, field, value));
 
-  const leaveField = (field: FormField) => setForm((current) => leaveDetail(current, field));
+  const leaveField = (field: FormField) => setForm(current => leaveDetail(current, field));
 
   const chooseDirectory = () => {
     dialogs.chooseParentDirectory(form.values.parentDirectory)
-      .then((directory) => directory && setField('parentDirectory', directory))
+      .then(directory => directory && setField('parentDirectory', directory))
       .catch((error: Error) => onFailure(error.message));
   };
 
@@ -83,7 +83,7 @@ export function useDetailsForm(instrument: Instrument, onFailure: (message: stri
     asksForActionOnDirectoryChange: asksForActionOnDirectoryChange(form, instrument),
     setField,
     leaveField,
-    setActionOnDirectoryChange: (actionOnDirectoryChange: DirectoryChangeAction) => setForm((current) => chooseActionOnDirectoryChange(current, actionOnDirectoryChange)),
+    setActionOnDirectoryChange: (actionOnDirectoryChange: DirectoryChangeAction) => setForm(current => chooseActionOnDirectoryChange(current, actionOnDirectoryChange)),
     chooseDirectory,
     revert: () => setForm(detailsForm(instrument)),
     save,

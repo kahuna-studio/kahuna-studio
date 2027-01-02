@@ -36,7 +36,7 @@ function setUp(
   return { events, service, open, saves, changes, repository };
 }
 
-const settled = () => new Promise((resolve) => setTimeout(resolve));
+const settled = () => new Promise(resolve => setTimeout(resolve));
 
 const sine = { kind: 'module', unit: 'kahuna-std/sine', shortName: 'sine' } as const;
 const placement = { container: null, position: { x: 10, y: 20 } };
@@ -60,7 +60,7 @@ function controlledCompiler() {
     analyze: (_instrumentPath, patch) => new Promise((answer, fail) => {
       checks.push({
         patch: JSON.parse(patch) as PatchDocument,
-        answer: (diagnostics) => answer({ diagnostics, ranges }),
+        answer: diagnostics => answer({ diagnostics, ranges }),
         fail,
       });
     }),
@@ -102,7 +102,7 @@ describe('PatchService', () => {
 
   it('has the compiler check the loaded patch', async () => {
     const { checks, ready } = await setUpChecked();
-    expect(checks.map((check) => check.patch)).toEqual([stored]);
+    expect(checks.map(check => check.patch)).toEqual([stored]);
 
     checks[0].answer([problem]);
     await settled();

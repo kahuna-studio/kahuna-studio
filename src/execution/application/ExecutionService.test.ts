@@ -64,11 +64,11 @@ describe('ExecutionService', () => {
     inputs = new FakeInputMonitor();
     service = new ExecutionService(engine, inputs, new FakeCpuMonitor(), bus, bus);
     published = [];
-    bus.subscribe('ExecutionStarted', (event) => published.push(`${event.type} ${event.target.name}`));
-    bus.subscribe('ExecutionStopped', (event) => published.push(`${event.type} ${event.target.name}`));
-    bus.subscribe('ExecutionFailed', (event) => published.push(`${event.type} ${event.target.name}`));
-    bus.subscribe('PatchRejected', (event) => published.push(`${event.type} ${event.target.name}`));
-    bus.subscribe('PatchAccepted', (event) => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('ExecutionStarted', event => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('ExecutionStopped', event => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('ExecutionFailed', event => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('PatchRejected', event => published.push(`${event.type} ${event.target.name}`));
+    bus.subscribe('PatchAccepted', event => published.push(`${event.type} ${event.target.name}`));
   });
 
   const open = () => bus.publish({ type: 'InstrumentOpened', occurredAt: new Date(), instrument });
@@ -95,14 +95,14 @@ describe('ExecutionService', () => {
 
   it('shows the input of the devices without an instrument', () => {
     const frames: IoFrame[] = [];
-    service.onIo((frame) => frames.push(frame));
+    service.onIo(frame => frames.push(frame));
     inputs.receive({ audioIn: 0.5, midiIn: true });
     expect(frames).toEqual([{ audioIn: 0.5, audioOut: 0, midiIn: true, midiOut: false }]);
   });
 
   it('takes the output from the run and keeps the audio input of the devices', () => {
     const frames: IoFrame[] = [];
-    service.onIo((frame) => frames.push(frame));
+    service.onIo(frame => frames.push(frame));
     inputs.receive({ audioIn: 0.5, midiIn: false });
     engine.measure({ audioIn: 0, audioOut: 0.25, midiIn: false, midiOut: true });
     expect(frames.at(-1)).toEqual({ audioIn: 0.5, audioOut: 0.25, midiIn: false, midiOut: true });

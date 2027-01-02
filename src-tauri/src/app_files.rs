@@ -69,7 +69,7 @@ mod tests {
         write(directory.path(), "settings.json", "new").unwrap();
 
         assert_eq!(read(directory.path(), "settings.json"), Ok(Some("new".to_string())));
-        let names: Vec<_> = fs::read_dir(directory.path()).unwrap().flatten().map(|e| e.file_name()).collect();
+        let names: Vec<_> = fs::read_dir(directory.path()).unwrap().flatten().map(|entry| entry.file_name()).collect();
         assert_eq!(names, vec![std::ffi::OsString::from("settings.json")]);
     }
 

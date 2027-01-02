@@ -173,6 +173,6 @@ class FakeDestinations implements ExportDestinations {
   }
 
   private into(directory: string, targets: readonly ExportTarget[]) {
-    return this.givesUp ? null : targets.map((target) => ({ target, directory }));
+    return this.givesUp ? null : targets.map(target => ({ target, directory }));
   }
 }

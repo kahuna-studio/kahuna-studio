@@ -17,7 +17,7 @@ export class InMemoryEventBus<E extends DomainEvent> implements EventPublisher<E
 
   public publish(event: E): void {
     const handlers = [...(this.handlers.get(event.type) ?? [])];
-    handlers.forEach((handler) => runIsolated(handler, event));
+    handlers.forEach(handler => runIsolated(handler, event));
   }
 
   public subscribe<T extends E['type']>(type: T, handler: EventHandler<E, T>): Unsubscribe {

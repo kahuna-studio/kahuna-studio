@@ -7,7 +7,7 @@ export function useAsync<T>(load: () => Promise<T>, deps: DependencyList): T | u
   useEffect(() => {
     let current = true;
     load().then(
-      (result) => current && setValue(result),
+      result => current && setValue(result),
       (error: unknown) => console.error(error),
     );
     return () => {

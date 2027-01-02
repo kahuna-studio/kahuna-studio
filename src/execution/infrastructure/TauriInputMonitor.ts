@@ -34,7 +34,7 @@ export class TauriInputMonitor implements InputMonitor {
 
   private watch() {
     const onInput = this.openChannel<InputActivity>(({ audio_in, midi_in }) =>
-      this.listeners.forEach((listener) => listener({ audioIn: audio_in, midiIn: midi_in })));
+      this.listeners.forEach(listener => listener({ audioIn: audio_in, midiIn: midi_in })));
     void this.invoke('monitor_inputs', { devices: this.devices.get(), onInput })
       .catch((error: unknown) => console.error(error));
   }

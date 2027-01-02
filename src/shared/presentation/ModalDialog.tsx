@@ -27,7 +27,7 @@ export function ModalDialog({ title, onEscape, children }: ModalDialogProps) {
       ref={dialog}
       className="modal-dialog"
       aria-label={title}
-      onCancel={(event) => event.preventDefault()}
+      onCancel={event => event.preventDefault()}
     >
       <h2>{title}</h2>
       {children}

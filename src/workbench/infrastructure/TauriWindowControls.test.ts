@@ -32,7 +32,7 @@ function fakeWindow() {
     toggleMaximize: async () => {},
     close: async () => {},
     isMaximized: async () => maximized,
-    onResized: async (handler) => {
+    onResized: async handler => {
       onResize = () => handler({ event: 'tauri://resize', id: 0, payload: undefined as never });
       return unlisten;
     },

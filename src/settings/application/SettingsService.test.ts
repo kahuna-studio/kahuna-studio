@@ -13,7 +13,7 @@ function createRepository(themeId: string | null, fontSize: number | null) {
     loadThemeId: () => themeId,
     saveThemeId: () => {},
     loadFontSize: () => fontSize,
-    saveFontSize: (size) => {
+    saveFontSize: size => {
       savedFontSize = size;
     },
     loadDevice: () => null,
@@ -79,7 +79,7 @@ describe('SettingsService devices', () => {
       saveThemeId: () => {},
       loadFontSize: () => null,
       saveFontSize: () => {},
-      loadDevice: (kind) => stored[kind] ?? null,
+      loadDevice: kind => stored[kind] ?? null,
       loadExportDirectory: () => null,
       saveExportDirectory: () => {},
       saveDevice: (kind, name) => {

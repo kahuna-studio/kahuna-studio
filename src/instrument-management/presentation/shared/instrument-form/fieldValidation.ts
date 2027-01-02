@@ -29,12 +29,10 @@ export function parseFields(values: FieldValues) {
 /** The messages of all invalid fields. */
 export function fieldErrors(values: FieldValues): FieldErrors {
   const parsed: Record<InstrumentField, Result<unknown, ParseError>> = parseFields(values);
-  const errors: Partial<Record<InstrumentField, string>> = {};
-  for (const field of FIELDS) {
+  return Object.fromEntries(FIELDS.flatMap(field => {
     const result = parsed[field];
-    if (!result.ok) errors[field] = fieldMessage(field, result.error, values[field]);
-  }
-  return errors;
+    return result.ok ? [] : [[field, fieldMessage(field, result.error, values[field])]];
+  }));
 }
 
 /** `errors` with the message of `field` set if its value is invalid, removed if it is valid. */

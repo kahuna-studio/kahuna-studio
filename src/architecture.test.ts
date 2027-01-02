@@ -52,9 +52,9 @@ function violations(imports: [Location, Location][], rule: (from: Location, to: 
 }
 
 function collectImports(): [Location, Location][] {
-  return sourceFiles(SRC).flatMap((file) => {
+  return sourceFiles(SRC).flatMap(file => {
     const source = readFileSync(join(SRC, file), 'utf8');
-    const specifiers = [...source.matchAll(/(?:from|import)\s+'(\.[^']+)'/g)].map((match) => match[1]);
+    const specifiers = [...source.matchAll(/(?:from|import)\s+'(\.[^']+)'/g)].map(match => match[1]);
     return specifiers.map((specifier): [Location, Location] => {
       const target = relative(SRC, resolve(SRC, dirname(file), specifier));
       return [locate(file), locate(target)];
@@ -63,7 +63,7 @@ function collectImports(): [Location, Location][] {
 }
 
 function sourceFiles(directory: string): string[] {
-  return readdirSync(directory).flatMap((name) => {
+  return readdirSync(directory).flatMap(name => {
     const path = join(directory, name);
     if (statSync(path).isDirectory()) return sourceFiles(path);
     return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [relative(SRC, path)] : [];

@@ -107,11 +107,11 @@ export class SettingsService {
 }
 
 function loadExportDirectories(repository: SettingsRepository): ExportDirectories {
-  const entries = EXPORT_FORMATS.map((format) => [format, repository.loadExportDirectory(format)]);
+  const entries = EXPORT_FORMATS.map(format => [format, repository.loadExportDirectory(format)]);
   return Object.fromEntries(entries) as ExportDirectories;
 }
 
 function loadDeviceSelection(repository: SettingsRepository): DeviceSelection {
-  const entries = DEVICE_KINDS.map((kind) => [kind, repository.loadDevice(kind)]);
+  const entries = DEVICE_KINDS.map(kind => [kind, repository.loadDevice(kind)]);
   return Object.fromEntries(entries) as DeviceSelection;
 }

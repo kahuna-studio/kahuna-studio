@@ -47,7 +47,7 @@ export function addNode(
  * if `id` names no merge or it has that mode already.
  */
 export function setMergeMode(patch: PatchDocument, id: string, mode: MergeNode['mode']): PatchDocument {
-  const node = allNodes(patch).find((candidate) => candidate.id === id);
+  const node = allNodes(patch).find(candidate => candidate.id === id);
   if (node?.kind !== 'merge' || node.mode === mode) return patch;
   return { ...patch, nodes: withMode(patch.nodes, id, mode) };
 }
@@ -62,7 +62,7 @@ export function isLaneCount(lanes: number): boolean {
  * that many lanes already, or `lanes` is no lane count.
  */
 export function setLanes(patch: PatchDocument, id: string, lanes: number): PatchDocument {
-  const node = allNodes(patch).find((candidate) => candidate.id === id);
+  const node = allNodes(patch).find(candidate => candidate.id === id);
   if (node?.kind !== 'region' || node.lanes === lanes || !isLaneCount(lanes)) return patch;
   return { ...patch, nodes: withLanes(patch.nodes, id, lanes) };
 }
@@ -77,13 +77,13 @@ export function connect(patch: PatchDocument, from: PortReference, to: InputTarg
   const reference = to.variadic && parsePortReference(to.reference)?.index === undefined
     ? `${to.reference}[${nextIndex(edges, to.reference)}]`
     : to.reference;
-  const replaced = edges.find((edge) => edge.to === reference && !isModulation(edge));
+  const replaced = edges.find(edge => edge.to === reference && !isModulation(edge));
 
   if (replaced?.from === from) return patch;
   return {
     ...patch,
     edges: replaced
-      ? edges.map((edge) => (edge === replaced ? { ...edge, from } : edge))
+      ? edges.map(edge => (edge === replaced ? { ...edge, from } : edge))
       : [...edges, { from, to: reference }],
   };
 }
@@ -102,9 +102,9 @@ export function modulate(
   sourceRange?: readonly [number | null, number | null],
 ): PatchDocument {
   const edges = patch.edges ?? [];
-  if (edges.some((edge) => edge.from === from && edge.to === to && isModulation(edge))) return patch;
+  if (edges.some(edge => edge.from === from && edge.to === to && isModulation(edge))) return patch;
 
-  const hasStart = patch.defaults?.[to] !== undefined || edges.some((edge) => edge.to === to && !isModulation(edge));
+  const hasStart = patch.defaults?.[to] !== undefined || edges.some(edge => edge.to === to && !isModulation(edge));
   const started = hasStart || startValue === undefined ? patch : setDefault(patch, to, startValue);
   return { ...started, edges: [...edges, { from, to, ...initialOffsets(sourceRange) }] };
 }
@@ -112,7 +112,7 @@ export function modulate(
 /** Changes one of the two offsets of a modulation, given as the edge object of the patch. */
 export function setOffset(patch: PatchDocument, cable: Edge, bound: ModulationBound, offset: number): PatchDocument {
   if (!patch.edges?.includes(cable) || !isModulation(cable) || cable[bound] === offset) return patch;
-  return { ...patch, edges: patch.edges.map((edge) => (edge === cable ? { ...edge, [bound]: offset } : edge)) };
+  return { ...patch, edges: patch.edges.map(edge => (edge === cable ? { ...edge, [bound]: offset } : edge)) };
 }
 
 /** Gives an input a value, or takes it away with `undefined`. */
@@ -141,7 +141,7 @@ export function exposeParameter(patch: PatchDocument, port: PortReference, setti
   const { name, range, start } = settings;
   const started = start === undefined ? patch : setDefault(patch, port, start);
   const parameters = started.parameters ?? [];
-  const existing = parameters.find((parameter) => parameter.port === port);
+  const existing = parameters.find(parameter => parameter.port === port);
   if (existing && existing.name === name && sameRange(existing.range, range)) return started;
 
   const { range: _previousRange, ...kept } = existing ?? { id: parameterId(name, parameters), name, port };
@@ -149,7 +149,7 @@ export function exposeParameter(patch: PatchDocument, port: PortReference, setti
   return {
     ...started,
     parameters: existing
-      ? parameters.map((candidate) => (candidate === existing ? parameter : candidate))
+      ? parameters.map(candidate => (candidate === existing ? parameter : candidate))
       : [...parameters, parameter],
   };
 }
@@ -157,16 +157,16 @@ export function exposeParameter(patch: PatchDocument, port: PortReference, setti
 /** Takes the parameter of a port away; the value of the port stays. */
 export function removeParameter(patch: PatchDocument, port: PortReference): PatchDocument {
   const parameters = patch.parameters ?? [];
-  const kept = parameters.filter((parameter) => parameter.port !== port);
+  const kept = parameters.filter(parameter => parameter.port !== port);
   return kept.length === parameters.length ? patch : withParameters(patch, kept);
 }
 
 /** Removes cables, given as the edge objects of the patch. */
 export function disconnect(patch: PatchDocument, cables: readonly Edge[]): PatchDocument {
-  const removed = (patch.edges ?? []).filter((edge) => cables.includes(edge));
+  const removed = (patch.edges ?? []).filter(edge => cables.includes(edge));
   if (removed.length === 0) return patch;
 
-  const kept = (patch.edges ?? []).filter((edge) => !removed.includes(edge));
+  const kept = (patch.edges ?? []).filter(edge => !removed.includes(edge));
   return { ...patch, edges: renumberInputs(kept, removed) };
 }
 
@@ -179,14 +179,14 @@ export function deleteNodes(
   patch: PatchDocument,
   ids: readonly string[],
 ): { patch: PatchDocument; deletedIds: string[] } {
-  const deleted = new Set(allNodes(patch).filter((node) => ids.includes(node.id)).flatMap(idsWithin));
+  const deleted = new Set(allNodes(patch).filter(node => ids.includes(node.id)).flatMap(idsWithin));
   if (deleted.size === 0) return { patch, deletedIds: [] };
 
   const touches = (reference: string) => deleted.has(parsePortReference(reference)?.node ?? '');
-  const removedEdges = (patch.edges ?? []).filter((edge) => touches(edge.from) || touches(edge.to));
-  const keptEdges = (patch.edges ?? []).filter((edge) => !removedEdges.includes(edge));
+  const removedEdges = (patch.edges ?? []).filter(edge => touches(edge.from) || touches(edge.to));
+  const keptEdges = (patch.edges ?? []).filter(edge => !removedEdges.includes(edge));
 
-  const parameters = patch.parameters?.filter((parameter) => !touches(parameter.port));
+  const parameters = patch.parameters?.filter(parameter => !touches(parameter.port));
 
   return {
     patch: {
@@ -211,16 +211,16 @@ export function moveToContainers(
 ): PatchDocument {
   const containers = containersOf(patch);
   return allNodes(patch)
-    .filter((node) => destinations.has(node.id) && destinations.get(node.id) !== containers.get(node.id))
+    .filter(node => destinations.has(node.id) && destinations.get(node.id) !== containers.get(node.id))
     .reduce((current, node) => moveToContainer(current, node.id, destinations.get(node.id)!), patch);
 }
 
 /** The container of every node. */
 export function containersOf(patch: PatchDocument): Map<string, ContainerId> {
   return new Map([
-    ...patch.nodes.map((node) => [node.id, null] as const),
-    ...allNodes(patch).flatMap((node) =>
-      node.kind === 'region' ? node.nodes.map((child) => [child.id, node.id] as const) : []),
+    ...patch.nodes.map(node => [node.id, null] as const),
+    ...allNodes(patch).flatMap(node =>
+      node.kind === 'region' ? node.nodes.map(child => [child.id, node.id] as const) : []),
   ]);
 }
 
@@ -248,9 +248,9 @@ function withParameters(patch: PatchDocument, parameters: readonly Parameter[]):
 function parameterId(name: string, parameters: readonly Parameter[]): string {
   const words = name.toLowerCase().match(/[a-z0-9]+/g)?.join('_') ?? '';
   const base = /^[a-z]/.test(words) ? words : ['parameter', words].filter(Boolean).join('_');
-  const taken = new Set(parameters.map((parameter) => parameter.id));
+  const taken = new Set(parameters.map(parameter => parameter.id));
   if (!taken.has(base)) return base;
-  return Array.from({ length: taken.size + 1 }, (_, number) => `${base}_${number + 2}`).find((id) => !taken.has(id))!;
+  return Array.from({ length: taken.size + 1 }, (_, number) => `${base}_${number + 2}`).find(id => !taken.has(id))!;
 }
 
 function sameRange(first?: readonly [number, number], second?: readonly [number, number]): boolean {
@@ -273,9 +273,9 @@ function createNode(id: string, template: NodeTemplate): PatchNode {
 /* E.g. `to_freq_1` for the second converter `to-freq`: hyphens are avoided in ids. */
 function nextFreeId(patch: PatchDocument, template: NodeTemplate): string {
   const base = baseName(template).replace(/[^A-Za-z0-9_]/g, '_');
-  const taken = new Set(allNodes(patch).map((node) => node.id));
+  const taken = new Set(allNodes(patch).map(node => node.id));
   /* One candidate more than there are ids, so one of them is free. */
-  return Array.from({ length: taken.size + 1 }, (_, number) => `${base}_${number}`).find((id) => !taken.has(id))!;
+  return Array.from({ length: taken.size + 1 }, (_, number) => `${base}_${number}`).find(id => !taken.has(id))!;
 }
 
 function baseName(template: NodeTemplate): string {
@@ -290,7 +290,7 @@ function baseName(template: NodeTemplate): string {
 }
 
 function moveToContainer(patch: PatchDocument, id: string, destination: ContainerId): PatchDocument {
-  const node = allNodes(patch).find((candidate) => candidate.id === id)!;
+  const node = allNodes(patch).find(candidate => candidate.id === id)!;
   if (destination !== null && idsWithin(node).includes(destination)) return patch;
 
   return { ...patch, nodes: appendTo(without(patch.nodes, new Set([id])), destination, [node]) };
@@ -299,8 +299,8 @@ function moveToContainer(patch: PatchDocument, id: string, destination: Containe
 /* After the highest index in use, which is the number of connections if there are no gaps. */
 function nextIndex(edges: readonly Edge[], input: string): number {
   const indices = edges
-    .filter((edge) => !isModulation(edge) && inputOf(edge) === input)
-    .map((edge) => parsePortReference(edge.to)?.index ?? -1);
+    .filter(edge => !isModulation(edge) && inputOf(edge) === input)
+    .map(edge => parsePortReference(edge.to)?.index ?? -1);
   return Math.max(-1, ...indices) + 1;
 }
 
@@ -312,14 +312,14 @@ function initialOffsets(sourceRange?: readonly [number | null, number | null]): 
 }
 
 function withMode(nodes: readonly PatchNode[], id: string, mode: MergeNode['mode']): PatchNode[] {
-  return nodes.map((node) => {
+  return nodes.map(node => {
     if (node.kind === 'region') return { ...node, nodes: withMode(node.nodes, id, mode) };
     return node.id === id && node.kind === 'merge' ? { ...node, mode } : node;
   });
 }
 
 function withLanes(nodes: readonly PatchNode[], id: string, lanes: number): PatchNode[] {
-  return nodes.map((node) => {
+  return nodes.map(node => {
     if (node.kind !== 'region') return node;
     return node.id === id ? { ...node, lanes } : { ...node, nodes: withLanes(node.nodes, id, lanes) };
   });
@@ -332,7 +332,7 @@ function appendTo(
 ): readonly PatchNode[] {
   if (container === null) return [...nodes, ...added];
 
-  return nodes.map((node) => {
+  return nodes.map(node => {
     if (node.kind !== 'region') return node;
     return node.id === container
       ? { ...node, nodes: [...node.nodes, ...added] }
@@ -342,8 +342,8 @@ function appendTo(
 
 function without(nodes: readonly PatchNode[], ids: ReadonlySet<string>): PatchNode[] {
   return nodes
-    .filter((node) => !ids.has(node.id))
-    .map((node) => (node.kind === 'region' ? { ...node, nodes: without(node.nodes, ids) } : node));
+    .filter(node => !ids.has(node.id))
+    .map(node => (node.kind === 'region' ? { ...node, nodes: without(node.nodes, ids) } : node));
 }
 
 function idsWithin(node: PatchNode): string[] {
@@ -352,15 +352,15 @@ function idsWithin(node: PatchNode): string[] {
 
 /* Only the inputs that lost a connection are numbered anew. */
 function renumberInputs(edges: readonly Edge[], removed: readonly Edge[]): Edge[] {
-  const affected = new Set(removed.map((edge) => inputOf(edge)));
+  const affected = new Set(removed.map(edge => inputOf(edge)));
 
-  return edges.map((edge) => {
+  return edges.map(edge => {
     const port = parsePortReference(edge.to);
     if (port?.index === undefined || !affected.has(inputOf(edge))) return edge;
 
     const indices = edges
-      .filter((other) => inputOf(other) === inputOf(edge))
-      .map((other) => parsePortReference(other.to)!.index!);
+      .filter(other => inputOf(other) === inputOf(edge))
+      .map(other => parsePortReference(other.to)!.index!);
     const index = [...new Set(indices)].sort((first, second) => first - second).indexOf(port.index);
     return { ...edge, to: `${inputOf(edge)}[${index}]` };
   });

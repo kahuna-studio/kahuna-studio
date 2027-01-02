@@ -15,16 +15,6 @@ pub fn background_command(program: impl AsRef<OsStr>) -> Command {
     command
 }
 
-#[cfg(windows)]
-fn hide_console(command: &mut Command) {
-    use std::os::windows::process::CommandExt;
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    command.creation_flags(CREATE_NO_WINDOW);
-}
-
-#[cfg(not(windows))]
-fn hide_console(_command: &mut Command) {}
-
 /// The lines of a stream, also those that are not UTF-8.
 pub fn lines(stream: impl Read) -> impl Iterator<Item = String> {
     BufReader::new(stream)
@@ -69,3 +59,13 @@ pub fn kill_process_tree(process_id: u32) {
     // nothing to do about a failure: the processes are gone already, or cannot be killed
     let _ = background_command("taskkill").args(["/T", "/F", "/PID", &process_id.to_string()]).status();
 }
+
+#[cfg(windows)]
+fn hide_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    command.creation_flags(CREATE_NO_WINDOW);
+}
+
+#[cfg(not(windows))]
+fn hide_console(_command: &mut Command) {}

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Tile, TileBody, useWorkbench } from '../../../workbench';
 import { useStore } from '../../../shared/presentation/useStore';
-import { useInstrumentManagement } from '../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../InstrumentManagementContext';
 import { InstrumentLibrary } from './library/InstrumentLibrary';
 import { NewInstrumentPanel } from './new-instrument/NewInstrumentPanel';
 import { loadInstrumentsTile } from './tileInfo';

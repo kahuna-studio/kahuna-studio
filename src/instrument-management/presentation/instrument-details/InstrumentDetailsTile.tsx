@@ -1,6 +1,6 @@
 import { Tile, TileBody } from '../../../workbench';
 import { useStore } from '../../../shared/presentation/useStore';
-import { useInstrumentManagement } from '../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../InstrumentManagementContext';
 import { LoadedInstrument } from './loaded-instrument/LoadedInstrument';
 import { instrumentDetailsTile } from './tileInfo';
 import '../shared/InstrumentPanel.css';

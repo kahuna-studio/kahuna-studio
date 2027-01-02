@@ -44,8 +44,8 @@ export function useStatus(defaultMessage: string): Status {
   );
 
   const notifier = useMemo<Notifier>(() => ({
-    info: (text) => setNotice({ text, tone: 'info' }),
-    error: (text) => setNotice({ text, tone: 'error' }),
+    info: text => setNotice({ text, tone: 'info' }),
+    error: text => setNotice({ text, tone: 'error' }),
     clear: () => setNotice(null),
   }), []);
 

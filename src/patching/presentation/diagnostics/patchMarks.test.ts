@@ -20,7 +20,7 @@ describe('markPatch', () => {
 
   it('marks all rows of a variadic input, or only that of the cable', () => {
     const allRows = markPatch(view, [{ code: 'invalid_index', message, node: 'vca_0', port: 'in' }]);
-    const edge = defaultPatch.edges.find((candidate) => candidate.to === 'vca_0.in[1]')!;
+    const edge = defaultPatch.edges.find(candidate => candidate.to === 'vca_0.in[1]')!;
     const oneRow = markPatch(view, [{ code: 'type_mismatch', message, node: 'vca_0', port: 'in', edge }]);
 
     expect([...allRows.ports.keys()]).toEqual(['vca_0.in[0]', 'vca_0.in[1]', 'vca_0.in']);

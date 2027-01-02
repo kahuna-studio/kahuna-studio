@@ -69,7 +69,7 @@ export class ExecutionService {
     this.turnedStore.set({});
     this.store.set(starting.value);
     try {
-      const playing = this.engine.start(starting.value.target, (event) => {
+      const playing = this.engine.start(starting.value.target, event => {
         if (run === this.latestRun) this.receive(event);
       });
       // The engine starts with the saved patch, which edits may have left behind.
@@ -118,11 +118,11 @@ export class ExecutionService {
   public onIo(listener: (frame: IoFrame) => void): Unsubscribe {
     let audioIn = 0;
     let audioOut = 0;
-    const unsubscribeInputs = this.inputs.onInput((input) => {
+    const unsubscribeInputs = this.inputs.onInput(input => {
       audioIn = input.audioIn;
       listener({ audioIn, audioOut, midiIn: input.midiIn, midiOut: false });
     });
-    const unsubscribeEngine = this.engine.onFrame((frame) => {
+    const unsubscribeEngine = this.engine.onFrame(frame => {
       audioOut = frame.audioOut;
       listener({ audioIn, audioOut, midiIn: frame.midiIn, midiOut: frame.midiOut });
     });

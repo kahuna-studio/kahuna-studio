@@ -70,7 +70,7 @@ export class TauriAudioEngine implements AudioEngine {
     this.current = run;
     this.emit(SILENCE);
     return new Promise((resolve, reject) => {
-      const onEvent = this.openChannel<LiveEvent>((event) => {
+      const onEvent = this.openChannel<LiveEvent>(event => {
         if (event.type === 'output') listener(event);
         else if (event.type === 'ready') {
           this.play(run);
@@ -143,7 +143,7 @@ export class TauriAudioEngine implements AudioEngine {
   }
 
   private emit(frame: IoFrame) {
-    this.frameListeners.forEach((listener) => listener(frame));
+    this.frameListeners.forEach(listener => listener(frame));
   }
 
   /* A reply to a patch that a newer one has replaced says nothing about what is edited now. */

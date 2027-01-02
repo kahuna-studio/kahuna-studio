@@ -159,14 +159,10 @@ fn follow(
 
 /// Reports every line and returns them from the compiler's `Error: …` on.
 fn report_lines(stream: impl Read, on_event: &impl Fn(ExportEvent)) -> Vec<String> {
-    let mut error_lines = Vec::new();
-    for line in lines(stream) {
-        if line.starts_with("Error: ") || !error_lines.is_empty() {
-            error_lines.push(line.clone());
-        }
-        on_event(ExportEvent::Output { line });
-    }
-    error_lines
+    lines(stream)
+        .inspect(|line| on_event(ExportEvent::Output { line: line.clone() }))
+        .skip_while(|line| !line.starts_with("Error: "))
+        .collect()
 }
 
 #[cfg(all(test, unix))]

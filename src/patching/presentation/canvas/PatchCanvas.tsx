@@ -63,6 +63,7 @@ import { ProblemList } from '../diagnostics/ProblemList';
 import { useCableTooltip } from '../tooltips/useCableTooltip';
 import { usePatchShortcuts } from '../shortcuts/usePatchShortcuts';
 import { usePortTooltip } from '../tooltips/usePortTooltip';
+import './PatchCanvas.css';
 
 type CanvasNode = Node<{ view: NodeView }>;
 type CanvasEdge = Edge<{ wire: WireView }>;
@@ -198,8 +199,8 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
     onRedo: () => editing?.redo(),
     onRevert: () => editing?.revert(),
     onDelete: () => editing?.remove(
-      flow.getNodes().filter((node) => node.selected).map((node) => node.id),
-      view.wires.filter((wire) => flow.getEdge(wire.id)?.selected).map((wire) => wire.edge),
+      flow.getNodes().filter(node => node.selected).map(node => node.id),
+      view.wires.filter(wire => flow.getEdge(wire.id)?.selected).map(wire => wire.edge),
     ),
     /* At the pointer if it is over the canvas, else in the middle of it. */
     onAdd: () => {
@@ -222,7 +223,7 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
 
   /* A click on empty canvas first drops a selection. */
   const onPaneClick = (event: MouseEvent) => {
-    const hasSelection = [...flow.getNodes(), ...flow.getEdges()].some((element) => element.selected);
+    const hasSelection = [...flow.getNodes(), ...flow.getEdges()].some(element => element.selected);
     if (editing && !hasSelection) setAdding(addingAt({ x: event.clientX, y: event.clientY }));
   };
 
@@ -271,14 +272,14 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
 
   const show = (diagnostic: Diagnostic) => void flow.fitView({
     ...FIT_OPTIONS,
-    nodes: nodesConcerned(view, diagnostic).map((id) => ({ id })),
+    nodes: nodesConcerned(view, diagnostic).map(id => ({ id })),
   });
 
   return (
     <div
       className={`patch-canvas ${editing ? 'editable' : ''} ${loose ? 'connecting' : ''}`}
       ref={area}
-      onPointerMove={(event) => (pointer.current = { x: event.clientX, y: event.clientY })}
+      onPointerMove={event => (pointer.current = { x: event.clientX, y: event.clientY })}
       onPointerLeave={() => (pointer.current = null)}
       onPointerDown={cableTooltip.hide}
       onWheel={cableTooltip.hide}
@@ -326,7 +327,7 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
         </ReactFlow>
       </InteractionContext.Provider>
       {cableTooltip.element}
-      <ProblemList check={check} canShow={(diagnostic) => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
+      <ProblemList check={check} canShow={diagnostic => nodesConcerned(view, diagnostic).length > 0} onShow={show} />
       <ParameterList
         parameters={parameters}
         slots={slots}
@@ -338,7 +339,7 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
           key={exposed.port}
           slot={exposed}
           suggestedName={suggestedName(view, exposed.port)}
-          onApply={(settings) => {
+          onApply={settings => {
             editing.exposeParameter(exposed.port, settings);
             setExposing(null);
           }}
@@ -349,11 +350,11 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
           onClose={() => setExposing(null)}
         />
       )}
-      <ZoomControls grid={grid} onToggleGrid={() => setGrid((current) => !current)} />
+      <ZoomControls grid={grid} onToggleGrid={() => setGrid(current => !current)} />
       {editing && adding && (
         <NodeCatalog
           catalog={editing.catalog}
-          offers={(template) => isOffered(template, editing.catalog, adding)}
+          offers={template => isOffered(template, editing.catalog, adding)}
           onPick={pick}
           onClose={() => setAdding(null)}
         />
@@ -363,20 +364,20 @@ function Flow({ view, parameters, player, check, editing, active }: PatchCanvasP
 }
 
 function findPort(view: PatchView, nodeId: string, side: PortSide, portId: string): PortView | undefined {
-  const node = view.nodes.find((candidate) => candidate.id === nodeId);
-  return (side === 'input' ? node?.inputs : node?.outputs)?.find((port) => port.id === portId);
+  const node = view.nodes.find(candidate => candidate.id === nodeId);
+  return (side === 'input' ? node?.inputs : node?.outputs)?.find(port => port.id === portId);
 }
 
 /* The inputs that are or can become parameters, by `node.port`. */
 function parameterSlots(view: PatchView) {
-  return new Map(view.nodes.flatMap((node) => node.inputs.flatMap((port) =>
+  return new Map(view.nodes.flatMap(node => node.inputs.flatMap(port =>
     (port.parameter ? [[port.parameter.port, port.parameter] as const] : []))));
 }
 
 /* E.g. "sine frequency". */
 function suggestedName(view: PatchView, reference: PortReference): string {
-  const node = view.nodes.find((candidate) => candidate.inputs.some((port) => port.parameter?.port === reference));
-  const port = node?.inputs.find((candidate) => candidate.parameter?.port === reference);
+  const node = view.nodes.find(candidate => candidate.inputs.some(port => port.parameter?.port === reference));
+  const port = node?.inputs.find(candidate => candidate.parameter?.port === reference);
   return `${node?.caption} ${port?.name}`;
 }
 
@@ -417,8 +418,8 @@ function useCanvasNodes(view: PatchView) {
   useLayoutEffect(() => {
     const selected = nextSelection.current;
     nextSelection.current = null;
-    setNodes((current) => view.nodes.map((nodeView) => {
-      const previous = current.find((node) => node.id === nodeView.id);
+    setNodes(current => view.nodes.map(nodeView => {
+      const previous = current.find(node => node.id === nodeView.id);
       return {
         ...toCanvasNode(nodeView),
         ...(previous?.measured && { measured: previous.measured }),
@@ -426,7 +427,7 @@ function useCanvasNodes(view: PatchView) {
       };
     }));
     /* Ports can change without the node changing its size, which React Flow would not notice. */
-    updateNodeInternals(view.nodes.map((node) => node.id));
+    updateNodeInternals(view.nodes.map(node => node.id));
   }, [view, setNodes, updateNodeInternals]);
 
   /* Applies with the next change of the view, which is the one that brings the node. */
@@ -437,12 +438,12 @@ function useCanvasNodes(view: PatchView) {
 
 /* The wires of the view, which keep their selection while the patch changes around them. */
 function useCanvasEdges(view: PatchView, marks: PatchMarks) {
-  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasEdge>(view.wires.map((wire) => toCanvasEdge(wire, marks)));
+  const [edges, setEdges, onEdgesChange] = useEdgesState<CanvasEdge>(view.wires.map(wire => toCanvasEdge(wire, marks)));
 
   useLayoutEffect(() => {
-    setEdges((current) => view.wires.map((wire) => ({
+    setEdges(current => view.wires.map(wire => ({
       ...toCanvasEdge(wire, marks),
-      selected: current.find((edge) => edge.id === wire.id)?.selected ?? false,
+      selected: current.find(edge => edge.id === wire.id)?.selected ?? false,
     })));
   }, [view, marks, setEdges]);
 
@@ -480,8 +481,8 @@ function UnitBox({ data: { view } }: NodeProps<CanvasNode>) {
   return (
     <div className={`node ${marks.nodes.has(view.id) ? 'faulty' : ''}`}>
       <NodeHeader view={view} />
-      {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
-      {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="out" />)}
+      {view.inputs.map(port => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
+      {view.outputs.map(port => <PortPin key={port.id} nodeId={view.id} port={port} side="out" />)}
     </div>
   );
 }
@@ -508,8 +509,8 @@ function RegionBox({ data: { view } }: NodeProps<CanvasNode>) {
           ＋ merge
         </div>
       )}
-      {view.inputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
-      {view.outputs.map((port) => <PortPin key={port.id} nodeId={view.id} port={port} side="lane" />)}
+      {view.inputs.map(port => <PortPin key={port.id} nodeId={view.id} port={port} side="in" />)}
+      {view.outputs.map(port => <PortPin key={port.id} nodeId={view.id} port={port} side="lane" />)}
     </div>
   );
 }
@@ -527,7 +528,7 @@ function NodeHeader({ view }: { view: NodeView }) {
           className="replace nodrag nopan"
           aria-label={`Replace ${view.id}`}
           title="Replace the merge unit"
-          onClick={(event) => {
+          onClick={event => {
             event.stopPropagation();
             startReplacing(view);
           }}
@@ -551,7 +552,7 @@ function Lanes({ id, lanes }: { id: string; lanes: number }) {
           text={String(lanes)}
           initial={String(lanes)}
           accepts={isLaneCount}
-          onCommit={(number) => number !== undefined && editing.setLanes(id, number)}
+          onCommit={number => number !== undefined && editing.setLanes(id, number)}
         />
       ) : lanes}
       {' '}{lanes === 1 ? 'lane' : 'lanes'}
@@ -591,7 +592,7 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
             type="button"
             className="port-label nodrag nopan"
             aria-label={`Parameter of ${port.parameter.port}`}
-            onClick={(event) => {
+            onClick={event => {
               event.stopPropagation();
               startExposing(port.parameter!.port);
             }}
@@ -611,7 +612,7 @@ function PortPin({ nodeId, port, side }: { nodeId: string; port: PortView; side:
         isConnectable={connectable}
       />
       {port.modulatable && connectable && <ModulationTarget nodeId={nodeId} port={port} />}
-      {port.modulations?.map((modulation) => (
+      {port.modulations?.map(modulation => (
         <ModulationRow key={modulation.edge.from} modulation={modulation} />
       ))}
       {tooltip.element}
@@ -653,7 +654,7 @@ function ModulationRow({ modulation: { edge, low, high, offsetY } }: { modulatio
           label={`${bound === 'low' ? 'Low' : 'High'} offset of ${edge.from} on ${edge.to}`}
           text={String(offset)}
           initial={String(offset)}
-          onCommit={(number) => number !== undefined && editing.setOffset(edge, bound, number)}
+          onCommit={number => number !== undefined && editing.setOffset(edge, bound, number)}
         />
       ) : <span key={bound} className="port-value set">{offset}</span>))}
     </div>
@@ -673,7 +674,7 @@ function PortValue({ reference, value }: { reference: PortReference; value: Valu
         type="button"
         className={`${className} nodrag nopan`}
         aria-label={`Value of ${reference}`}
-        onClick={(event) => {
+        onClick={event => {
           event.stopPropagation();
           editing.setDefault(reference, nextBoolean(value));
         }}
@@ -689,7 +690,7 @@ function PortValue({ reference, value }: { reference: PortReference; value: Valu
       className={className}
       text={text}
       initial={value.isSet ? String(value.current) : ''}
-      onCommit={(number) => editing.setDefault(reference, number)}
+      onCommit={number => editing.setDefault(reference, number)}
     />
   );
 }

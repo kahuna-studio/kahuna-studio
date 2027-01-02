@@ -17,14 +17,14 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
   const [filter, setFilter] = useState('');
   const [highlighted, setHighlighted] = useState(0);
   const groups = toCatalogView(catalog, filter, offers);
-  const entries = groups.flatMap((group) => group.entries);
+  const entries = groups.flatMap(group => group.entries);
   useEscape(onClose);
 
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) {
       event.preventDefault();
-      setHighlighted((current) => (current + step + entries.length) % Math.max(1, entries.length));
+      setHighlighted(current => (current + step + entries.length) % Math.max(1, entries.length));
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (entries[highlighted]) onPick(entries[highlighted].template);
@@ -40,7 +40,7 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
           aria-label="Filter"
           placeholder="Type to filter"
           value={filter}
-          onChange={(event) => {
+          onChange={event => {
             setFilter(event.target.value);
             setHighlighted(0);
           }}
@@ -49,11 +49,11 @@ export function NodeCatalog({ catalog, onPick, onClose, offers }: NodeCatalogPro
       </header>
 
       <div className="catalog-groups">
-        {groups.map((group) => (
+        {groups.map(group => (
           <section key={group.title} aria-label={group.title}>
             <p className="section-title">{group.title}</p>
             <ul>
-              {group.entries.map((entry) => (
+              {group.entries.map(entry => (
                 <li key={entry.key}>
                   <button
                     type="button"

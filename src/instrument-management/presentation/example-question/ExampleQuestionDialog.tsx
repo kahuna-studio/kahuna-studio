@@ -3,7 +3,7 @@ import { useWorkbench } from '../../../workbench';
 import { ModalDialog } from '../../../shared/presentation/ModalDialog';
 import { useStore } from '../../../shared/presentation/useStore';
 import type { ExampleQuestion } from '../../application/InstrumentSession';
-import { useInstrumentManagement } from '../shared/InstrumentManagementContext';
+import { useInstrumentManagement } from '../InstrumentManagementContext';
 import { InstrumentFormFields } from '../shared/instrument-form/InstrumentFormFields';
 import { saveAsForm } from '../shared/instrument-form/NewInstrumentForm';
 import { useInstrumentForm } from '../shared/instrument-form/useInstrumentForm';
@@ -47,7 +47,7 @@ function KeepCopy({ question, onCancel }: { question: ExampleQuestion; onCancel:
   const state = useInstrumentForm(
     null,
     () => saveAsForm(question.instrument, queries.newInstrumentDefaults()),
-    async (props) => {
+    async props => {
       const result = await session.saveAs(props);
       if (result.ok) session.answerQuestion(true);
       return result;

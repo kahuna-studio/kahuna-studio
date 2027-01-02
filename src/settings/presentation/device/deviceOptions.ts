@@ -30,13 +30,15 @@ export function deviceOptions(
   lists: DeviceLists,
   selected: string | null,
 ): DeviceOption[] {
-  const options: DeviceOption[] = [{ value: null, label: choice.defaultLabel }];
   const names = lists[choice.kind];
-  if (selected !== null && !names.includes(selected)) {
-    options.push({ value: selected, label: `${selected} (not available)` });
-  }
-  names.forEach((name) => options.push({ value: name, label: name }));
-  return options;
+  const missing = selected !== null && !names.includes(selected)
+    ? [{ value: selected, label: `${selected} (not available)` }]
+    : [];
+  return [
+    { value: null, label: choice.defaultLabel },
+    ...missing,
+    ...names.map(name => ({ value: name, label: name })),
+  ];
 }
 
 /** The message for a selected device that is not connected, or null if there is nothing to report. */

@@ -173,25 +173,25 @@ export class PatchService {
     if (moves.length === 0) return;
 
     this.edit(({ patch, layout }) => ({
-      patch: moveToContainers(patch, new Map(moves.map((move) => [move.id, move.container]))),
+      patch: moveToContainers(patch, new Map(moves.map(move => [move.id, move.container]))),
       layout: withPositions(layout, {
         ...drawn,
-        ...Object.fromEntries(moves.map((move) => [move.id, move.position])),
+        ...Object.fromEntries(moves.map(move => [move.id, move.position])),
       }),
     }));
   }
 
   /** Replaces the merge unit of a merge node. */
   public setMergeMode(id: string, mode: MergeNode['mode'], drawn: Positions): void {
-    this.editPatch((patch) => setMergeMode(patch, id, mode), drawn);
+    this.editPatch(patch => setMergeMode(patch, id, mode), drawn);
   }
 
   public setLanes(id: string, lanes: number, drawn: Positions): void {
-    this.editPatch((patch) => setLanes(patch, id, lanes), drawn);
+    this.editPatch(patch => setLanes(patch, id, lanes), drawn);
   }
 
   public connect(from: PortReference, to: InputTarget, drawn: Positions): void {
-    this.editPatch((patch) => connect(patch, from, to), drawn);
+    this.editPatch(patch => connect(patch, from, to), drawn);
   }
 
   public modulate(
@@ -201,25 +201,25 @@ export class PatchService {
     sourceRange: PortDescription['range'],
     drawn: Positions,
   ): void {
-    this.editPatch((patch) => modulate(patch, from, to, startValue, sourceRange), drawn);
+    this.editPatch(patch => modulate(patch, from, to, startValue, sourceRange), drawn);
   }
 
   public setOffset(cable: Edge, bound: ModulationBound, offset: number, drawn: Positions): void {
-    this.editPatch((patch) => setOffset(patch, cable, bound, offset), drawn);
+    this.editPatch(patch => setOffset(patch, cable, bound, offset), drawn);
   }
 
   /** Sets the value of an input, or removes it with `undefined`. */
   public setDefault(port: PortReference, value: DefaultValue | undefined, drawn: Positions): void {
-    this.editPatch((patch) => setDefault(patch, port, value), drawn);
+    this.editPatch(patch => setDefault(patch, port, value), drawn);
   }
 
   /** Makes a port a parameter, or changes the parameter it is. */
   public exposeParameter(port: PortReference, settings: ParameterSettings, drawn: Positions): void {
-    this.editPatch((patch) => exposeParameter(patch, port, settings), drawn);
+    this.editPatch(patch => exposeParameter(patch, port, settings), drawn);
   }
 
   public removeParameter(port: PortReference, drawn: Positions): void {
-    this.editPatch((patch) => removeParameter(patch, port), drawn);
+    this.editPatch(patch => removeParameter(patch, port), drawn);
   }
 
   /**
@@ -249,7 +249,7 @@ export class PatchService {
 
   /** Removes nodes and cables as one edit. */
   public remove(nodeIds: readonly string[], cables: readonly Edge[], drawn: Positions): void {
-    this.edit((state) => {
+    this.edit(state => {
       const disconnected = disconnect(state.patch, cables);
       const { patch, deletedIds } = deleteNodes(disconnected, nodeIds);
       if (patch === state.patch) return state;
@@ -307,7 +307,7 @@ export class PatchService {
 
   /* A change that returns the patch it was given is no edit. */
   private editPatch(change: (patch: PatchDocument) => PatchDocument, drawn: Positions) {
-    this.edit((state) => {
+    this.edit(state => {
       const patch = change(state.patch);
       return patch === state.patch ? state : { patch, layout: withPositions(state.layout, drawn) };
     });

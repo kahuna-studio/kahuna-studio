@@ -18,13 +18,13 @@ describe('JsonObjectStore', () => {
 
   it('persists all values after every write and reads back what was written', () => {
     const persisted: string[] = [];
-    const store = new JsonObjectStore('{"theme":"blue"}', (json) => persisted.push(json));
+    const store = new JsonObjectStore('{"theme":"blue"}', json => persisted.push(json));
 
     store.write('fontSize', 120);
     store.write('recent', [{ path: '/a' }]);
 
     expect(store.read('fontSize')).toBe(120);
-    expect(persisted.map((json) => JSON.parse(json))).toEqual([
+    expect(persisted.map(json => JSON.parse(json))).toEqual([
       { theme: 'blue', fontSize: 120 },
       { theme: 'blue', fontSize: 120, recent: [{ path: '/a' }] },
     ]);

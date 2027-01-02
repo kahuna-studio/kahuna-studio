@@ -200,7 +200,7 @@ export class InstrumentSession {
   }
 
   public hasUnsavedChanges(): boolean {
-    return [...this.unsavedWork].some((work) => work.isUnsaved());
+    return [...this.unsavedWork].some(work => work.isUnsaved());
   }
 
   /**
@@ -227,7 +227,7 @@ export class InstrumentSession {
   }
 
   private ask(instrument: Instrument): Promise<boolean> {
-    return new Promise((answer) => {
+    return new Promise(answer => {
       this.answer = answer;
       this.exampleQuestion.set({ instrument, reason: 'leaving' });
     });

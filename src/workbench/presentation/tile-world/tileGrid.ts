@@ -41,14 +41,14 @@ export const DIRECTIONS: Readonly<Record<string, Direction>> = {
 };
 
 export function findTile(layout: TileLayout, id: string): TilePlacement {
-  const tile = layout.find((candidate) => candidate.id === id);
+  const tile = layout.find(candidate => candidate.id === id);
   if (!tile) throw new Error(`Unknown tile: ${id}`);
   return tile;
 }
 
 /** Matches a KeyboardEvent.code like "KeyO" against the tiles' shortcut letters. */
 export function findTileByKeyCode(layout: TileLayout, code: string): TilePlacement | undefined {
-  return layout.find((tile) => code === `Key${tile.shortcutKey.toUpperCase()}`);
+  return layout.find(tile => code === `Key${tile.shortcutKey.toUpperCase()}`);
 }
 
 export function resolveMove(
@@ -67,9 +67,9 @@ export function resolveMove(
    target row whose column is closest, since rows may have different lengths. */
 function findNeighbour(layout: TileLayout, from: TilePlacement, { dx, dy }: Direction) {
   if (dy === 0) {
-    return layout.find((tile) => tile.row === from.row && tile.col === from.col + dx);
+    return layout.find(tile => tile.row === from.row && tile.col === from.col + dx);
   }
-  return closestByColumn(layout.filter((tile) => tile.row === from.row + dy), from.col);
+  return closestByColumn(layout.filter(tile => tile.row === from.row + dy), from.col);
 }
 
 function closestByColumn(tiles: TilePlacement[], col: number): TilePlacement | undefined {

@@ -20,7 +20,7 @@ import {
 } from './PatchEditing';
 
 const patch = defaultPatch as PatchDocument;
-const ids = (document: PatchDocument) => allNodes(document).map((node) => node.id);
+const ids = (document: PatchDocument) => allNodes(document).map(node => node.id);
 const sine = { kind: 'module', unit: 'kahuna-std/sine', shortName: 'sine' } as const;
 
 describe('addNode', () => {
@@ -61,7 +61,7 @@ describe('deleteNodes', () => {
 
     expect(deletedIds).toEqual(['adsr_0']);
     expect(ids(changed)).not.toContain('adsr_0');
-    expect(changed.edges!.filter((edge) => `${edge.from} ${edge.to}`.includes('adsr_0'))).toEqual([]);
+    expect(changed.edges!.filter(edge => `${edge.from} ${edge.to}`.includes('adsr_0'))).toEqual([]);
     expect(changed.defaults).toEqual({ 'sine_0.frequency': 440 });
   });
 
@@ -118,7 +118,7 @@ describe('layout', () => {
 });
 
 const inputsOf = (document: PatchDocument, node: string) =>
-  document.edges!.filter((edge) => edge.to.startsWith(`${node}.`)).map((edge) => `${edge.from} > ${edge.to}`);
+  document.edges!.filter(edge => edge.to.startsWith(`${node}.`)).map(edge => `${edge.from} > ${edge.to}`);
 
 describe('connect', () => {
   it('replaces the cable of an input and keeps its modulations', () => {
@@ -151,7 +151,7 @@ describe('connect', () => {
 
 describe('disconnect', () => {
   it('numbers the remaining connections of a variadic input from 0', () => {
-    const cable = patch.edges!.find((edge) => edge.to === 'vca_0.in[0]')!;
+    const cable = patch.edges!.find(edge => edge.to === 'vca_0.in[0]')!;
 
     expect(inputsOf(disconnect(patch, [cable]), 'vca_0')).toEqual(['adsr_0.envelope > vca_0.in[0]']);
   });
@@ -258,7 +258,7 @@ describe('parameters', () => {
     const second = exposeParameter(exposed, 'adsr_0.decay', { name: 'amp release' });
     const third = exposeParameter(second, 'adsr_0.attack', { name: '2. Attack' });
 
-    expect(third.parameters!.map((parameter) => parameter.id)).toEqual(['amp_release', 'amp_release_2', 'parameter_2_attack']);
+    expect(third.parameters!.map(parameter => parameter.id)).toEqual(['amp_release', 'amp_release_2', 'parameter_2_attack']);
   });
 
   it('keeps the id and what the settings do not name', () => {
