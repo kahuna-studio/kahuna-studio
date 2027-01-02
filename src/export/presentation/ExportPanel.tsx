@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useWorkbench } from '../../workbench';
-import { EXPORT_TARGETS, type Export } from '../domain/Export';
+import { canStart, EXPORT_TARGETS, type Export } from '../domain/Export';
 import { useExport } from './ExportContext';
 import { statusText, TARGET_LABELS } from './ExportView';
 
@@ -9,12 +9,10 @@ export function ExportPanel({ state }: { state: Export }) {
   return (
     <section className="toolbar-panel export-panel" aria-label="Export">
       <TargetSelection state={state} />
-      {state.instrument?.example && (
-        <p className="export-hint">What is exported of an example is removed when it is opened again.</p>
-      )}
+      <ChosenFolderAction state={state} />
       <p className="export-status" role="status">{statusText(state)}</p>
       {state.failure && <p className="export-problem" role="alert">{state.failure}</p>}
-      {state.status === 'succeeded' && <ResultActions />}
+      <ExportedFiles files={state.files} />
       <CompilerOutput lines={state.output} />
     </section>
   );
@@ -36,18 +34,44 @@ function TargetSelection({ state }: { state: Export }) {
   );
 }
 
-function ResultActions() {
+function ChosenFolderAction({ state }: { state: Export }) {
   const exporting = useExport();
-  const { notify } = useWorkbench();
-  const report = (error: unknown) => notify.error(String(error));
+  const report = useErrorReport();
 
   return (
     <div className="export-actions">
-      <button type="button" className="btn" onClick={() => void exporting.showResults().catch(report)}>
-        Open output folder
+      <button
+        type="button"
+        className="btn"
+        disabled={!canStart(state)}
+        onClick={() => void exporting.startInChosenFolder().catch(report)}
+      >
+        Export to…
       </button>
     </div>
   );
+}
+
+function ExportedFiles({ files }: { files: readonly string[] }) {
+  const exporting = useExport();
+  const report = useErrorReport();
+
+  if (files.length === 0) return null;
+  return (
+    <ul className="export-files" aria-label="Exported files">
+      {files.map((file) => (
+        <li key={file}>
+          <span>{file}</span>
+          <button type="button" className="btn" onClick={() => void exporting.reveal(file).catch(report)}>Show</button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function useErrorReport() {
+  const { notify } = useWorkbench();
+  return (error: unknown) => notify.error(String(error));
 }
 
 function CompilerOutput({ lines }: { lines: readonly string[] }) {

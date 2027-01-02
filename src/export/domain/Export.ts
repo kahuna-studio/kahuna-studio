@@ -8,8 +8,12 @@ export const EXPORT_TARGETS: readonly ExportTarget[] = ['clap', 'vst3', 'standal
 export interface ExportedInstrument {
   readonly name: string;
   readonly location: string;
-  /** What is built of an example is removed with it when it is opened again. */
-  readonly example: boolean;
+}
+
+/** The folder a target is put into. */
+export interface Destination {
+  readonly target: ExportTarget;
+  readonly directory: string;
 }
 
 export interface Export {
@@ -21,11 +25,13 @@ export interface Export {
   readonly output: readonly string[];
   /** Why the build failed, else `null`. */
   readonly failure: string | null;
+  /** What the export has put into the destinations. */
+  readonly files: readonly string[];
 }
 
 export const OUTPUT_LINES = 500;
 
-export const NO_EXPORT: Export = { instrument: null, targets: ['clap', 'vst3'], status: 'idle', output: [], failure: null };
+export const NO_EXPORT: Export = { instrument: null, targets: ['clap', 'vst3'], status: 'idle', output: [], failure: null, files: [] };
 
 export function canStart({ instrument, targets, status }: Export): boolean {
   return instrument !== null && targets.length > 0 && status !== 'building';
@@ -42,11 +48,15 @@ export function toggled(state: Export, target: ExportTarget): Export {
 }
 
 export function building(state: Export): Export {
-  return { ...state, status: 'building', output: [], failure: null };
+  return { ...state, status: 'building', output: [], failure: null, files: [] };
 }
 
 export function withOutput(state: Export, line: string): Export {
   return { ...state, output: [...state.output, line].slice(-OUTPUT_LINES) };
+}
+
+export function succeeded(state: Export, files: readonly string[]): Export {
+  return { ...state, status: 'succeeded', files };
 }
 
 export function failed(state: Export, failure: string): Export {

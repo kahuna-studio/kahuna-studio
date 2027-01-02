@@ -3,13 +3,14 @@
 //! No Tauri types in here, so everything can be tested without a window.
 
 use crate::compiler::Compiler;
+use crate::install::{Destination, install};
 use crate::process::{exit_reason, kill_process_tree, lines, separate_process_tree};
 use kahuna_compiler::pipeline::GENERATED_DIR;
 use serde::Serialize;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
@@ -23,8 +24,8 @@ const KILL_TIMEOUT: Duration = Duration::from_secs(5);
 pub enum ExportEvent {
     /// A line of the compiler: the progress of the build, warnings, errors and results.
     Output { line: String },
-    /// All targets are built into `directory`.
-    Finished { directory: String },
+    /// All targets are built and put into their destinations as `files`.
+    Finished { files: Vec<String> },
     Failed { reason: String },
 }
 
@@ -36,20 +37,25 @@ pub struct Exports {
 }
 
 impl Exports {
-    /// Cancels the current export and builds `instrument` into `targets`. Returns as soon as the compiler
-    /// is started; everything else arrives in `on_event`.
+    /// Cancels the current export, builds `instrument` and puts the results into `destinations`. Returns as
+    /// soon as the compiler is started; everything else arrives in `on_event`.
     pub fn start(
         &self,
         export: u64,
         compiler: &Compiler,
         instrument: &Path,
-        targets: &[String],
+        handle: &str,
+        destinations: Vec<Destination>,
         on_event: impl Fn(ExportEvent) + Send + Sync + 'static,
     ) -> Result<(), String> {
         let mut current = self.lock();
         current.take();
-        let command = compiler.build_command(instrument, targets);
-        let process = ExportProcess::spawn(command, results_directory(instrument), on_event)
+        let targets: Vec<String> = destinations.iter().map(|destination| destination.target.clone()).collect();
+        let command = compiler.build_command(instrument, &targets);
+        let results = results_directory(instrument);
+        let handle = handle.to_string();
+        let install_results = move || install(&results, &handle, &destinations);
+        let process = ExportProcess::spawn(command, install_results, on_event)
             .map_err(|error| compiler.cannot_run(&error))?;
         *current = Some((export, process));
         Ok(())
@@ -72,21 +78,23 @@ impl Exports {
 }
 
 /// Where the compiler puts what it has built of `instrument`.
-pub fn results_directory(instrument: &Path) -> PathBuf {
+fn results_directory(instrument: &Path) -> PathBuf {
     instrument.join(GENERATED_DIR).join("bin")
 }
 
 /// The compiler with the cargo it starts. Dropping it stops both.
 struct ExportProcess {
     process_id: u32,
-    /// Disconnects once the compiler has exited and its output is read.
+    /// Disconnects once the compiler has exited.
+    compiling: Receiver<()>,
+    /// Disconnects once the results are installed, too.
     ended: Receiver<()>,
 }
 
 impl ExportProcess {
     fn spawn(
         mut command: Command,
-        results: PathBuf,
+        install_results: impl FnOnce() -> Result<Vec<PathBuf>, String> + Send + 'static,
         on_event: impl Fn(ExportEvent) + Send + Sync + 'static,
     ) -> std::io::Result<Self> {
         command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
@@ -94,31 +102,39 @@ impl ExportProcess {
 
         let child = command.spawn()?;
         let process_id = child.id();
+        let (compiling_sender, compiling) = mpsc::channel();
         let (ended_sender, ended) = mpsc::channel();
         thread::spawn(move || {
-            follow(child, &results, &on_event);
+            follow(child, compiling_sender, install_results, &on_event);
             drop(ended_sender);
         });
-        Ok(Self { process_id, ended })
-    }
-
-    fn has_ended_within(&self, timeout: Duration) -> bool {
-        self.ended.recv_timeout(timeout) == Err(RecvTimeoutError::Disconnected)
+        Ok(Self { process_id, compiling, ended })
     }
 }
 
 impl Drop for ExportProcess {
     fn drop(&mut self) {
         // The id of an ended process may belong to another one by now.
-        if !self.has_ended_within(Duration::ZERO) {
+        if !disconnects_within(&self.compiling, Duration::ZERO) {
             kill_process_tree(self.process_id);
-            self.has_ended_within(KILL_TIMEOUT);
         }
+        // Also lets an installation finish before the next export starts.
+        disconnects_within(&self.ended, KILL_TIMEOUT);
     }
 }
 
-/// Reports the output of the compiler until it has exited, then how the build ended.
-fn follow(mut child: Child, results: &Path, on_event: &(impl Fn(ExportEvent) + Sync)) {
+fn disconnects_within(channel: &Receiver<()>, timeout: Duration) -> bool {
+    channel.recv_timeout(timeout) == Err(RecvTimeoutError::Disconnected)
+}
+
+/// Reports the output of the compiler until it has exited, installs what it has built and reports how the
+/// export ended.
+fn follow(
+    mut child: Child,
+    compiling: Sender<()>,
+    install_results: impl FnOnce() -> Result<Vec<PathBuf>, String>,
+    on_event: &(impl Fn(ExportEvent) + Sync),
+) {
     let stdout = child.stdout.take().expect("stdout is piped");
     let stderr = child.stderr.take().expect("stderr is piped");
     // Both at once, so that neither pipe fills up while the other one is read.
@@ -126,10 +142,18 @@ fn follow(mut child: Child, results: &Path, on_event: &(impl Fn(ExportEvent) + S
         scope.spawn(|| report_lines(stdout, on_event));
         report_lines(stderr, on_event)
     });
+    let status = child.wait();
+    drop(compiling);
 
-    on_event(match child.wait() {
-        Ok(status) if status.success() => ExportEvent::Finished { directory: results.to_string_lossy().into_owned() },
-        status => ExportEvent::Failed { reason: exit_reason(status, &errors) },
+    let installed = match status {
+        Ok(status) if status.success() => install_results(),
+        status => Err(exit_reason(status, &errors)),
+    };
+    on_event(match installed {
+        Ok(files) => {
+            ExportEvent::Finished { files: files.iter().map(|file| file.to_string_lossy().into_owned()).collect() }
+        }
+        Err(reason) => ExportEvent::Failed { reason },
     });
 }
 
@@ -151,22 +175,30 @@ mod tests {
     use crate::compiler::fake::FakeCompiler;
 
     #[test]
-    fn an_export_reports_the_output_and_where_the_results_are() {
+    fn an_export_reports_the_output_and_the_installed_files() {
+        let directory = std::env::temp_dir().join(format!("kahuna-studio-export-files-{}", std::process::id()));
+        let instrument = directory.join("instrument");
+        let plugins = directory.join("plugins");
+        std::fs::create_dir_all(results_directory(&instrument)).unwrap();
+        std::fs::write(results_directory(&instrument).join("synth.clap"), "plugin").unwrap();
         let fake = FakeCompiler::new("export", r#"echo "$@"; echo compiling >&2"#);
 
-        let events = events_of(&fake.compiler(), &["clap", "vst3"]);
+        let events = events_of(&fake.compiler(), &instrument, vec![to("clap", &plugins)]);
 
-        let output = |line: &str| ExportEvent::Output { line: line.into() };
-        assert!(events.contains(&output("build /instrument --target clap --target vst3")), "{events:?}");
-        assert!(events.contains(&output("compiling")), "{events:?}");
-        assert_eq!(events.last(), Some(&ExportEvent::Finished { directory: "/instrument/.kahuna/bin".into() }));
+        let output = |line: String| ExportEvent::Output { line };
+        let arguments = format!("build {} --target clap", instrument.display());
+        assert!(events.contains(&output(arguments)), "{events:?}");
+        assert!(events.contains(&output("compiling".into())), "{events:?}");
+        let installed = plugins.join("synth.clap").to_string_lossy().into_owned();
+        assert_eq!(events.last(), Some(&ExportEvent::Finished { files: vec![installed] }));
+        let _ = std::fs::remove_dir_all(&directory);
     }
 
     #[test]
     fn a_failed_export_gives_the_error_of_the_compiler() {
         let fake = FakeCompiler::new("export-failing", "echo compiling >&2; echo 'Error: no such unit' >&2; exit 1");
 
-        let events = events_of(&fake.compiler(), &["clap"]);
+        let events = events_of(&fake.compiler(), Path::new("/instrument"), vec![to("clap", Path::new("/plugins"))]);
 
         assert_eq!(events.last(), Some(&ExportEvent::Failed { reason: "no such unit".into() }));
     }
@@ -177,7 +209,7 @@ mod tests {
         let (sender, events) = mpsc::channel();
         let exports = Exports::default();
         exports
-            .start(1, &fake.compiler(), Path::new("/instrument"), &["clap".into()], move |event| {
+            .start(1, &fake.compiler(), Path::new("/instrument"), "synth", vec![to("clap", Path::new("/plugins"))], move |event| {
                 let _ = sender.send(event);
             })
             .unwrap();
@@ -198,29 +230,34 @@ mod tests {
         let instrument = PathBuf::from(crate::instruments::prepare_examples(&cache).unwrap().remove(0));
         let (sender, events) = mpsc::channel();
         let exports = Exports::default();
-        let targets = ["clap", "vst3", "standalone"].map(String::from);
+        let handle = crate::instruments::read_metadata(&instrument).unwrap().unwrap().handle;
+        let installed = cache.join("installed");
+        let destinations = ["clap", "vst3", "standalone"].map(|target| to(target, &installed)).to_vec();
 
         exports
-            .start(1, &Compiler::from_environment(), &instrument, &targets, move |event| {
+            .start(1, &Compiler::from_environment(), &instrument, &handle, destinations, move |event| {
                 let _ = sender.send(event);
             })
             .unwrap();
         let last = events.iter().last();
 
         assert!(matches!(last, Some(ExportEvent::Finished { .. })), "{last:?}");
-        assert!(results_directory(&instrument).read_dir().unwrap().count() >= targets.len());
+        assert_eq!(installed.read_dir().unwrap().count(), 3);
         let _ = std::fs::remove_dir_all(&cache);
     }
 
-    fn events_of(compiler: &Compiler, targets: &[&str]) -> Vec<ExportEvent> {
+    fn events_of(compiler: &Compiler, instrument: &Path, destinations: Vec<Destination>) -> Vec<ExportEvent> {
         let (sender, events) = mpsc::channel();
-        let targets: Vec<String> = targets.iter().map(|target| target.to_string()).collect();
         let exports = Exports::default();
         exports
-            .start(1, compiler, Path::new("/instrument"), &targets, move |event| {
+            .start(1, compiler, instrument, "synth", destinations, move |event| {
                 let _ = sender.send(event);
             })
             .unwrap();
         events.iter().collect()
+    }
+
+    fn to(target: &str, directory: &Path) -> Destination {
+        Destination { target: target.into(), directory: directory.into() }
     }
 }

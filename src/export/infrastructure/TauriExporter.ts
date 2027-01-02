@@ -1,5 +1,5 @@
 import type { Exporter, ExporterEvent } from '../application/Exporter';
-import type { ExportTarget } from '../domain/Export';
+import type { Destination } from '../domain/Export';
 
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>;
 
@@ -21,11 +21,11 @@ export class TauriExporter implements Exporter {
 
   public async start(
     location: string,
-    targets: readonly ExportTarget[],
+    destinations: readonly Destination[],
     listener: (event: ExporterEvent) => void,
   ): Promise<void> {
     const onEvent = this.openChannel<ExporterEvent>(listener);
-    const started = this.invoke<void>('export_start', { export: ++this.latestExport, path: location, targets, onEvent });
+    const started = this.invoke<void>('export_start', { export: ++this.latestExport, path: location, destinations, onEvent });
     this.spawned = started.catch(() => {});
     await started;
   }
@@ -36,7 +36,7 @@ export class TauriExporter implements Exporter {
     await this.invoke<void>('export_cancel', { export: latest });
   }
 
-  public async showResults(location: string): Promise<void> {
-    await this.invoke<void>('open_export_directory', { path: location });
+  public async reveal(file: string): Promise<void> {
+    await this.invoke<void>('reveal_export', { file });
   }
 }

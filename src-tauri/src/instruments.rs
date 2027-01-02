@@ -278,7 +278,7 @@ fn copy_directory(source: &Path, target: &Path) -> io::Result<()> {
 }
 
 /// `Ok(None)` if there is no `instrument.toml`, `Err` with a message if it cannot be used.
-fn read_metadata(directory: &Path) -> Result<Option<InstrumentMetadata>, String> {
+pub fn read_metadata(directory: &Path) -> Result<Option<InstrumentMetadata>, String> {
     read_contents(directory)?.map(|contents| parsed(&contents)).transpose()
 }
 

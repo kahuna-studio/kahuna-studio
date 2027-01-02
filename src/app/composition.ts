@@ -29,7 +29,15 @@ import {
   type PatchingEvent,
 } from '../patching';
 import { ExportService, MockExporter, TauriExporter, type ExportEvent } from '../export';
-import { JsonSettingsRepository, NoDeviceCatalog, SettingsService, TauriDeviceCatalog } from '../settings';
+import {
+  JsonSettingsRepository,
+  mockExportFolders,
+  NoDeviceCatalog,
+  SettingsService,
+  TauriDeviceCatalog,
+  tauriExportFolders,
+} from '../settings';
+import { exportDestinations } from './exportDestinations';
 import { TauriCloseGuard, TauriWindowControls, type CloseGuard, type WindowFrame } from '../workbench';
 import { NoInstallation, TauriInstallation } from '../installation';
 import { isMac } from '../shared/platform';
@@ -53,7 +61,8 @@ export async function createServices() {
     : new MockWorkspace(); // `npm run dev` in a browser
   const cpuMonitor = isTauri() ? new TauriCpuMonitor(invoke) : new NoCpuMonitor();
   const deviceCatalog = isTauri() ? new TauriDeviceCatalog(invoke) : new NoDeviceCatalog();
-  const settings = new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog);
+  const exportFolders = isTauri() ? await tauriExportFolders(invoke) : mockExportFolders;
+  const settings = new SettingsService(new JsonSettingsRepository(settingsStore), deviceCatalog, exportFolders);
   const audioEngine = isTauri()
     ? new TauriAudioEngine(invoke, openChannel, () => settings.devices.get())
     : new MockAudioEngine();
@@ -81,7 +90,13 @@ export async function createServices() {
     instruments: { session, queries: new InstrumentQueries(workspace), dialogs: workspace },
     execution: new ExecutionService(audioEngine, inputMonitor, cpuMonitor, events, events),
     patching,
-    exporting: new ExportService(exporter, () => flushPatch(patching), events, events),
+    exporting: new ExportService(
+      exporter,
+      exportDestinations(settings, exportFolders),
+      () => flushPatch(patching),
+      events,
+      events,
+    ),
     settings,
     installation: isTauri() ? new TauriInstallation(invoke, openChannel) : new NoInstallation(),
   };

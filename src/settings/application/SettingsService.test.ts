@@ -18,6 +18,8 @@ function createRepository(themeId: string | null, fontSize: number | null) {
     },
     loadDevice: () => null,
     saveDevice: () => {},
+    loadExportDirectory: () => null,
+    saveExportDirectory: () => {},
   };
 
   return { repository, getSavedFontSize: () => savedFontSize };
@@ -78,6 +80,8 @@ describe('SettingsService devices', () => {
       loadFontSize: () => null,
       saveFontSize: () => {},
       loadDevice: (kind) => stored[kind] ?? null,
+      loadExportDirectory: () => null,
+      saveExportDirectory: () => {},
       saveDevice: (kind, name) => {
         saved[kind] = name;
       },
@@ -123,5 +127,31 @@ describe('SettingsService devices', () => {
     const settings = new SettingsService(repository, { list: () => Promise.resolve(lists) });
 
     expect(await settings.listDevices()).toBe(lists);
+  });
+});
+
+describe('SettingsService export folders', () => {
+  const folders = {
+    defaults: { clap: '/plugins/clap', vst3: '/plugins/vst3', standalone: null },
+    choose: () => Promise.resolve('/chosen'),
+  };
+
+  it('uses the folders of the system until others are selected', async () => {
+    const service = new SettingsService(createRepository(null, null).repository, noDevices, folders);
+
+    await service.chooseExportDirectory('clap');
+
+    expect(service.exportDirectory('clap')).toBe('/chosen');
+    expect(service.exportDirectory('vst3')).toBe('/plugins/vst3');
+    expect(service.exportDirectory('standalone')).toBeNull();
+  });
+
+  it('returns to the folder of the system', () => {
+    const service = new SettingsService(createRepository(null, null).repository, noDevices, folders);
+    service.selectExportDirectory('clap', '/own');
+
+    service.selectExportDirectory('clap', null);
+
+    expect(service.exportDirectory('clap')).toBe('/plugins/clap');
   });
 });

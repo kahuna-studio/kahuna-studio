@@ -3,6 +3,7 @@ mod compiler;
 mod cpu;
 mod devices;
 mod export;
+mod install;
 mod instruments;
 mod live;
 mod monitor;
@@ -14,6 +15,7 @@ use compiler::Compiler;
 use cpu::CpuMonitor;
 use devices::{DeviceLists, SelectedDevices};
 use export::{ExportEvent, Exports};
+use install::{Destination, PluginDirectories};
 use instruments::{InstrumentDetails, InstrumentStatus, PatchFiles};
 use live::{LiveEvent, LiveRuns};
 use monitor::{InputActivity, InputMonitor};
@@ -66,7 +68,8 @@ pub fn run() {
             live_demo,
             export_start,
             export_cancel,
-            open_export_directory,
+            reveal_export,
+            default_plugin_directories,
             select_directory,
             get_directory_contents,
             get_file_contents,
@@ -329,18 +332,20 @@ fn live_demo(runs: State<'_, LiveRuns>, run: u64) {
     runs.play_demo(run);
 }
 
-/// Builds the instrument at `path` into `targets` as the export `export`, cancelling the one before. Returns once the
-/// compiler is started; its output and the end of the build are reported to `on_event`.
+/// Builds the instrument at `path` and puts the results into `destinations` as the export `export`, cancelling the
+/// one before. Returns once the compiler is started; its output and the end of the export are reported to `on_event`.
 #[command]
 async fn export_start(
     app: AppHandle,
     export: u64,
     path: String,
-    targets: Vec<String>,
+    destinations: Vec<Destination>,
     on_event: Channel<ExportEvent>,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        app.state::<Exports>().start(export, &compiler(&app)?, Path::new(&path), &targets, move |event| {
+        let instrument = Path::new(&path);
+        let handle = instruments::read_metadata(instrument)?.ok_or("There is no instrument to export")?.handle;
+        app.state::<Exports>().start(export, &compiler(&app)?, instrument, &handle, destinations, move |event| {
             // nobody is left to tell if the window is gone
             let _ = on_event.send(event);
         })
@@ -357,12 +362,18 @@ async fn export_cancel(app: AppHandle, export: u64) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
-/// Shows the results of the exports of the instrument at `path` in the file manager.
+/// Shows an exported file in the file manager.
 #[command]
-fn open_export_directory(path: String) -> Result<(), String> {
-    let directory = export::results_directory(Path::new(&path));
-    tauri_plugin_opener::open_path(&directory, None::<&str>)
-        .map_err(|error| format!("Cannot open {}: {error}", directory.display()))
+fn reveal_export(file: String) -> Result<(), String> {
+    tauri_plugin_opener::reveal_item_in_dir(&file).map_err(|error| format!("Cannot show {file}: {error}"))
+}
+
+/// The folders hosts search for the plugins of the current user.
+#[command]
+fn default_plugin_directories(app: AppHandle) -> Result<PluginDirectories, String> {
+    let home = app.path().home_dir().map_err(|e| e.to_string())?;
+    let local_data = app.path().local_data_dir().map_err(|e| e.to_string())?;
+    Ok(install::plugin_directories(std::env::consts::OS, &home, &local_data))
 }
 
 /// Sets up what the compiler needs, which takes a while at the first start of an installed Studio.
