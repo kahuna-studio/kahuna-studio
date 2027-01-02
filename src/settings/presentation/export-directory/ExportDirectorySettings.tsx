@@ -1,7 +1,7 @@
-import { useWorkbench } from '../../workbench';
-import { useStore } from '../../shared/presentation/useStore';
-import { EXPORT_FORMATS, type ExportFormat } from '../domain/ExportDirectory';
-import { useSettings } from './SettingsContext';
+import { useWorkbench } from '../../../workbench';
+import { useStore } from '../../../shared/presentation/useStore';
+import { EXPORT_FORMATS, type ExportFormat } from '../../domain/ExportDirectory';
+import { useSettings } from '../SettingsContext';
 
 const FORMAT_LABELS: Readonly<Record<ExportFormat, string>> = {
   clap: 'CLAP plugins',

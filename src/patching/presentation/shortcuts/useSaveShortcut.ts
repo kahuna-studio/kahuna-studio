@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
-import { useWorkbench } from '../../workbench';
-import { isCommand } from '../../shared/presentation/keyboard';
-import type { PatchService } from '../application/PatchService';
+import { useWorkbench } from '../../../workbench';
+import { isCommand } from '../../../shared/presentation/keyboard';
+import type { PatchService } from '../../application/PatchService';
 
 /**
  * Ctrl + S (⌘ S on macOS), from whichever tile is shown: saves the loaded patch right away. An

@@ -1,5 +1,5 @@
-import type { PatchLayout, Position } from '../domain/Layout';
-import type { PatchNode, RegionNode } from '../domain/Patch';
+import type { PatchLayout, Position } from '../../domain/Layout';
+import type { PatchNode, RegionNode } from '../../domain/Patch';
 
 /* Where the nodes of a patch are drawn. Each region is laid out on its own, inside out: its nodes are
    placed in columns by their distance from the signal sources, then the region takes part in the

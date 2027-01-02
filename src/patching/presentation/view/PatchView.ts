@@ -1,6 +1,6 @@
-import type { PortRanges } from '../domain/Analysis';
-import type { Catalog, PortDescription } from '../domain/Catalog';
-import type { PatchLayout } from '../domain/Layout';
+import type { PortRanges } from '../../domain/Analysis';
+import type { Catalog, PortDescription } from '../../domain/Catalog';
+import type { PatchLayout } from '../../domain/Layout';
 import {
   allNodes,
   isModulation,
@@ -14,7 +14,7 @@ import {
   type Port,
   type PortReference,
   type RegionNode,
-} from '../domain/Patch';
+} from '../../domain/Patch';
 import {
   completes,
   describeNode,
@@ -23,8 +23,8 @@ import {
   type LooseCable,
   type PortSide,
   type Stream,
-} from '../domain/Ports';
-import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../domain/Values';
+} from '../../domain/Ports';
+import { acceptsModulation, canModulate, valueInputOf, type ValueInput } from '../../domain/Values';
 import { displayName, portDisplayName, withoutIndex } from './displayName';
 import {
   FRAME_PADDING,

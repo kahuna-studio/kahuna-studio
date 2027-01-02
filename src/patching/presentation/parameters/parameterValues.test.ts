@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { draftOf, knobOf, positionOf, readDraft, valueAt } from './parameterValues';
-import type { ParameterSlot } from './PatchView';
+import type { ParameterSlot } from '../view/PatchView';
 
 const slot: ParameterSlot = { port: 'adsr_0.release', type: 'number', start: 0.2, portRange: [0, null] };
 const draft = draftOf(slot, 'adsr release');

@@ -1,7 +1,7 @@
-import type { Parameter, PortReference } from '../domain/Patch';
+import type { Parameter, PortReference } from '../../domain/Patch';
 import type { ParameterPlayer } from './ParameterPlayer';
 import { knobOf, positionOf, valueAt, valueText } from './parameterValues';
-import type { ParameterSlot } from './PatchView';
+import type { ParameterSlot } from '../view/PatchView';
 
 const KNOB_STEP = 0.001;
 

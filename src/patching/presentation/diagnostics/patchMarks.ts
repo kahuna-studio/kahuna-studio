@@ -1,6 +1,6 @@
-import type { Diagnostic } from '../domain/Diagnostic';
-import { parsePortReference } from '../domain/Patch';
-import { portKey, type NodeView, type PatchView, type PortView } from './PatchView';
+import type { Diagnostic } from '../../domain/Diagnostic';
+import { parsePortReference } from '../../domain/Patch';
+import { portKey, type NodeView, type PatchView, type PortView } from '../view/PatchView';
 
 /* Where the diagnostics of the compiler are shown in the drawn patch. Pure functions. */
 

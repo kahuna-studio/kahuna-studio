@@ -3,13 +3,13 @@ import { Tile, useWorkbench } from '../../workbench';
 import { KeyHint } from '../../shared/presentation/KeyHint';
 import { useStore } from '../../shared/presentation/useStore';
 import type { LoadedPatch, PatchService } from '../application/PatchService';
-import { PatchCanvas, type PatchEditing } from './PatchCanvas';
-import type { ParameterPlayer } from './ParameterPlayer';
-import { drawnPositions } from './patchPlacement';
-import { toPatchView, type PatchView } from './PatchView';
+import { PatchCanvas, type PatchEditing } from './canvas/PatchCanvas';
+import type { ParameterPlayer } from './parameters/ParameterPlayer';
+import { drawnPositions } from './canvas/patchPlacement';
+import { toPatchView, type PatchView } from './view/PatchView';
 import { usePatching } from './PatchingContext';
 import { patchTile } from './tileInfo';
-import { useSaveShortcut } from './useSaveShortcut';
+import { useSaveShortcut } from './shortcuts/useSaveShortcut';
 import './PatchTile.css';
 
 interface PatchTileProps {

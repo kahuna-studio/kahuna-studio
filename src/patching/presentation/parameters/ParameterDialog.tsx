@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
-import type { ParameterSettings } from '../domain/PatchEditing';
+import type { ParameterSettings } from '../../domain/PatchEditing';
 import { draftOf, readDraft, type ParameterDraft } from './parameterValues';
-import type { ParameterSlot } from './PatchView';
+import type { ParameterSlot } from '../view/PatchView';
 
 interface ParameterDialogProps {
   slot: ParameterSlot;

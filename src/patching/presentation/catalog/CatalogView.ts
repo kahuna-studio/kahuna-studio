@@ -1,6 +1,6 @@
-import type { Catalog } from '../domain/Catalog';
-import { nodeTemplates, type NodeTemplate } from '../domain/NodeTemplate';
-import { displayName } from './displayName';
+import type { Catalog } from '../../domain/Catalog';
+import { nodeTemplates, type NodeTemplate } from '../../domain/NodeTemplate';
+import { displayName } from '../view/displayName';
 
 /* View model of the catalog overlay: what can be added, grouped by kind and narrowed by the text
    the user typed. Pure functions. */

@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import defaultPatch from '../domain/defaultPatch.json';
-import type { PatchDocument } from '../domain/Patch';
-import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
+import defaultPatch from '../../domain/defaultPatch.json';
+import type { PatchDocument } from '../../domain/Patch';
+import { MockPatchCompiler } from '../../infrastructure/MockPatchCompiler';
 import { markPatch, nodesConcerned } from './patchMarks';
-import { toPatchView } from './PatchView';
+import { toPatchView } from '../view/PatchView';
 
 const catalog = await new MockPatchCompiler().catalog();
 const view = toPatchView(defaultPatch as PatchDocument, catalog, null, { openInputs: true });

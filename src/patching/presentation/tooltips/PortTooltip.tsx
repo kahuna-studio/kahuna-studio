@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { PortInfo } from './portInfo';
+import type { PortInfo } from '../view/portInfo';
 import { placeTooltip, type TooltipSide } from './tooltipPlacement';
 import './PortTooltip.css';
 

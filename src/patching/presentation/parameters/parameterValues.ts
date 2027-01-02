@@ -1,9 +1,9 @@
 /* The values of parameters: what the form of a parameter accepts, and where its knob stands.
    Pure functions. */
 
-import type { ParameterSettings } from '../domain/PatchEditing';
-import type { DefaultValue } from '../domain/Patch';
-import type { ParameterSlot } from './PatchView';
+import type { ParameterSettings } from '../../domain/PatchEditing';
+import type { DefaultValue } from '../../domain/Patch';
+import type { ParameterSlot } from '../view/PatchView';
 
 /** The fields of the form; numbers are texts while they are typed. */
 export interface ParameterDraft {

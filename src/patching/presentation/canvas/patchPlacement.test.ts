@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import defaultPatch from '../domain/defaultPatch.json';
-import type { PatchDocument } from '../domain/Patch';
-import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
+import defaultPatch from '../../domain/defaultPatch.json';
+import type { PatchDocument } from '../../domain/Patch';
+import { MockPatchCompiler } from '../../infrastructure/MockPatchCompiler';
 import { inMergeSection, movesOf, placementAt } from './patchPlacement';
-import { toPatchView } from './PatchView';
+import { toPatchView } from '../view/PatchView';
 
 const view = toPatchView(defaultPatch as PatchDocument, await new MockPatchCompiler().catalog());
 const node = (id: string) => view.nodes.find((candidate) => candidate.id === id)!;

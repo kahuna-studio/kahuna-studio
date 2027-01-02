@@ -29,22 +29,22 @@ import {
   type NodeProps,
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
-import type { NewNodeCable, NodeMove, PatchCheck, Placement } from '../application/PatchService';
-import type { Position as PatchPosition } from '../domain/Layout';
-import type { Catalog } from '../domain/Catalog';
-import type { Diagnostic } from '../domain/Diagnostic';
-import type { NodeTemplate } from '../domain/NodeTemplate';
-import type { PortDescription } from '../domain/Catalog';
-import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, Parameter, PortReference } from '../domain/Patch';
-import { isLaneCount, type InputTarget, type ParameterSettings } from '../domain/PatchEditing';
-import { fittingPort, type LooseCable, type PortSide } from '../domain/Ports';
-import { NodeCatalog } from './NodeCatalog';
+import type { NewNodeCable, NodeMove, PatchCheck, Placement } from '../../application/PatchService';
+import type { Position as PatchPosition } from '../../domain/Layout';
+import type { Catalog } from '../../domain/Catalog';
+import type { Diagnostic } from '../../domain/Diagnostic';
+import type { NodeTemplate } from '../../domain/NodeTemplate';
+import type { PortDescription } from '../../domain/Catalog';
+import type { DefaultValue, Edge as PatchEdge, MergeNode, ModulationBound, Parameter, PortReference } from '../../domain/Patch';
+import { isLaneCount, type InputTarget, type ParameterSettings } from '../../domain/PatchEditing';
+import { fittingPort, type LooseCable, type PortSide } from '../../domain/Ports';
+import { NodeCatalog } from '../catalog/NodeCatalog';
 import { NumberValue } from './NumberValue';
-import { ParameterDialog } from './ParameterDialog';
-import { ParameterList } from './ParameterList';
-import type { ParameterPlayer } from './ParameterPlayer';
-import { markPatch, nodesConcerned, type PatchMarks } from './patchMarks';
-import { MERGE_SLOT_HEIGHT, MERGE_WIDTH } from './patchLayout';
+import { ParameterDialog } from '../parameters/ParameterDialog';
+import { ParameterList } from '../parameters/ParameterList';
+import type { ParameterPlayer } from '../parameters/ParameterPlayer';
+import { markPatch, nodesConcerned, type PatchMarks } from '../diagnostics/patchMarks';
+import { MERGE_SLOT_HEIGHT, MERGE_WIDTH } from '../view/patchLayout';
 import { inMergeSection, movesOf, placementAt } from './patchPlacement';
 import {
   modulatedPort,
@@ -58,11 +58,11 @@ import {
   type PortView,
   type ValueView,
   type WireView,
-} from './PatchView';
-import { ProblemList } from './ProblemList';
-import { useCableTooltip } from './useCableTooltip';
-import { usePatchShortcuts } from './usePatchShortcuts';
-import { usePortTooltip } from './usePortTooltip';
+} from '../view/PatchView';
+import { ProblemList } from '../diagnostics/ProblemList';
+import { useCableTooltip } from '../tooltips/useCableTooltip';
+import { usePatchShortcuts } from '../shortcuts/usePatchShortcuts';
+import { usePortTooltip } from '../tooltips/usePortTooltip';
 
 type CanvasNode = Node<{ view: NodeView }>;
 type CanvasEdge = Edge<{ wire: WireView }>;

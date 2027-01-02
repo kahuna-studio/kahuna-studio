@@ -1,8 +1,8 @@
-import type { NodeMove, Placement } from '../application/PatchService';
-import type { Position } from '../domain/Layout';
-import type { Positions } from '../domain/PatchEditing';
-import { MERGE_SECTION_WIDTH } from './patchLayout';
-import type { NodeView, PatchView } from './PatchView';
+import type { NodeMove, Placement } from '../../application/PatchService';
+import type { Position } from '../../domain/Layout';
+import type { Positions } from '../../domain/PatchEditing';
+import { MERGE_SECTION_WIDTH } from '../view/patchLayout';
+import type { NodeView, PatchView } from '../view/PatchView';
 
 /* Where on the canvas something is put. "Canvas" positions count from the origin of the canvas,
    all others from the enclosing region. Pure functions. */

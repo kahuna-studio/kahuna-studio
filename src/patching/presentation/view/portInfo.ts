@@ -1,7 +1,7 @@
 /* What the editor tells about a port or a cable: its stream, its type and its values. Pure functions. */
 
-import type { PortDescription } from '../domain/Catalog';
-import type { PortSide, Stream } from '../domain/Ports';
+import type { PortDescription } from '../../domain/Catalog';
+import type { PortSide, Stream } from '../../domain/Ports';
 
 export interface PortFacts {
   name: string;

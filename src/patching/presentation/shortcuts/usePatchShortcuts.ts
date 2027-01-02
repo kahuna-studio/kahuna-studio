@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { isCommand } from '../../shared/presentation/keyboard';
-import { isMac } from '../../shared/platform';
+import { isCommand } from '../../../shared/presentation/keyboard';
+import { isMac } from '../../../shared/platform';
 
 export interface PatchShortcutHandlers {
   onUndo: () => void;

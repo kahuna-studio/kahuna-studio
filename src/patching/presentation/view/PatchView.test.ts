@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Catalog } from '../domain/Catalog';
-import defaultPatch from '../domain/defaultPatch.json';
-import type { PatchDocument } from '../domain/Patch';
-import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
+import type { Catalog } from '../../domain/Catalog';
+import defaultPatch from '../../domain/defaultPatch.json';
+import type { PatchDocument } from '../../domain/Patch';
+import { MockPatchCompiler } from '../../infrastructure/MockPatchCompiler';
 import { portKey, portsCompleting, toPatchView, type NodeView, type PatchView } from './PatchView';
 
 const catalog: Catalog = await new MockPatchCompiler().catalog();

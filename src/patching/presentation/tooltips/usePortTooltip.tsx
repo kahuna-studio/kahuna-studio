@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { PortInfo } from './portInfo';
+import type { PortInfo } from '../view/portInfo';
 import { PortTooltip } from './PortTooltip';
 import type { TooltipSide } from './tooltipPlacement';
 

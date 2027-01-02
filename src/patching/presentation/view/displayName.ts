@@ -11,5 +11,5 @@ export function portDisplayName(portId: string): string {
 }
 
 export function withoutIndex(portId: string): string {
-  return portId.replace(/\[\d+\]$/, '');
+  return portId.replace(/\[\d+]$/, '');
 }

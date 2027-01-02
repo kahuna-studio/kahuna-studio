@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { MockPatchCompiler } from '../infrastructure/MockPatchCompiler';
-import { toCatalogView } from './catalogView';
+import { MockPatchCompiler } from '../../infrastructure/MockPatchCompiler';
+import { toCatalogView } from './CatalogView';
 
 const catalog = await new MockPatchCompiler().catalog();
 const names = (filter: string) => toCatalogView(catalog, filter).flatMap((group) => group.entries.map((entry) => entry.name));

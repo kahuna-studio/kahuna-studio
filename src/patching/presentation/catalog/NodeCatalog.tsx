@@ -1,7 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
-import type { Catalog } from '../domain/Catalog';
-import type { NodeTemplate } from '../domain/NodeTemplate';
-import { toCatalogView } from './catalogView';
+import type { Catalog } from '../../domain/Catalog';
+import type { NodeTemplate } from '../../domain/NodeTemplate';
+import { toCatalogView } from './CatalogView';
 import './NodeCatalog.css';
 
 interface NodeCatalogProps {

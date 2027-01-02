@@ -40,11 +40,10 @@ Kahuna Studio is in an early stage of development, but its core functionality is
 | Feature | kahuna-compiler | Kahuna Studio |
 |---|---|---|
 | Installer and updates | – | ✅ |
-| Plugin export (VST3, CLAP) | 🟡 Without instrument UI | ✅ |
+| Standalone export | ✅ | ✅ |
+| Plugin export (VST3, CLAP) | ✅ | ✅ |
 | Automation parameters | ✅ | ✅ |
 | Instrument UI editor | – | ❌ |
-| Presets | ❌ | ❌ |
-| Standalone export | ✅ | ✅ |
 | Patch format versioning | ❌ | ❌ |
 | Library versioning and compatibility | ❌ | ❌ |
 | Toolchain version per instrument | ✅ | 🟡 Written, not selectable |
@@ -55,6 +54,7 @@ Kahuna Studio is in an early stage of development, but its core functionality is
 | Feature | kahuna-compiler | Kahuna Studio |
 |---|---|---|
 | Custom units and libraries | 🟡 Only `kahuna-std` usable | ❌ |
+| Presets | ❌ | ❌ |
 | Kahuna DSL | 🟡 Parser only | – |
 | Module code editor | – | ❌ |
 

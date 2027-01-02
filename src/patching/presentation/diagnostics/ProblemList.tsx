@@ -1,5 +1,5 @@
-import type { PatchCheck } from '../application/PatchService';
-import type { Diagnostic } from '../domain/Diagnostic';
+import type { PatchCheck } from '../../application/PatchService';
+import type { Diagnostic } from '../../domain/Diagnostic';
 
 interface ProblemListProps {
   check: PatchCheck;

@@ -1,4 +1,4 @@
-import type { DefaultValue } from '../domain/Patch';
+import type { DefaultValue } from '../../domain/Patch';
 
 /** What the editor needs to turn the parameters of the instrument while it plays. */
 export interface ParameterPlayer {

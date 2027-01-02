@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { Tile, TileBody } from '../../workbench';
 import { useStore } from '../../shared/presentation/useStore';
 import { DeviceSettings } from './device/DeviceSettings';
-import { ExportDirectorySettings } from './ExportDirectorySettings';
+import { ExportDirectorySettings } from './export-directory/ExportDirectorySettings';
 import { useSettings } from './SettingsContext';
 import { THEME_SWATCHES, type ThemeSwatch } from './theme/themeCatalog';
 import { settingsTile } from './tileInfo';

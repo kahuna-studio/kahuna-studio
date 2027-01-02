@@ -3,7 +3,7 @@
 export type { PatchChanged, PatchingEvent } from './domain/events';
 export type { PatchDocument, PatchNode, Edge, PortReference, DefaultValue, Parameter } from './domain/Patch';
 export type { ParameterStarts } from './domain/Parameters';
-export type { ParameterPlayer } from './presentation/ParameterPlayer';
+export type { ParameterPlayer } from './presentation/parameters/ParameterPlayer';
 export type { PatchLayout, Position } from './domain/Layout';
 export {
   PatchService,
@@ -27,4 +27,4 @@ export { MockPatchRepository } from './infrastructure/MockPatchRepository';
 export { PatchingContext } from './presentation/PatchingContext';
 export { PatchTile } from './presentation/PatchTile';
 export { patchTile } from './presentation/tileInfo';
-export { patchCommands } from './presentation/patchCommands';
+export { patchCommands } from './presentation/shortcuts/patchCommands';

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { WireView } from './PatchView';
+import type { WireView } from '../view/PatchView';
 import { PortTooltip } from './PortTooltip';
 import { TOOLTIP_DELAY_MS } from './usePortTooltip';
 
