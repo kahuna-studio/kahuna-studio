@@ -126,7 +126,7 @@ describe('cables', () => {
   const editable = toPatchView(patch, catalog, null, { openInputs: true });
 
   it('offers a free row on a variadic input', () => {
-    expect(portIds(node('vca_0', editable).inputs)).toEqual(['in[0]', 'in[1]', 'in']);
+    expect(portIds(node('vca_0', editable).inputs)).toEqual(['in[0]', 'in[1]', 'in[2]']);
   });
 
   it('names the ports that can take the other end of a cable', () => {

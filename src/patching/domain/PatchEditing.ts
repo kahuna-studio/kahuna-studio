@@ -68,15 +68,14 @@ export function setLanes(patch: PatchDocument, id: string, lanes: number): Patch
 }
 
 /**
- * Connects an output to an input. A variadic input without an index gets another connection, any
- * other input has the cable that fed it replaced; modulations of the port stay. The same patch is
- * returned if the cable already exists.
+ * Connects an output to an input. A variadic input without an index gets another connection; one
+ * with an index beyond the first free one gets that one, so that no gap arises. Any other input has
+ * the cable that fed it replaced; modulations of the port stay. The same patch is returned if the
+ * cable already exists.
  */
 export function connect(patch: PatchDocument, from: PortReference, to: InputTarget): PatchDocument {
   const edges = patch.edges ?? [];
-  const reference = to.variadic && parsePortReference(to.reference)?.index === undefined
-    ? `${to.reference}[${nextIndex(edges, to.reference)}]`
-    : to.reference;
+  const reference = to.variadic ? variadicTarget(patch, to.reference) : to.reference;
   const replaced = edges.find(edge => edge.to === reference && !isModulation(edge));
 
   if (replaced?.from === from) return patch;
@@ -115,8 +114,16 @@ export function setOffset(patch: PatchDocument, cable: Edge, bound: ModulationBo
   return { ...patch, edges: patch.edges.map(edge => (edge === cable ? { ...edge, [bound]: offset } : edge)) };
 }
 
-/** Gives an input a value, or takes it away with `undefined`. */
+/**
+ * Gives an input a value, or takes it away with `undefined`. An index of a variadic input that is
+ * left without value, cable and parameter is closed.
+ */
 export function setDefault(patch: PatchDocument, port: PortReference, value: DefaultValue | undefined): PatchDocument {
+  const changed = withDefault(patch, port, value);
+  return changed === patch || value !== undefined ? changed : renumberInputs(changed, [port]);
+}
+
+function withDefault(patch: PatchDocument, port: PortReference, value: DefaultValue | undefined): PatchDocument {
   if (patch.defaults?.[port] === value) return patch;
 
   const { defaults: previous, ...rest } = patch;
@@ -158,7 +165,7 @@ export function exposeParameter(patch: PatchDocument, port: PortReference, setti
 export function removeParameter(patch: PatchDocument, port: PortReference): PatchDocument {
   const parameters = patch.parameters ?? [];
   const kept = parameters.filter(parameter => parameter.port !== port);
-  return kept.length === parameters.length ? patch : withParameters(patch, kept);
+  return kept.length === parameters.length ? patch : renumberInputs(withParameters(patch, kept), [port]);
 }
 
 /** Removes cables, given as the edge objects of the patch. */
@@ -167,13 +174,13 @@ export function disconnect(patch: PatchDocument, cables: readonly Edge[]): Patch
   if (removed.length === 0) return patch;
 
   const kept = (patch.edges ?? []).filter(edge => !removed.includes(edge));
-  return { ...patch, edges: renumberInputs(kept, removed) };
+  return renumberInputs({ ...patch, edges: kept }, removed.map(edge => edge.to));
 }
 
 /**
  * Removes nodes, those inside of removed regions included, with their cables, port values and
  * parameters.
- * The remaining connections of a variadic input are numbered from 0 again.
+ * The remaining connections and values of a variadic input are numbered from 0 again.
  */
 export function deleteNodes(
   patch: PatchDocument,
@@ -187,16 +194,17 @@ export function deleteNodes(
   const keptEdges = (patch.edges ?? []).filter(edge => !removedEdges.includes(edge));
 
   const parameters = patch.parameters?.filter(parameter => !touches(parameter.port));
+  const remaining = {
+    ...(parameters ? withParameters(patch, parameters) : patch),
+    nodes: without(patch.nodes, deleted),
+    ...(patch.edges && { edges: keptEdges }),
+    ...(patch.defaults && {
+      defaults: Object.fromEntries(Object.entries(patch.defaults).filter(([port]) => !touches(port))),
+    }),
+  };
 
   return {
-    patch: {
-      ...(parameters ? withParameters(patch, parameters) : patch),
-      nodes: without(patch.nodes, deleted),
-      ...(patch.edges && { edges: renumberInputs(keptEdges, removedEdges) }),
-      ...(patch.defaults && {
-        defaults: Object.fromEntries(Object.entries(patch.defaults).filter(([port]) => !touches(port))),
-      }),
-    },
+    patch: renumberInputs(remaining, removedEdges.filter(edge => !touches(edge.to)).map(edge => edge.to)),
     deletedIds: [...deleted],
   };
 }
@@ -296,12 +304,25 @@ function moveToContainer(patch: PatchDocument, id: string, destination: Containe
   return { ...patch, nodes: appendTo(without(patch.nodes, new Set([id])), destination, [node]) };
 }
 
-/* After the highest index in use, which is the number of connections if there are no gaps. */
-function nextIndex(edges: readonly Edge[], input: string): number {
-  const indices = edges
-    .filter(edge => !isModulation(edge) && inputOf(edge) === input)
-    .map(edge => parsePortReference(edge.to)?.index ?? -1);
-  return Math.max(-1, ...indices) + 1;
+/* The first free index for `in` and for an index beyond it, else the index asked for. */
+function variadicTarget(patch: PatchDocument, reference: PortReference): PortReference {
+  const input = inputOf(reference);
+  const free = Math.max(-1, ...usedIndices(patch, input)) + 1;
+  const asked = parsePortReference(reference)?.index ?? free;
+  return `${input}[${Math.min(asked, free)}]`;
+}
+
+/* The indices of a variadic input that have a cable, a value or a parameter, in order. */
+function usedIndices(patch: PatchDocument, input: string): number[] {
+  const references = [
+    ...(patch.edges ?? []).filter(edge => !isModulation(edge)).map(edge => edge.to),
+    ...Object.keys(patch.defaults ?? {}),
+    ...(patch.parameters ?? []).map(parameter => parameter.port),
+  ];
+  const indices = references
+    .filter(reference => inputOf(reference) === input)
+    .flatMap(reference => parsePortReference(reference)?.index ?? []);
+  return [...new Set(indices)].sort((first, second) => first - second);
 }
 
 /* A source that swings around zero moves the port in both directions. */
@@ -350,23 +371,31 @@ function idsWithin(node: PatchNode): string[] {
   return node.kind === 'region' ? [node.id, ...node.nodes.flatMap(idsWithin)] : [node.id];
 }
 
-/* Only the inputs that lost a connection are numbered anew. */
-function renumberInputs(edges: readonly Edge[], removed: readonly Edge[]): Edge[] {
-  const affected = new Set(removed.map(edge => inputOf(edge)));
+/* Closes the gaps of the variadic inputs that `changed` names: cables, values and parameters. */
+function renumberInputs(patch: PatchDocument, changed: readonly PortReference[]): PatchDocument {
+  const indexed = changed.filter(reference => parsePortReference(reference)?.index !== undefined);
+  const inputs = new Map([...new Set(indexed.map(inputOf))].map(input => [input, usedIndices(patch, input)]));
+  if ([...inputs.values()].every(indices => indices.every((index, position) => index === position))) return patch;
 
-  return edges.map(edge => {
-    const port = parsePortReference(edge.to);
-    if (port?.index === undefined || !affected.has(inputOf(edge))) return edge;
+  const renumbered = (reference: PortReference): PortReference => {
+    const index = parsePortReference(reference)?.index;
+    const indices = inputs.get(inputOf(reference));
+    return index === undefined || !indices ? reference : `${inputOf(reference)}[${indices.indexOf(index)}]`;
+  };
 
-    const indices = edges
-      .filter(other => inputOf(other) === inputOf(edge))
-      .map(other => parsePortReference(other.to)!.index!);
-    const index = [...new Set(indices)].sort((first, second) => first - second).indexOf(port.index);
-    return { ...edge, to: `${inputOf(edge)}[${index}]` };
-  });
+  return {
+    ...patch,
+    ...(patch.edges && { edges: patch.edges.map(edge => (renumbered(edge.to) === edge.to ? edge : { ...edge, to: renumbered(edge.to) })) }),
+    ...(patch.defaults && {
+      defaults: Object.fromEntries(Object.entries(patch.defaults).map(([port, value]) => [renumbered(port), value])),
+    }),
+    ...(patch.parameters && {
+      parameters: patch.parameters.map(parameter => ({ ...parameter, port: renumbered(parameter.port) })),
+    }),
+  };
 }
 
 /* The target port without the index of the connection. */
-function inputOf(edge: Edge): string {
-  return edge.to.replace(/\[[0-9]+]$/, '');
+function inputOf(reference: PortReference): string {
+  return reference.replace(/\[[0-9]+]$/, '');
 }

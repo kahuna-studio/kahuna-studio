@@ -283,3 +283,32 @@ describe('parameters', () => {
     expect(deleteNodes(exposed, ['sine_0']).patch.parameters).toEqual(exposed.parameters);
   });
 });
+
+describe('values of variadic inputs', () => {
+  const patch: PatchDocument = {
+    nodes: [],
+    edges: [{ from: 'a.out', to: 'mult_0.in[0]' }, { from: 'b.out', to: 'mult_0.in[2]' }],
+    defaults: { 'mult_0.in[1]': 0.5 },
+    parameters: [{ id: 'depth', name: 'Depth', port: 'mult_0.in[1]' }],
+  };
+
+  it('keep their index while it is in use', () => {
+    const changed = setDefault(patch, 'mult_0.in[1]', undefined);
+
+    expect(changed.edges?.map(edge => edge.to)).toEqual(['mult_0.in[0]', 'mult_0.in[2]']);
+  });
+
+  it('move down with their parameters when a cable before them goes', () => {
+    const changed = disconnect(patch, [patch.edges![0]]);
+
+    expect(changed.edges?.map(edge => edge.to)).toEqual(['mult_0.in[1]']);
+    expect(changed.defaults).toEqual({ 'mult_0.in[0]': 0.5 });
+    expect(changed.parameters?.[0].port).toBe('mult_0.in[0]');
+  });
+
+  it('are counted when a cable gets the next index', () => {
+    const changed = connect(patch, 'c.out', { reference: 'mult_0.in', variadic: true });
+
+    expect(changed.edges?.at(-1)?.to).toBe('mult_0.in[3]');
+  });
+});

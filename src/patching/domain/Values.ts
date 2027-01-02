@@ -9,13 +9,12 @@ export type ValueInput = 'number' | 'boolean';
 
 /**
  * The type of the value an input can be given in the `defaults` of the patch, `null` if it takes
- * none. Only parameter inputs of modules and the inputs of operators have values.
+ * none. Parameter inputs of units and the inputs of operators have values, those of an input that
+ * takes several connections one per connection.
  */
 export function valueInputOf(node: PatchNode, port: PortDescription): ValueInput | null {
-  const takesValues = (node.kind === 'module' || node.kind === 'operator')
-    && (port.kind === 'parameter' || port.kind === 'number')
-    && port.arity !== 'variadic';
-  if (!takesValues) return null;
+  const isUnit = node.kind !== 'interface' && node.kind !== 'merge';
+  if (!isUnit || (port.kind !== 'parameter' && port.kind !== 'number')) return null;
   if (port.valueType === 'f32') return 'number';
   return port.valueType === 'bool' ? 'boolean' : null;
 }

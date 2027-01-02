@@ -23,7 +23,7 @@ describe('markPatch', () => {
     const edge = defaultPatch.edges.find(candidate => candidate.to === 'vca_0.in[1]')!;
     const oneRow = markPatch(view, [{ code: 'type_mismatch', message, node: 'vca_0', port: 'in', edge }]);
 
-    expect([...allRows.ports.keys()]).toEqual(['vca_0.in[0]', 'vca_0.in[1]', 'vca_0.in']);
+    expect([...allRows.ports.keys()]).toEqual(['vca_0.in[0]', 'vca_0.in[1]', 'vca_0.in[2]']);
     expect([...oneRow.ports.keys()]).toEqual(['vca_0.in[1]']);
     expect(oneRow.wires.size).toBe(1);
   });
@@ -32,7 +32,7 @@ describe('markPatch', () => {
     const lacking = markPatch(view, [{ code: 'missing_connection', message, node: 'vca_0', port: 'in' }]);
     const other = markPatch(view, [{ code: 'type_mismatch', message, node: 'sine_0', port: 'frequency' }]);
 
-    expect([...lacking.unconnected]).toEqual(['vca_0.in']);
+    expect([...lacking.unconnected]).toEqual(['vca_0.in[2]']);
     expect([...other.unconnected]).toEqual([]);
   });
 

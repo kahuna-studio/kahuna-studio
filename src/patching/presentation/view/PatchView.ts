@@ -273,7 +273,7 @@ function portsOf(
   const description = describeNode(node, catalog);
   const connectedInputs = cables.filter(cable => cable.to.node === node.id).map(cable => cable.to);
   const connectedOutputs = cables.filter(cable => cable.from.node === node.id).map(cable => cable.from);
-  const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs)
+  const inputs = listPorts(description?.inputs ?? [], connectedInputs, openInputs, port => valueSlots(node, port, patch))
     .map(port => withValue(port, node, patch, description?.inputs ?? [], cables))
     .map(port => withModulations(port, node, cables))
     .map(port => {
@@ -283,7 +283,7 @@ function portsOf(
       const carried = source ? streams(portKey(source.from.node, portName(source.from))) : stream;
       return withConnector(withInfo(port, 'input', stream, description?.inputs ?? []), carried);
     });
-  const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false)
+  const outputs = listPorts(description?.outputs ?? [], connectedOutputs, false, () => null)
     .map(port => ({ ...port, stream: streams(portKey(node.id, port.id)) }))
     .map(port => withRange(port, description?.outputs ?? [], ranges?.outputs[portKey(node.id, port.id)]))
     .map(port => withConnector(withInfo(port, 'output', port.stream, description?.outputs ?? []), port.stream));
@@ -357,8 +357,9 @@ function withValue(
   described: PortDescription[],
   cables: Cable[],
 ): ListedPort {
-  const description = described.find(candidate => candidate.name === port.id);
-  if (!description) return port;
+  const description = described.find(candidate => candidate.name === withoutIndex(port.id));
+  /* A variadic input has its values at its indices; without one, the row is only there for a cable. */
+  if (!description || (description.arity === 'variadic' && port.id === description.name)) return port;
 
   const modulatable = acceptsModulation(node, description);
   const type = valueInputOf(node, description);
@@ -391,23 +392,49 @@ function withValue(
   };
 }
 
-/* A variadic input appears once per connection. */
-function listPorts(described: PortDescription[], connected: Port[], openInputs: boolean): ListedPort[] {
+/* A variadic input appears once per connection. One that takes values has a row for every index up
+   to the highest in use, at least as many as it needs, and when open one for the next index. */
+function listPorts(
+  described: PortDescription[],
+  connected: Port[],
+  openInputs: boolean,
+  valueSlots: (port: PortDescription) => number | null,
+): ListedPort[] {
   const known = described.flatMap(port => {
     const { name, arity } = port;
+    const variadic = arity === 'variadic';
+    const slots = variadic ? valueSlots(port) : null;
     const indexed = [...new Set(connected
       .filter(other => other.port === name && other.index !== undefined)
       .sort((first, second) => first.index! - second.index!)
       .map(portName))];
-    const variadic = arity === 'variadic';
     const open = variadic && openInputs ? [name] : [];
-    const ids = variadic && indexed.length > 0 ? [...indexed, ...open] : [name];
+    const connectedIds = variadic && indexed.length > 0 ? [...indexed, ...open] : [name];
+    const ids = slots === null
+      ? connectedIds
+      : Array.from({ length: slots + (openInputs ? 1 : 0) }, (_, index) => `${name}[${index}]`);
     return ids.map(id => ({ id, name: portDisplayName(id), stream: streamOf(port), ...(variadic && { variadic }) }));
   });
   const unknown = [...new Set(connected.map(portName))]
     .filter(id => !known.some(port => port.id === id))
     .map(id => ({ id, name: portDisplayName(id), stream: {} }));
   return [...known, ...unknown];
+}
+
+/* The number of indices of a variadic input that takes values, `null` for any other. */
+function valueSlots(node: PatchNode, port: PortDescription, patch: PatchDocument): number | null {
+  if (!valueInputOf(node, port)) return null;
+
+  const references = [
+    ...(patch.edges ?? []).map(edge => edge.to),
+    ...Object.keys(patch.defaults ?? {}),
+    ...(patch.parameters ?? []).map(parameter => parameter.port),
+  ];
+  const indices = references.flatMap(reference => {
+    const target = parsePortReference(reference);
+    return target?.node === node.id && target.port === port.name ? target.index ?? [] : [];
+  });
+  return Math.max(port.minConnections ?? 0, ...indices.map(index => index + 1));
 }
 
 /* Each input takes a row, followed by one for each of its modulations. */

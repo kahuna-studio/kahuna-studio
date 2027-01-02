@@ -7,16 +7,18 @@ const operator: PatchNode = { kind: 'operator', id: 'b', unit: 'x/y' };
 const frequency = { name: 'frequency', kind: 'parameter', valueType: 'f32', arity: 'required' } as const;
 
 describe('valueInputOf', () => {
-  it('offers values for parameters of modules and operators', () => {
+  it('offers values for parameters of units and the inputs of operators', () => {
     expect(valueInputOf(module, frequency)).toBe('number');
     expect(valueInputOf(operator, { ...frequency, kind: 'number', valueType: 'bool' })).toBe('boolean');
+    expect(valueInputOf(operator, { ...frequency, kind: 'number', arity: 'variadic' })).toBe('number');
+    expect(valueInputOf({ kind: 'converter', id: 'c', unit: 'x/y' }, frequency)).toBe('number');
   });
 
-  it('offers none for signals, enums, variadic inputs and other nodes', () => {
+  it('offers none for signals, events, enums and merges', () => {
     expect(valueInputOf(module, { ...frequency, kind: 'signal' })).toBeNull();
     expect(valueInputOf(module, { ...frequency, valueType: 'NoiseColor' })).toBeNull();
-    expect(valueInputOf(operator, { ...frequency, arity: 'variadic' })).toBeNull();
-    expect(valueInputOf({ kind: 'converter', id: 'c', unit: 'x/y' }, frequency)).toBeNull();
+    expect(valueInputOf(module, { ...frequency, kind: 'event' })).toBeNull();
+    expect(valueInputOf({ kind: 'merge', id: 'm', mode: 'sum' }, frequency)).toBeNull();
   });
 });
 
